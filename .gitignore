@@ -40,3 +40,7 @@ Thumbs.db
 # Registres
 *.log
 logs/
+
+# Generat per les eines, no es versiona
+*.tsbuildinfo
+frontend/AGENTS.md
