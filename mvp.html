@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVP — Validación · AinaHack 2026</title>
+<style>
+:root{
+  --paper:#FBFAF7; --card:#FFFFFF; --ink:#17171C; --body:#3A3A44; --muted:#7A7A86;
+  --line:#E6E3DC; --line2:#D6D2C8;
+  --accent:#B45309; --accent-soft:#FEF3C7;
+  --g:#15803D; --g-bg:#DCFCE7; --y:#A16207; --y-bg:#FEF9C3;
+  --o:#C2410C; --o-bg:#FFEDD5; --r:#B91C1C; --r-bg:#FEE2E2;
+  --teal:#0F766E; --teal-bg:#CCFBF1;
+  --shadow:0 1px 2px rgba(20,18,12,.05), 0 8px 24px -12px rgba(20,18,12,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:140px}
+body{
+  margin:0; background:var(--paper); color:var(--body);
+  font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* ---------- header ---------- */
+header.top{background:var(--ink);color:#F5F3EE;padding:44px 0 38px;}
+header.top .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#A9A49A;margin:0 0 10px}
+header.top h1{margin:0;font-size:clamp(28px,4.2vw,44px);line-height:1.1;letter-spacing:-.02em;color:#fff;font-weight:650}
+header.top p{margin:14px 0 0;max-width:62ch;color:#C9C4BA;font-size:15.5px}
+header.top .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;
+  padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08);color:#E8E4DC;border:1px solid rgba(255,255,255,.12)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.g{background:#4ADE80}.dot.y{background:#FACC15}.dot.o{background:#FB923C}.dot.r{background:#F87171}
+
+/* ---------- sticky summary ---------- */
+.sticky{position:sticky;top:0;z-index:50;background:rgba(251,250,247,.93);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line2)}
+.sum{display:flex;align-items:center;gap:26px;padding:12px 0;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column;line-height:1.15}
+.stat b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:680}
+.stat span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+.gauge{flex:1;min-width:200px}
+.gauge .bar{height:9px;border-radius:99px;background:#E9E5DD;overflow:hidden;display:flex}
+.gauge .fill{background:var(--teal);transition:width .3s ease}
+.gauge .fill.over{background:var(--r)}
+.gauge .lab{font-size:12px;color:var(--muted);margin-top:6px;display:flex;justify-content:space-between}
+.teamin{width:52px;padding:4px 6px;border:1px solid var(--line2);border-radius:6px;background:#fff;
+  font:inherit;font-size:14px;text-align:center;color:var(--ink)}
+.navlinks{display:flex;gap:4px;flex-wrap:wrap;padding-bottom:10px}
+.navlinks a{font-size:12.5px;font-weight:600;color:var(--muted);text-decoration:none;
+  padding:4px 9px;border-radius:6px}
+.navlinks a:hover{background:#EFEBE2;color:var(--ink)}
+
+/* ---------- sections ---------- */
+section{padding:46px 0 10px}
+h2{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);
+  margin:0 0 6px;font-weight:700}
+h2 + .lead{margin:0 0 26px;font-size:25px;line-height:1.3;color:var(--ink);
+  letter-spacing:-.015em;font-weight:620;max-width:30ch}
+.intro{max-width:70ch;margin:0 0 26px}
+
+/* ---------- feature cards ---------- */
+.feat{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:18px 20px 14px;margin:0 0 12px;box-shadow:var(--shadow);
+  border-left:4px solid var(--line2);transition:opacity .2s,border-color .2s}
+.feat[data-diff=g]{border-left-color:#4ADE80}
+.feat[data-diff=y]{border-left-color:#FACC15}
+.feat[data-diff=o]{border-left-color:#FB923C}
+.feat[data-diff=r]{border-left-color:#EF4444}
+.feat.is-out{opacity:.42}
+.feat.is-maybe{background:#FFFDF5}
+.fhead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.code{font:600 12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
+  background:#F1EDE4;color:#6B6456;padding:3px 8px;border-radius:5px;flex:none;margin-top:2px}
+.fhead h3{margin:0;font-size:17px;line-height:1.35;color:var(--ink);font-weight:620;flex:1;min-width:240px}
+.badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;flex:none;margin-top:1px}
+.badge.g{background:var(--g-bg);color:var(--g)}
+.badge.y{background:var(--y-bg);color:var(--y)}
+.badge.o{background:var(--o-bg);color:var(--o)}
+.badge.r{background:var(--r-bg);color:var(--r)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  padding:3px 8px;border-radius:5px;background:#EDEAE2;color:#77705F;flex:none;margin-top:3px}
+.tag.core{background:var(--accent-soft);color:#92400E}
+.notes{margin:12px 0 0;padding:0 0 0 2px;list-style:none}
+.notes li{position:relative;padding-left:18px;margin:0 0 7px;font-size:14.5px;color:var(--body)}
+.notes li::before{content:"";position:absolute;left:3px;top:10px;width:5px;height:5px;
+  border-radius:50%;background:var(--line2)}
+.notes li.warn{color:#7C2D12}
+.notes li.warn::before{content:"▲";background:none;font-size:8px;top:3px;left:0;color:#EA580C;width:auto;height:auto}
+.notes li.key{color:var(--ink);font-weight:560}
+.notes li.key::before{background:var(--accent)}
+.feat strong{color:var(--ink);font-weight:650}
+.feat em{color:var(--teal);font-style:normal;font-weight:560}
+
+/* ---------- state toggle ---------- */
+.states{display:flex;gap:6px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.states button{font:inherit;font-size:12.5px;font-weight:620;padding:5px 13px;border-radius:7px;
+  border:1px solid var(--line2);background:#fff;color:var(--muted);cursor:pointer;transition:.15s}
+.states button:hover{border-color:#B9B4A8;color:var(--ink)}
+.states button[aria-pressed=true][data-s=in]{background:var(--g-bg);border-color:#86EFAC;color:var(--g)}
+.states button[aria-pressed=true][data-s=maybe]{background:var(--y-bg);border-color:#FDE047;color:var(--y)}
+.states button[aria-pressed=true][data-s=out]{background:var(--r-bg);border-color:#FCA5A5;color:var(--r)}
+.hrs{margin-left:auto;align-self:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- callouts ---------- */
+.call{border-radius:12px;padding:18px 22px;margin:0 0 14px;font-size:15px}
+.call.amber{background:var(--accent-soft);border:1px solid #FCD34D;color:#78350F}
+.call.teal{background:var(--teal-bg);border:1px solid #5EEAD4;color:#115E59}
+.call.red{background:var(--r-bg);border:1px solid #FCA5A5;color:#7F1D1D}
+.call.ink{background:#1F1F26;border:1px solid #2E2E38;color:#DCD8CF}
+.call.ink strong{color:#fff}
+.call b,.call strong{font-weight:680}
+.call p{margin:0 0 9px}.call p:last-child{margin:0}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;margin:0 0 20px;font-size:14.5px;
+  background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#F4F1EA;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6E675A;font-weight:700}
+tr:last-child td{border-bottom:none}
+td.n{width:42px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+
+/* ---------- pipeline diagram ---------- */
+.pipe{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;
+  border:1px solid var(--line);border-radius:12px;padding:22px;margin:0 0 18px;box-shadow:var(--shadow)}
+.pcol{flex:1;min-width:150px}
+.pcol h4{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pbox{background:#F7F5EF;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;
+  margin-bottom:6px;font-size:13.5px;color:var(--body)}
+.pbox.on{background:var(--accent-soft);border-color:#FCD34D;color:#78350F;font-weight:600}
+.pbox.soon{opacity:.5;border-style:dashed}
+.pcore{flex:0 0 auto;text-align:center;padding:22px 26px;border-radius:12px;
+  background:var(--ink);color:#fff;box-shadow:var(--shadow)}
+.pcore b{display:block;font-size:19px;letter-spacing:.04em;margin-bottom:4px}
+.pcore span{font-size:12px;color:#A9A49A;line-height:1.5}
+.arrow{color:var(--line2);font-size:22px;flex:none}
+
+/* ---------- misc ---------- */
+.out-list{list-style:none;padding:0;margin:0}
+.out-list li{background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 16px;
+  margin-bottom:8px;font-size:14.5px;color:var(--muted);display:flex;gap:10px}
+.out-list li b{color:var(--body);font-weight:600}
+.x{color:var(--r);font-weight:700;flex:none}
+.numlist{counter-reset:n;list-style:none;padding:0;margin:0}
+.numlist li{counter-increment:n;position:relative;padding-left:46px;margin-bottom:16px;font-size:15px}
+.numlist li::before{content:counter(n);position:absolute;left:0;top:-2px;width:30px;height:30px;
+  border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;
+  font-size:14px;font-weight:700}
+hr{border:none;border-top:1px solid var(--line2);margin:42px 0 0}
+footer{padding:40px 0 70px;color:var(--muted);font-size:13.5px}
+.toolbar{display:flex;gap:8px;margin:0 0 22px;flex-wrap:wrap}
+.toolbar button{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--line2);background:#fff;color:var(--body);cursor:pointer}
+.toolbar button:hover{background:#F4F1EA;color:var(--ink)}
+@media print{
+  .sticky,.states,.toolbar{display:none}
+  body{background:#fff}
+  .feat{break-inside:avoid;box-shadow:none}
+  header.top{background:#fff;color:#000}
+  header.top h1,header.top p,header.top .eyebrow{color:#000}
+}
+@media (max-width:640px){
+  .sum{gap:16px}.stat b{font-size:18px}
+  .pipe{flex-direction:column;align-items:stretch}.arrow{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">AinaHack 2026 · Reto 1 · Validación de alcance</p>
+    <h1>MVP — Aprender catalán con el vídeo que te interese</h1>
+    <p>Cada punto se puede marcar <b>dentro</b>, <b>duda</b> o <b>fuera</b>. El contador de arriba suma las horas estimadas de lo que queda seleccionado, para contrastarlo con la capacidad real del equipo. Las selecciones se guardan en este navegador.</p>
+    <div class="legend">
+      <span class="chip"><i class="dot g"></i> Fácil · ~1,5 h</span>
+      <span class="chip"><i class="dot y"></i> Medio · ~3,5 h</span>
+      <span class="chip"><i class="dot o"></i> Alto o frágil · ~6,5 h</span>
+      <span class="chip"><i class="dot r"></i> Crítico · ~10 h</span>
+    </div>
+  </div>
+</header>
+
+<div class="sticky">
+  <div class="wrap">
+    <div class="sum">
+      <div class="stat"><b id="s-in">0</b><span>dentro</span></div>
+      <div class="stat"><b id="s-maybe">0</b><span>duda</span></div>
+      <div class="stat"><b id="s-out">0</b><span>fuera</span></div>
+      <div class="stat"><b id="s-hrs">0 h</b><span>estimado</span></div>
+      <div class="gauge">
+        <div class="bar"><div class="fill" id="s-fill" style="width:0%"></div></div>
+        <div class="lab">
+          <span>Equipo de <input class="teamin" id="team" type="number" min="1" max="8" value="4"> personas</span>
+          <span id="s-cap">capacidad ≈ 56 h</span>
+        </div>
+      </div>
+    </div>
+    <div class="navlinks">
+      <a href="#ctx">Contexto</a><a href="#a">A · Núcleo</a><a href="#b">B · YouTube</a>
+      <a href="#c">C · Quiz</a><a href="#d">D · Perfil</a><a href="#e">E · Botiga</a>
+      <a href="#f">Fuera</a><a href="#det">5 detalles</a><a href="#ord">Orden</a>
+      <a href="#mod">Modularidad</a><a href="#neg">Negocio</a><a href="#stack">Stack</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ============ CONTEXTO ============ -->
+<section id="ctx">
+  <h2>Punto de partida</h2>
+  <p class="lead">El catálogo y YouTube no son dos sistemas: son la misma tubería.</p>
+
+  <div class="call teal">
+    <p><strong>Construyes la tubería una vez</strong> (<em>font → Lliçó</em>). La ejecutas offline sobre 20 enlaces y <strong>eso es el catálogo</strong>. Expones la misma tubería por HTTP y <strong>eso es la función de YouTube</strong>.</p>
+    <p>Mismo código, dos momentos de ejecución. Nunca construyes dos cosas.</p>
+  </div>
+
+  <table>
+    <tr><th></th><th>Catálogo (20 vídeos)</th><th>El teu vídeo (URL)</th></tr>
+    <tr><td><b>Procesado</b></td><td>Antes, en bloque</td><td>En el momento, bajo demanda</td></tr>
+    <tr><td><b>Latencia del clic</b></td><td>0 ms</td><td>0 ms <i>si</i> haces B-15</td></tr>
+    <tr><td><b>Papel</b></td><td>Red de seguridad de la demo y arranque en frío</td><td>El gancho, la libertad, el encaje con el reto</td></tr>
+    <tr><td><b>Calidad</b></td><td>Revisada a mano</td><td>Sin revisar</td></tr>
+  </table>
+
+  <div class="call amber">
+    <p><strong>YouTube desde el principio y sin barreras.</strong> Sin desbloquear, sin gastar puntos, sin pagar. Es la razón de ser del producto: que el usuario trabaje con lo que le interesa. Cualquier barrera delante de eso es justo la fricción que queríamos quitar.</p>
+  </div>
+</section>
+
+<hr>
+
+<!-- ============ A ============ -->
+<section id="a">
+  <h2>Bloque A</h2>
+  <p class="lead">Núcleo — reproductor y comprensión</p>
+
+  <div class="toolbar">
+    <button onclick="setAll('in')">Todo dentro</button>
+    <button onclick="setAll('maybe')">Todo en duda</button>
+    <button onclick="reset()">Reiniciar</button>
+    <button onclick="window.print()">Imprimir</button>
+  </div>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">A-1</span>
+      <h3>Catálogo de 20 vídeos en 5 temáticas, ~2 min cada uno</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Portada, duración, temática, nivel y estado: sin empezar / empezado / completado.</li>
+      <li class="warn"><strong>Procesa estos 20 antes de la demo</strong>, no durante. Son tu red de seguridad: si la API falla el sábado, la demo sigue existiendo.</li>
+      <li>Vídeos con licencia Creative Commons y una pantalla de créditos con las fuentes.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">A-2</span>
+      <h3>Reproductor de vídeo con control programático</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Archivo propio, no el reproductor incrustado de YouTube: necesitas pausar, saltar y dibujar encima con precisión.</li>
+      <li class="key">Ventaja clave: <strong>la demo funciona sin internet</strong>.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">A-3</span>
+      <h3>Transcripción lateral sincronizada</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li>Scroll automático y frase en curso resaltada.</li>
+      <li class="warn">Depende enteramente de tener tiempos por frase → <strong>Detalle 1</strong>.</li>
+      <li>A la derecha del vídeo, no debajo: el vídeo es 16:9 y la pantalla también, los laterales están muertos.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">A-4</span>
+      <h3>Clic en una frase de la transcripción → el vídeo salta ahí</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Sale gratis una vez tienes A-3. De las cosas que más sensación de control dan por menos trabajo.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">A-5</span>
+      <h3>Clic en una palabra → el vídeo se para → aparece la tarjeta</h3>
+      <span class="tag core">El corazón</span><span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li class="key"><strong>Es el corazón del producto. Si solo funciona una cosa, es esta.</strong></li>
+      <li class="warn"><strong>El detalle que lo decide:</strong> la pausa tiene que ser instantánea aunque la explicación tarde. Pausa primero, resalta la palabra, muestra la tarjeta con esqueleto de carga, y rellena cuando llegue. Nunca al revés.</li>
+      <li>La tarjeta flota sobre el vídeo; no empuja el layout, que marea.</li>
+      <li>Botón <em>Continua ▶</em> grande, y la barra espaciadora también. El usuario no debe preguntarse nunca cómo volver.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">A-6</span>
+      <h3>Contenido de la tarjeta: tres bloques</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li><em>Què vol dir</em> · <strong>Què vol dir aquí</strong> · <em>Sinònim fàcil</em></li>
+      <li class="key">El bloque del medio es <strong>todo tu valor diferencial</strong>: eso no te lo da ningún diccionario. Es contexto, no definición.</li>
+      <li class="warn">Para que no se invente nada: pide que la explicación se apoye en la frase del vídeo y que la cite.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">A-7</span>
+      <h3>Clic en una frase → explicación de la frase en contexto</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes"><li>Mismo mecanismo que A-5, distinto prompt.</li></ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">A-8</span>
+      <h3>Selección libre de varias palabras</h3>
+      <span class="tag">Deseable</span><span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li>Lo único que nunca se puede cachear: siempre en vivo.</li>
+      <li>Si vais justos de tiempo, se cae sin que se note.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">A-9</span>
+      <h3>🔊 Escuchar la palabra (síntesis de voz)</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Dos audios por palabra: velocidad normal y lenta.</li>
+      <li class="key">Poder oírla despacio es, para quien aprende, la diferencia entre captarla y no captarla. Cuesta una llamada más.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">A-10</span>
+      <h3>🗣️ Escuchar cómo la dice la persona del vídeo</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Recorte del audio original usando los tiempos que ya tienes.</li>
+      <li class="key"><strong>Muy infravalorado y casi gratis.</strong> El salto entre el habla real —rápida, con elisiones, con acento— y la pronunciación de manual es exactamente donde se atasca un aprendiz. Dos botones juntos: <em>com ho diu ell</em> / <em>com sona clar</em>.</li>
+    </ul>
+  </article>
+</section>
+
+<hr>
+
+<!-- ============ B ============ -->
+<section id="b">
+  <h2>Bloque B</h2>
+  <p class="lead">El teu vídeo — URL de YouTube</p>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">B-11</span>
+      <h3>Formulario para pegar una URL</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes"><li>Trivial. Lo difícil es todo lo que viene detrás.</li></ul>
+  </article>
+
+  <article class="feat" data-diff="o" data-h="6.5">
+    <div class="fhead"><span class="code">B-12</span>
+      <h3>Descarga del vídeo</h3>
+      <span class="badge o">Frágil</span></div>
+    <ul class="notes">
+      <li class="warn"><strong>Dificultad por fragilidad, no por código.</strong> Son tres líneas, pero YouTube bloquea, cambia firmas, pide cookies y limita por IP. Y vas a estar en el wifi de un hackatón con el jurado delante.</li>
+      <li class="key">Mitigación obligatoria: <strong>permite también subir un archivo</strong>. Si la descarga falla, el usuario (y tú en la demo) tenéis salida.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">B-13</span>
+      <h3>Validaciones de entrada</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li><strong>Límite de duración: 5 minutos.</strong> Un vídeo de una hora te arruina la cola y la factura. Dilo en el formulario, no como error después.</li>
+      <li>Comprobar que el audio es catalán: transcribe los primeros 30 s y avisa antes de procesar el resto. Ahorra el 95 % del trabajo en los casos malos.</li>
+      <li>Mensajes de error en catalán, concretos y amables.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="o" data-h="6.5">
+    <div class="fhead"><span class="code">B-14</span>
+      <h3>Cola de procesado con estados y pantalla de espera</h3>
+      <span class="badge o">Alto</span></div>
+    <ul class="notes">
+      <li>Estados visibles: <em>descarregant → escoltant → entenent → preparant</em>.</li>
+      <li class="key"><strong>La pantalla de espera es parte del producto, no un spinner.</strong> Es el único momento en que el usuario ve trabajar a la IA: que vea aparecer la transcripción línea a línea.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="r" data-h="10">
+    <div class="fhead"><span class="code">B-15</span>
+      <h3>Generación por delante del punto de reproducción</h3>
+      <span class="tag core">Decisivo</span><span class="badge r">Crítico</span></div>
+    <ul class="notes">
+      <li class="key"><strong>Este es el detalle que hace que la URL de usuario sea viable o no.</strong></li>
+      <li>No esperes a tenerlo todo: transcribe (rápido) → <strong>deja ver el vídeo ya</strong> → genera las explicaciones en segundo plano por delante de donde está el usuario.</li>
+      <li>Si va por el segundo 10, el sistema prepara el minuto 1. Siempre por delante. <strong>La latencia percibida es cero</strong> aunque el procesado completo tarde minutos.</li>
+      <li class="warn">Consecuencia para la demo: puedes pegar una URL <strong>de verdad, en directo</strong>, y estar viendo el vídeo a los 20-30 segundos. Sin esto, la demo en vivo es imposible.</li>
+      <li>Ahorro clave: para un vídeo de usuario, genera solo para <strong>su</strong> perfil, no para los cuatro. Divides el trabajo por cuatro.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">B-16</span>
+      <h3>Caché permanente y crecimiento del catálogo</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Procesado una vez, guardado para siempre.</li>
+      <li class="key">Frase para la presentación: <em>«el catàleg creix sol: cada usuari que porta un vídeo l'està regalant als següents»</em>. Responde de golpe a escalabilidad y a coste.</li>
+    </ul>
+  </article>
+</section>
+
+<hr>
+
+<!-- ============ C ============ -->
+<section id="c">
+  <h2>Bloque C</h2>
+  <p class="lead">Quiz</p>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">C-17</span>
+      <h3>3 preguntas al terminar el vídeo</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li>2 de opción múltiple (corrección instantánea, sin llamar a ningún modelo) + <strong>1 abierta</strong>.</li>
+      <li class="key">La abierta evaluada por el modelo de decisión es <strong>el momento que más impresiona</strong>: el único punto donde la máquina juzga texto libre del usuario, y se ve en directo.</li>
+      <li class="warn">Si el modelo no está seguro de la respuesta abierta, <strong>dala por buena</strong>. No castigues al usuario por la duda de la máquina.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">C-18</span>
+      <h3>Si fallas, volver al segundo exacto donde estaba la respuesta</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes"><li>Guarda en cada pregunta a qué frase corresponde. Cierra el bucle y es muy vistoso.</li></ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">C-19</span>
+      <h3>Quiz para vídeos de usuario</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes"><li>Se genera en segundo plano mientras ve el vídeo. Para cuando llega al final, está listo.</li></ul>
+  </article>
+</section>
+
+<hr>
+
+<!-- ============ D ============ -->
+<section id="d">
+  <h2>Bloque D</h2>
+  <p class="lead">Perfil y gamificación</p>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">D-20</span>
+      <h3>Login</h3>
+      <span class="badge g">Fácil con proveedor</span></div>
+    <ul class="notes">
+      <li class="warn"><strong>El peor valor/riesgo de toda la lista si lo haces a mano.</strong> Nadie ha ganado un hackatón por tener login, y el jurado no lo ve.</li>
+      <li class="warn"><strong>No hagas login en directo en la demo.</strong> Llega con la sesión abierta y un perfil con 12 días de racha y 47 palabras. Un perfil vacío no cuenta nada.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">D-21</span>
+      <h3>La métrica grande del perfil</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li class="key">🗣️ <strong>47 paraules noves · 1 h 22 min de català</strong></li>
+      <li>No «12 vídeos vistos». Vídeos vistos es consumo; palabras aprendidas es transformación.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">D-22</span>
+      <h3>Racha de días</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li class="key"><strong>La mecánica con más impacto por línea de código que existe.</strong> Visible siempre en la cabecera.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">D-23</span>
+      <h3>Colección de palabras desbloqueadas</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li>Cuadrícula de cartas con rareza según la frecuencia de la palabra en catalán.</li>
+      <li class="key"><strong>Convierte la acción que necesitas que hagan en la acción divertida.</strong> Y cambia «no sé esta palabra» (derrota) por «¡he encontrado una rara!» (victoria).</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">D-24</span>
+      <h3>Dos monedas: XP y Espurnes</h3>
+      <span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li><strong>XP / Nivell</strong> = lo que eres, nunca se gasta. <strong>Espurnes</strong> = lo que has hecho, se gastan en La Botiga.</li>
+      <li class="warn">Si al gastar baja el nivel, el usuario siente que le castigas por usar su premio. Dos monedas y el problema desaparece.</li>
+      <li>Anti-farmeo: tope diario, y los puntos de un vídeo solo la primera vez que lo completas.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">D-25</span>
+      <h3>Estadísticas</h3>
+      <span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Minutos y horas vistas, quizzes completados, preguntas acertadas y falladas, palabras por temática.</li>
+      <li>Van debajo de la métrica grande, no encima.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">D-26</span>
+      <h3>Repaso espaciado</h3>
+      <span class="tag">Deseable</span><span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li>Las palabras de tu colección reaparecen en quizzes posteriores: pronto si fallaste, tarde si acertaste.</li>
+      <li class="key">Dos horas de trabajo para la mejor frase de la presentación: <em>«el sistema recorda quines paraules no sabies i te les torna a preguntar quan estàs a punt d'oblidar-les»</em>.</li>
+    </ul>
+  </article>
+
+  <article class="feat" data-diff="y" data-h="3.5">
+    <div class="fhead"><span class="code">D-27</span>
+      <h3>Mapa de temáticas</h3>
+      <span class="tag">Deseable</span><span class="badge y">Medio</span></div>
+    <ul class="notes">
+      <li>Las 5 temáticas como un camino con nodos, no como una lista. Convierte «20 vídeos en una tabla» en «un viaje».</li>
+    </ul>
+  </article>
+</section>
+
+<hr>
+
+<!-- ============ E ============ -->
+<section id="e">
+  <h2>Bloque E</h2>
+  <p class="lead">La Botiga</p>
+
+  <article class="feat" data-diff="g" data-h="1.5">
+    <div class="fhead"><span class="code">E-28</span>
+      <h3>Pantalla de recompensas, estática</h3>
+      <span class="tag core">Mejor ratio</span><span class="badge g">Fácil</span></div>
+    <ul class="notes">
+      <li>Seis tarjetas: libros, entradas de teatro, conciertos, museos, suscripción a un medio local. Precio en espurnes. Botón <em>Bescanvia</em> → «Pròximament».</li>
+      <li class="key"><strong>Una hora de trabajo y el jurado ve un modelo de negocio.</strong> Mejor relación impacto/esfuerzo de todo el proyecto.</li>
+      <li class="warn">Va <strong>al final de la demo</strong>, porque no es una funcionalidad sino una tesis: <em>aprens català → guanyes espurnes → les gastes en cultura en català → i això et fa necessitar més català</em>.</li>
+    </ul>
+  </article>
+</section>
+
+<hr>
+
+<!-- ============ F ============ -->
+<section id="f">
+  <h2>Bloque F</h2>
+  <p class="lead">Fuera del MVP</p>
+  <ul class="out-list">
+    <li><span class="x">✕</span><span><b>Grabar la voz del usuario y evaluar su pronunciación</b> → futuro. La escucha sí está: A-9 y A-10.</span></li>
+    <li><span class="x">✕</span><span>Vídeos de más de 5 minutos.</span></li>
+    <li><span class="x">✕</span><span>Panel de profesor, clases, grupos.</span></li>
+    <li><span class="x">✕</span><span>Canje real de recompensas, pagos, socios.</span></li>
+    <li><span class="x">✕</span><span>Funciones sociales, comentarios, rankings entre usuarios.</span></li>
+    <li><span class="x">✕</span><span>App móvil nativa — pero que el navegador móvil no esté roto.</span></li>
+    <li><span class="x">✕</span><span>Otros idiomas de interfaz.</span></li>
+    <li><span class="x">✕</span><span>Recomendador de vídeos.</span></li>
+  </ul>
+</section>
+
+<hr>
+
+<!-- ============ DETALLES ============ -->
+<section id="det">
+  <h2>Riesgo</h2>
+  <p class="lead">Los cinco detalles que deciden si esto funciona</p>
+  <ol class="numlist">
+    <li><strong>Los tiempos de cada frase.</strong> La transcripción viene <strong>sin marcas de tiempo</strong> en su formato por defecto, y el formato detallado está roto. Sin tiempos no hay transcripción sincronizada, ni pausa en el sitio correcto, ni salto a la frase, ni recorte de audio. <em>Solución:</em> trocear el audio por silencios antes de transcribir, así cada trozo es una frase cuyo inicio conoces porque lo has cortado tú. <strong>Pruébalo lo primero.</strong></li>
+    <li><strong>Pausar primero, explicar después.</strong> La pausa es instantánea siempre; la explicación puede tardar. Si las acoplas, la interacción se siente rota.</li>
+    <li><strong>Generar por delante del usuario</strong> (B-15). Es lo que convierte «espera cuatro minutos» en «latencia cero», y lo que permite demostrar la URL en directo.</li>
+    <li><strong>La descarga de YouTube se va a romper algún día.</strong> Ten siempre la subida de archivo como alternativa visible, no escondida.</li>
+    <li><strong>El catálogo precalculado es la red.</strong> Si todo lo demás falla el sábado por la mañana, 20 vídeos ya procesados siguen siendo una demo completa.</li>
+  </ol>
+</section>
+
+<hr>
+
+<!-- ============ ORDEN ============ -->
+<section id="ord">
+  <h2>Ejecución</h2>
+  <p class="lead">Orden de ataque</p>
+  <table>
+    <tr><th>#</th><th>Qué</th><th>Por qué</th></tr>
+    <tr><td class="n">1</td><td><b>La tubería <code>font → Lliçó</code></b>, con los tiempos por frase resueltos</td><td>Todo cuelga de aquí</td></tr>
+    <tr><td class="n">2</td><td>Pasar 20 enlaces por la tubería → <b>eso es el catálogo</b></td><td>No es una funcionalidad: es la tubería ejecutada antes</td></tr>
+    <tr><td class="n">3</td><td>Reproductor + transcripción + salto (A-2 a A-4)</td><td>La base de la pantalla</td></tr>
+    <tr><td class="n">4</td><td><b>El clic y la tarjeta (A-5, A-6, A-7)</b></td><td>El corazón. No se pasa de aquí hasta que esté sólido.</td></tr>
+    <tr><td class="n">5</td><td>URL de usuario: formulario, cola, espera (B-11 a B-14)</td><td>La misma tubería, ahora expuesta</td></tr>
+    <tr><td class="n">6</td><td><b>Generación adelantada (B-15)</b></td><td>Lo que hace la URL usable y la demo en directo posible</td></tr>
+    <tr><td class="n">7</td><td>Audio: 🔊 y 🗣️ (A-9, A-10)</td><td>Barato y muy vistoso</td></tr>
+    <tr><td class="n">8</td><td>Quiz (C-17, C-18)</td><td>Cierra el ciclo del vídeo</td></tr>
+    <tr><td class="n">9</td><td>Perfil, racha, métrica, espurnes (D-21 a D-25)</td><td>La retención</td></tr>
+    <tr><td class="n">10</td><td><b>La Botiga (E-28)</b></td><td>Una hora, media presentación</td></tr>
+    <tr><td class="n">11</td><td>Repaso espaciado, mapa, selección libre</td><td>Lo que caiga primero si falta tiempo</td></tr>
+  </table>
+  <div class="call red">
+    <p><strong>La regla que no cambia:</strong> no empieces el paso 5 hasta que el 4 esté sólido. Si a las 03:00 tienes la URL funcionando y el clic en la palabra va regular, has perdido el hackatón.</p>
+    <p>La URL sin el clic es un transcriptor; el clic sin la URL sigue siendo el producto.</p>
+  </div>
+</section>
+
+<hr>
+
+<!-- ============ MODULARIDAD ============ -->
+<section id="mod">
+  <h2>Arquitectura</h2>
+  <p class="lead">El módulo no es la funcionalidad, es la fuente</p>
+
+  <div class="pipe">
+    <div class="pcol">
+      <h4>Fonts</h4>
+      <div class="pbox on">Catàleg</div>
+      <div class="pbox on">URL YouTube</div>
+      <div class="pbox on">Fitxer</div>
+      <div class="pbox soon">Pòdcast</div>
+      <div class="pbox soon">Article</div>
+    </div>
+    <span class="arrow">→</span>
+    <div class="pcore">
+      <b>LLIÇÓ</b>
+      <span>mitjà · segments[inici, fi, text]<br>explicacions · preguntes · metadades</span>
+    </div>
+    <span class="arrow">→</span>
+    <div class="pcol">
+      <h4>Mòduls</h4>
+      <div class="pbox on">Quiz</div>
+      <div class="pbox on">Col·lecció</div>
+      <div class="pbox on">Botiga</div>
+      <div class="pbox soon">Repàs</div>
+      <div class="pbox soon">Aula</div>
+    </div>
+  </div>
+
+  <p class="intro">Todo lo que hay a la derecha <strong>solo conoce la <code>Lliçó</code></strong>. Nunca sabe si vino de tu catálogo o de un enlace que pegó el usuario. Si diseñas así, añadir una fuente nueva es un adaptador pequeño y el resto de la aplicación no se entera.</p>
+
+  <div class="call red">
+    <p><strong>No construyas un sistema de plugins.</strong> Es la trampa clásica: cinco horas en infraestructura para funcionalidades que nunca llegas a escribir, y acabas con un framework elegante y una demo vacía.</p>
+    <p>La dosis correcta en 24 h es exactamente una: <strong>un contrato y dos implementaciones de fuente</strong>. Todo lo demás, directo y acoplado.</p>
+  </div>
+
+  <div class="call amber">
+    <p>💡 <strong>Esta es la diapositiva de arquitectura de la presentación.</strong> Responde a <em>escalabilidad</em> y a <em>visión de producto</em> sin que tengas que decir una palabra. El diagrama modular vale más en el pitch que en el código.</p>
+  </div>
+</section>
+
+<hr>
+
+<!-- ============ NEGOCIO ============ -->
+<section id="neg">
+  <h2>Sostenibilidad</h2>
+  <p class="lead">Si preguntan cómo se paga esto</p>
+
+  <div class="call ink">
+    <p><strong>El núcleo es gratis para siempre, porque aprender catalán no debería tener peaje. Lo que se financia es el coste de procesar contenido propio.</strong></p>
+  </div>
+
+  <p class="intro">Lo van a preguntar, y cuida el encuadre: ante un jurado ligado a una política pública de lengua, «y luego lo cobramos» sienta regular si es lo primero que dices. Después, las tres vías por orden de encaje:</p>
+
+  <ol class="numlist">
+    <li><strong>Institucional / B2B</strong> — escuelas, centros de normalización lingüística y entidades pagan por los paneles de aula y por procesar sus propios fondos. Es quien de verdad tiene presupuesto.</li>
+    <li><strong>Patrocinio cultural</strong> — los socios de La Botiga obtienen acceso a un público que aprende catalán; para ellos es marketing bien dirigido, no caridad.</li>
+    <li><strong>Freemium por volumen</strong> — quien quiera procesar muchos vídeos propios paga una cuota pequeña. <em>Nunca se limita el acceso, solo el volumen.</em></li>
+  </ol>
+</section>
+
+<hr>
+
+<!-- ============ STACK ============ -->
+<section id="stack">
+  <h2>Técnico</h2>
+  <p class="lead">Stack: Python + FastAPI · React + TypeScript con Next</p>
+
+  <div class="call teal">
+    <p><strong>Compatible, y buena elección para este proyecto.</strong> Python es donde vive el trabajo (descarga, ffmpeg, troceado, llamadas concurrentes). FastAPI es async de serie, te da el contrato <code>Lliçó</code> validado con Pydantic —que es además con lo que compruebas que el JSON del modelo tiene la forma correcta— y genera el esquema del que salen los tipos de TypeScript del frontend.</p>
+  </div>
+
+  <p class="lead" style="font-size:19px;margin:28px 0 14px">Los cinco puntos de fricción</p>
+
+  <article class="feat" data-noscore data-diff="r">
+    <div class="fhead"><span class="code">1</span><h3>El vídeo necesita peticiones por rango (Range)</h3><span class="badge r">Rompe medio producto</span></div>
+    <ul class="notes"><li>Si sirves el MP4 desde un endpoint propio que devuelve el fichero entero, <strong>el reproductor no podrá saltar</strong> — y saltar es A-4, el clic en la frase y volver al segundo de la respuesta fallada. Usa el servidor de ficheros estáticos, que ya soporta Range, y no escribas tu propio endpoint de descarga.</li></ul>
+  </article>
+
+  <article class="feat" data-noscore data-diff="y">
+    <div class="fhead"><span class="code">2</span><h3>CORS: evítalo en vez de configurarlo</h3></div>
+    <ul class="notes"><li>Next puede reescribir <code>/api/*</code> hacia el backend. Para el navegador todo es el mismo origen y el problema desaparece. Más fiable que pelearse con cabeceras a las tres de la mañana.</li></ul>
+  </article>
+
+  <article class="feat" data-noscore data-diff="y">
+    <div class="fhead"><span class="code">3</span><h3>Los trabajos en segundo plano mueren con el proceso</h3></div>
+    <ul class="notes"><li>Las tareas de fondo se ejecutan después de la respuesta y en el mismo proceso: si el servidor recarga —y en desarrollo recarga cada vez que guardas— el trabajo a medias se pierde. Patrón seguro: <strong>estado del trabajo en la base de datos</strong> y el frontend pregunta cada 2 segundos. El sondeo es menos elegante y nunca se rompe; para 24 h, elige lo que nunca se rompe.</li></ul>
+  </article>
+
+  <article class="feat" data-noscore data-diff="y">
+    <div class="fhead"><span class="code">4</span><h3>Dos servidores, una sola cabeza</h3></div>
+    <ul class="notes"><li>Decidido desde el minuto uno: <strong>toda la lógica en el backend, Next es solo cliente.</strong> Si el equipo se parte, el contrato de la API es la frontera.</li></ul>
+  </article>
+
+  <article class="feat" data-noscore data-diff="o">
+    <div class="fhead"><span class="code">5</span><h3>Next es la pieza que más cuidado pide</h3></div>
+    <ul class="notes">
+      <li>Aquí casi todo es interactivo, así que será todo componentes de cliente, y el renderizado en servidor no te aporta nada — mientras que sus fronteras y la hidratación sí pueden costarte horas de madrugada.</li>
+      <li class="key"><strong>Si el equipo ya lo domina, adelante</strong> — en 24 h no se aprende stack. Pero úsalo en modo simple: cliente en todo, sin acciones de servidor, sin cargar datos desde el servidor. Trátalo como React con enrutador.</li>
+    </ul>
+  </article>
+
+  <div class="call amber">
+    <p><strong>Dos cosas que faltan por decidir.</strong> La <b>base de datos</b>: para 24 h y una máquina, SQLite basta y nunca falla. Y la <b>autenticación</b>: que la resuelva el frontend con un proveedor ya hecho y que el backend solo verifique el token — no escribáis OAuth en Python.</p>
+  </div>
+
+  <div class="call ink">
+    <p><strong>Concurrencia, cuatro reglas:</strong> cliente HTTP asíncrono con un semáforo que limite las llamadas simultáneas a la API de modelos; agrupa las explicaciones de 20 palabras en una sola llamada en vez de 20; activa el modo de respuesta en flujo en las llamadas largas, porque sin él lo que pase de ~2 minutos falla; y guarda el progreso del precálculo en disco, para que si peta en el vídeo 14 no empiece por el 1.</p>
+  </div>
+</section>
+
+<footer>
+  <div style="border-top:1px solid var(--line2);padding-top:22px">
+    Las estimaciones de horas son órdenes de magnitud para dimensionar el alcance, no compromisos.
+    Documentos relacionados: <code>MVP-LISTA.md</code> · <code>MVP.md</code> · <code>PROPUESTAS-RETO1.md</code>
+  </div>
+</footer>
+
+</div>
+
+<script>
+const KEY = 'ainahack-mvp-v1';
+const HOURS = {g:1.5, y:3.5, o:6.5, r:10};
+const LABEL = {g:'Fácil', y:'Medio', o:'Alto', r:'Crítico'};
+let state = {};
+
+try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) { state = {}; }
+
+const feats = [...document.querySelectorAll('.feat:not([data-noscore])')];
+
+feats.forEach(f => {
+  const code = f.querySelector('.code').textContent.trim();
+  f.dataset.code = code;
+  if (!state[code]) state[code] = 'in';
+
+  const bar = document.createElement('div');
+  bar.className = 'states';
+  bar.innerHTML =
+    '<button data-s="in">Dentro</button>' +
+    '<button data-s="maybe">Duda</button>' +
+    '<button data-s="out">Fuera</button>' +
+    '<span class="hrs">' + HOURS[f.dataset.diff].toString().replace('.',',') + ' h · ' + LABEL[f.dataset.diff] + '</span>';
+  f.appendChild(bar);
+
+  bar.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => { state[code] = b.dataset.s; save(); render(); });
+  });
+});
+
+function render(){
+  let n = {in:0, maybe:0, out:0}, hrs = 0;
+  feats.forEach(f => {
+    const s = state[f.dataset.code] || 'in';
+    n[s]++;
+    if (s === 'in') hrs += HOURS[f.dataset.diff];
+    f.classList.toggle('is-out', s === 'out');
+    f.classList.toggle('is-maybe', s === 'maybe');
+    f.querySelectorAll('.states button').forEach(b =>
+      b.setAttribute('aria-pressed', b.dataset.s === s));
+  });
+  document.getElementById('s-in').textContent = n.in;
+  document.getElementById('s-maybe').textContent = n.maybe;
+  document.getElementById('s-out').textContent = n.out;
+  document.getElementById('s-hrs').textContent = hrs.toString().replace('.',',') + ' h';
+
+  const team = Math.max(1, parseInt(document.getElementById('team').value) || 4);
+  const cap = team * 14;
+  const pct = Math.min(100, Math.round(hrs / cap * 100));
+  const fill = document.getElementById('s-fill');
+  fill.style.width = pct + '%';
+  fill.classList.toggle('over', hrs > cap);
+  document.getElementById('s-cap').textContent =
+    'capacidad ≈ ' + cap + ' h' + (hrs > cap ? ' · te pasas ' + (hrs - cap).toString().replace('.',',') + ' h' : '');
+}
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function setAll(s){ feats.forEach(f => state[f.dataset.code] = s); save(); render(); }
+function reset(){ feats.forEach(f => state[f.dataset.code] = 'in'); save(); render(); }
+
+document.getElementById('team').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
