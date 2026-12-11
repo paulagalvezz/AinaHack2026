@@ -1,0 +1,20 @@
+import type { Segment } from "./api";
+
+/**
+ * Índex del segment que s'ha de veure resaltat, o -1 si encara no n'hi ha cap.
+ *
+ * Entre dos segments hi ha forats de silenci (al vídeo de prova, de 0,14 a 0,7 s) on
+ * literalment `inici <= t < fi` no es compleix per a cap segment. Si allà deixéssim el
+ * resaltat a zero, parpellejaria a cada pausa de qui parla. Per això retornem **l'últim
+ * segment que ja ha començat** i el mantenim fins que arrenca el següent.
+ *
+ * Assumeix que `segments` ve ordenat per `inici`, que és com el munta la canonada.
+ */
+export function indexSegmentActiu(segments: Segment[], temps: number): number {
+  let actiu = -1;
+  for (let i = 0; i < segments.length; i += 1) {
+    if (segments[i].inici > temps) break;
+    actiu = i;
+  }
+  return actiu;
+}

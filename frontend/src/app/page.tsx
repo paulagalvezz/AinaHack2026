@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { Capcalera } from "@/components/Capcalera";
+import { TargetaLlico } from "@/components/TargetaLlico";
+import { obteCataleg, type ResumLlico } from "@/lib/api";
+
+export default function PaginaCataleg() {
+  const [llicons, setLlicons] = useState<ResumLlico[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let viu = true;
+    obteCataleg()
+      .then((dades) => viu && setLlicons(dades))
+      .catch((e: Error) => viu && setError(e.message));
+    return () => {
+      viu = false;
+    };
+  }, []);
+
+  return (
+    <>
+      <Capcalera />
+      <main className="contenidor pagina">
+        <div className="encapcalament">
+          <h1>Catàleg</h1>
+          <p>
+            Tria un vídeo i mira&apos;l amb la transcripció al costat. Clica qualsevol paraula que no
+            entenguis i t&apos;explicarem què vol dir just aquí.
+          </p>
+        </div>
+
+        {error ? (
+          <div className="estat estat--error" role="alert">
+            <h2>No s&apos;ha pogut carregar el catàleg</h2>
+            <p>{error}</p>
+          </div>
+        ) : llicons === null ? (
+          <div className="graella" aria-busy="true" aria-label="Carregant el catàleg">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="esquelet esquelet--targeta" />
+            ))}
+          </div>
+        ) : llicons.length === 0 ? (
+          <div className="estat">
+            <h2>El catàleg encara és buit</h2>
+            <p>Quan la canonada hagi processat els vídeos, apareixeran aquí.</p>
+          </div>
+        ) : (
+          <div className="graella">
+            {llicons.map((llico) => (
+              <TargetaLlico key={llico.id} llico={llico} />
+            ))}
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
