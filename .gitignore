@@ -1,5 +1,43 @@
-idea.md
-AINA_Hack_2026__Guia_dels_models.html
-paula/
+# Instruccions internes per a Claude Code (no es publiquen)
+CLAUDE.md
 .claude/
+
+# Notes i carpetes personals
+idea.md
+paula/
+AINA_Hack_2026__Guia_dels_models.html
 .env
+
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Builds
+.next/
+dist/
+build/
+.cache/
+
+# Mitjans generats pel pipeline
+/media/
+
+# Videos de prova (de moment fora del repo)
+bibliotecaVideos/
+
+# Base de dades local (cadascu te la seva)
+*.db
+*.sqlite
+*.sqlite3
+
+# Sistema i editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Registres
+*.log
+logs/
