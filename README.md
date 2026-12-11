@@ -127,3 +127,29 @@ Preguntes de comprensió del vídeo amb ALIA 40B. Les preguntes i les opcions s�
 quiz = genera_preguntes(transcripcio, "es")
 corregeix(quiz, [1, 0, 2])   # {"encerts", "total", "punts", "detall"}
 ```
+
+### `altres_funcionalitats.py`
+
+Funcionalitats extra sobre una frase sencera, totes amb ALIA 40B. Encara s'han d'avaluar.
+
+| Funció | Què fa |
+|---|---|
+| `simplifica_frase(frase)` | Reescriu la frase amb una estructura més senzilla sense canviar-ne el significat ni el vocabulari: substitueix els pronoms febles pel que representen (només si apareix a la frase), posa l'ordre directe i divideix les frases molt llargues. Retorna un `str`. |
+| `paraules_dificils(frase, idioma="es")` | Detecta el vocabulari de nivell B2 o superior. Retorna `[{paraula, posicio, sinonim, traduccio}]`, ordenat per posició. `posicio` és l'índex de la paraula dins la frase (començant per 0) i es calcula en codi, no amb el model. |
+| `analisi_morfosintactica(frase)` | Anàlisi paraula per paraula. Retorna `[(paraula, categoria, funcio)]`. La categoria i la funció sintàctica es validen amb llistes tancades (`CATEGORIES` i `FUNCIONS`); el que no hi encaixa queda com a `"altres"`. |
+
+```python
+from altres_funcionalitats import simplifica_frase, paraules_dificils, analisi_morfosintactica
+
+simplifica_frase("La carta, la vaig enviar ahir.")
+# "Vaig enviar la carta ahir."
+
+paraules_dificils("L'ajuntament va esmenar el projecte.", "es")
+# [{"paraula": "esmenar", "posicio": 2, "sinonim": "corregir", "traduccio": "enmendar"}]
+
+analisi_morfosintactica("La Maria menja pomes.")
+# [("La", "determinant", "subjecte"), ("Maria", "nom", "subjecte"),
+#  ("menja", "verb", "nucli del predicat"), ("pomes", "nom", "complement directe")]
+```
+
+A l'anàlisi morfosintàctica, la funció és la del sintagma al qual pertany la paraula: a «La Maria», «La» és determinant amb funció de subjecte.
