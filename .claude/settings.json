@@ -1,12 +1,6 @@
 {
   "permissions": {
     "defaultMode": "default",
-    "ask": [
-      "Write",
-      "Edit",
-      "NotebookEdit",
-      "Bash"
-    ],
     "deny": [
       "Read(./.env)",
       "Read(./.env_*)"
