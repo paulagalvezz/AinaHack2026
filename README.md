@@ -101,11 +101,11 @@ tradueix_transcripcio(transcripcio, "ar")
 
 ### `definition.py`
 
-Definició contextualitzada d'una paraula amb ALIA 40B: explica què vol dir la paraula **en aquella frase concreta**, en l'idioma de l'usuari. La mateixa paraula pot donar definicions diferents segons la frase (per exemple, «banc» per seure o per treure diners).
+Definició contextualitzada d'una paraula: explica què vol dir la paraula **en aquella frase concreta**. La mateixa paraula pot donar definicions diferents segons la frase (per exemple, «banc» per seure o per treure diners). ALIA 40B escriu la definició en català i tradueix la paraula a l'idioma de l'usuari; SalamandraTA tradueix la definició.
 
 | Funció | Què fa |
 |---|---|
-| `defineix(frase, paraula, idioma="es")` | Retorna `{paraula, lema, categoria, significat, traduccio, exemple, nota}`. A `nota` hi ha el temps i la persona si és un verb conjugat. |
+| `defineix(frase, paraula, idioma="es")` | Retorna `{nom_original, tipus, nom_traduit, definicio, definicio_traduida}`. `definicio` és en català i `definicio_traduida`, en l'idioma de l'usuari. |
 
 ```python
 defineix("Ens asseiem en un banc de la plaça.", "banc", "es")

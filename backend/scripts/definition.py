@@ -1,14 +1,14 @@
 import re
 
 from cliente import alia_json
-from translate import NOMS_IDIOMA
+from translate import IDIOMES, NOMS_IDIOMA, tradueix
 
 PUNTUACIO = " ,.;:!?¿¡«»\"()…"
 
 SYSTEM_DEFINICIO = (
     "Ets un professor de català per a persones estrangeres. "
     "Expliques el significat de paraules catalanes segons el context exacte on apareixen. "
-    "Respons sempre i només amb un objecte JSON vàlid, sense cap text abans ni després."
+    "Respons només amb un objecte JSON vàlid, sense cap text abans ni després."
 )
 
 
@@ -17,24 +17,30 @@ def defineix(frase: str, paraula: str, idioma: str = "es") -> dict:
     # La frase viene de la transcripción completa y puede no contener la palabra exacta de la ventana
     frase_marcada, n = re.subn(rf"(?<!\w){re.escape(paraula)}(?!\w)", lambda m: f"«{m.group(0)}»", frase, count=1,
                                flags=re.IGNORECASE)
-    nom_idioma = NOMS_IDIOMA[idioma]
+    nom_idioma = f"{NOMS_IDIOMA[idioma]} ({IDIOMES[idioma]})"
 
+    # Las descripciones van fuera del JSON: dentro, ALIA a veces las copia como valor
     prompt = f'''Frase: "{frase_marcada if n else frase}"
 Paraula: «{paraula}»
 
-Explica què vol dir «{paraula}» EN AQUESTA FRASE concreta. Escriu els camps "significat", "traduccio" i "nota" en {nom_idioma}.
-Respon amb aquest JSON:
-{{
-  "paraula": "{paraula}",
-  "lema": "forma de diccionari en català (infinitiu si és un verb, singular masculí si és nom o adjectiu)",
-  "categoria": "nom | verb | adjectiu | adverbi | preposició | conjuncio | determinant | altres",
-  "significat": "explicació del significat en aquest context, en {nom_idioma}, màxim 25 paraules",
-  "traduccio": "només la traducció de la paraula, 1 a 3 paraules en {nom_idioma}",
-  "exemple": "una altra frase curta en català amb el mateix significat",
-  "nota": "si és un verb conjugat: temps i persona; si no, una pista útil o cadena buida. En {nom_idioma}"
-}}'''
+Camps que has d'omplir:
+- nom_original: la paraula tal com apareix a la frase
+- tipus: la categoria gramatical, només una paraula: nom, verb, adjectiu, adverbi, preposició, conjunció, determinant, pronom o altres
+- nom_traduit: la traducció de la paraula en {nom_idioma}, tenint en compte el context de la frase, 1 a 3 paraules
+- definicio: què vol dir la paraula en aquesta frase, en català, màxim 25 paraules
 
-    return alia_json(
+Respon només amb aquest JSON:
+{{"nom_original": "...", "tipus": "...", "nom_traduit": "...", "definicio": "..."}}'''
+
+    d = alia_json(
         [{"role": "system", "content": SYSTEM_DEFINICIO}, {"role": "user", "content": prompt}],
-        max_tokens=600,
+        max_tokens=300,
     )
+    definicio = d.get("definicio", "")
+    return {
+        "nom_original": d.get("nom_original", paraula),
+        "tipus": d.get("tipus", ""),
+        "nom_traduit": d.get("nom_traduit", ""),
+        "definicio": definicio,
+        "definicio_traduida": tradueix(definicio, idioma) if definicio and idioma != "ca" else definicio,
+    }
