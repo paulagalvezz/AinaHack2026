@@ -1,0 +1,147 @@
+{
+  "id": "noticies",
+  "titol": "Notícies en català",
+  "origen": "cataleg",
+  "font_url": null,
+  "llicencia": "Fragment d'un informatiu de 3Cat. Tots els drets reservats; no és Creative Commons. Ús intern de desenvolupament i de demostració durant l'hackató; no es pot redistribuir.",
+  "durada": 140.757,
+  "tematica": "Actualitat",
+  "nivell": "B1",
+  "mitja_url": "/media/noticies.mp4",
+  "nomes_audio": false,
+  "portada_url": null,
+  "segments": [
+    {
+      "inici": 0.0,
+      "fi": 5.728,
+      "text": "Comencem a prop a Itàlia, on la coalició de govern, aquesta sala pel partit d'extrema dreta."
+    },
+    {
+      "inici": 5.728,
+      "fi": 8.056,
+      "text": "A Germans d'Itàlia de Giorgia Melloni."
+    },
+    {
+      "inici": 8.056,
+      "fi": 18.473,
+      "text": "Des de l'abril del dos mil cinc, allà es considera delicte bloquejar una carretera o una via de tren amb el propi cos, amb penes que poden arribar fins als dos anys de presó si s'actua en grup."
+    },
+    {
+      "inici": 18.473,
+      "fi": 23.398,
+      "text": "D'Itàlia anem a Eslovàquia, on el Partit Nacional Eslovac, d'extrema dreta, forma part del govern."
+    },
+    {
+      "inici": 23.398,
+      "fi": 29.265,
+      "text": "El dos mil vint-i-quatre, l'executiu va substituir la Corporació Pública de Ràdio i Televisió per un nou ens."
+    },
+    {
+      "inici": 29.265,
+      "fi": 33.64,
+      "text": "I el Ministeri de Cultura, en mans de l'extrema dreta, en va nomenar bona part del consell."
+    },
+    {
+      "inici": 33.64,
+      "fi": 39.076,
+      "text": "Doncs la nova direcció va cancel·lar programes de debat de verificació de dades i de sàtira."
+    },
+    {
+      "inici": 39.076,
+      "fi": 45.164,
+      "text": "A Israel, l'encara primer ministre Benjamin Netanyahu té el suport de dos partits d'extrema dreta: Poder Jueu."
+    },
+    {
+      "inici": 45.164,
+      "fi": 47.633,
+      "text": "I partit sionista religiós."
+    },
+    {
+      "inici": 47.633,
+      "fi": 53.755,
+      "text": "Des del dos mil vint-i-sis si un tribunal militar condemna un palestí de Cisjordània per un atemptat mortal."
+    },
+    {
+      "inici": 53.755,
+      "fi": 55.404,
+      "text": "La pena prevista de base."
+    },
+    {
+      "inici": 55.404,
+      "fi": 62.817,
+      "text": "És la mort a la forca però aquest règim militar s'aplica només als palestins d'Assís-Jordània, la norma n'exclou expressament."
+    },
+    {
+      "inici": 62.817,
+      "fi": 64.785,
+      "text": "Els ciutadans israelians."
+    },
+    {
+      "inici": 64.785,
+      "fi": 69.998,
+      "text": "Travessem l'oceà i anem cap a l'Argentina, on governa Javier Millé i amb el seu partit La Llibertat."
+    },
+    {
+      "inici": 69.998,
+      "fi": 79.371,
+      "text": "A l'agost del dos mil vint-i-quatre, Milei va suprimir per decret una unitat especial que investigava crims de la dictadura militar, concretament al robatori de nens."
+    },
+    {
+      "inici": 79.371,
+      "fi": 85.454,
+      "text": "I aquell mateix any el Ministeri de Defensa va prohibir l'ús del llenguatge inclusiu al ministeri, a les forces armades."
+    },
+    {
+      "inici": 85.454,
+      "fi": 87.641,
+      "text": "I els organismes que en depenen."
+    },
+    {
+      "inici": 87.641,
+      "fi": 92.262,
+      "text": "Seguim al Con Sud, ara a Xile, on governa el Partit Republicà de José Antonio Kast."
+    },
+    {
+      "inici": 92.262,
+      "fi": 98.519,
+      "text": "A l'octubre, el ministre de Justícia va confirmar que havia rebaixat les penes a dos exagents de la dictadura."
+    },
+    {
+      "inici": 98.519,
+      "fi": 103.245,
+      "text": "D'Augusto Pinochet, un estava condemnat per segrest, l'altre per tortures."
+    },
+    {
+      "inici": 103.245,
+      "fi": 107.24,
+      "text": "I tots dos van sortir de la presó abans de complir la condemna inicial."
+    },
+    {
+      "inici": 107.24,
+      "fi": 109.462,
+      "text": "I acabarem al nord del continent, als Estats Units."
+    },
+    {
+      "inici": 109.462,
+      "fi": 114.729,
+      "text": "Donald Trump s'ha convertit, com sabem, en un dels referents mundials de les polítiques d'extrema dreta."
+    },
+    {
+      "inici": 114.729,
+      "fi": 125.463,
+      "text": "Hi han destacat la deportació massiva d'emigrants amb les batudes de l'AIS, la policia migratòria, una qüestió que, com hem sabut, ens ha tocat de prop amb el jove català empresonat per l'Ais fa tres setmanes."
+    },
+    {
+      "inici": 125.463,
+      "fi": 133.199,
+      "text": "I ha retornat justament ahir a Catalunya. Hem vist algunes, doncs, pinzellades de les mesures que s'han pres allà on l'extrema dreta ha tocat poder."
+    },
+    {
+      "inici": 133.199,
+      "fi": 140.757,
+      "text": "Des de limitar les protestes i intervenir en els mitjans públics fins a revisar com l'estat afronta el llegat de les dictadures."
+    }
+  ],
+  "explicacions": [],
+  "preguntes": []
+}
