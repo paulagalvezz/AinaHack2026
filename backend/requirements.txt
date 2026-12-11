@@ -1,4 +1,26 @@
+# API
 fastapi>=0.115
 uvicorn[standard]>=0.32
 pydantic>=2.9
+
+# Crides HTTP als models Aina
 httpx>=0.27
+openai>=1.50
+python-dotenv>=1.0
+
+# Canonada: detecció de veu i tall d'àudio
+silero-vad-lite>=0.2
+numpy>=2.0
+imageio-ffmpeg>=0.5
+
+# Bloc B — fonts de vídeo (enllaç i fitxer pujat)
+yt-dlp>=2026.1.1
+
+# Per al quadern de proves (tests/proves.ipynb)
+ipykernel>=7.0
+nbformat>=5.11
+nbclient>=0.11
+
+# NOTA: imageio-ffmpeg porta el binari de ffmpeg, però NO el de ffprobe. La canonada
+# de backend/app/pipeline/ necessita ffprobe, així que ffmpeg del sistema ha de ser
+# al PATH igualment. Vegeu README-dev.md.
