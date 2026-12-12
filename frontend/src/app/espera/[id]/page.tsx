@@ -1,0 +1,187 @@
+"use client";
+
+import Link from "next/link";
+import { use, useEffect, useState } from "react";
+
+import { Capcalera } from "@/components/Capcalera";
+import { ErrorApi, obteEstatFeina, type EstatFeina } from "@/lib/api";
+import { formataTemps } from "@/lib/temps";
+
+/**
+ * B-12 · pantalla d'espera **mínima**.
+ *
+ * Sondeja l'estat de la feina cada dos segons i diu on som. Les tasques de fons
+ * moren amb el procés, així que no hi ha res a escoltar: el sondeig és menys elegant
+ * i no es trenca mai (CLAUDE.md §6, fricció 3).
+ *
+ * La pantalla d'espera **com a producte** —els estats amb il·lustració i la
+ * transcripció apareixent línia a línia— és B-14. Això d'aquí només ha de dir la
+ * veritat i no deixar ningú encallat.
+ */
+const INTERVAL_SONDEIG_MS = 2000;
+
+const ACABATS = new Set(["enllestida", "fallada"]);
+
+function introduccio(feina: EstatFeina | null, errorXarxa: string | null): string {
+  if (feina === null && errorXarxa !== null) {
+    return "No hem pogut saber en quin punt és aquesta preparació.";
+  }
+  if (feina?.estat === "enllestida") {
+    return "El mitjà ja és al servidor i es pot reproduir des d'aquí.";
+  }
+  if (feina?.estat === "fallada") {
+    return "Aquesta vegada no ha anat bé. Tens els dos camins oberts per tornar-ho a provar.";
+  }
+  const que =
+    feina?.origen === "fitxer"
+      ? "Estem comprovant i convertint el fitxer que has pujat."
+      : "Estem anant a buscar el vídeo i deixant-lo a punt.";
+  return `${que} No cal que tanquis aquesta pàgina.`;
+}
+
+export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
+  const { id } = use(params);
+  const [feina, setFeina] = useState<EstatFeina | null>(null);
+  const [errorXarxa, setErrorXarxa] = useState<string | null>(null);
+
+  useEffect(() => {
+    // React en desenvolupament munta dues vegades: la bandera i el `clearInterval`
+    // fan que el sondeig de la primera passada no deixi rastre.
+    let viu = true;
+    let acabat = false;
+
+    async function sondeja() {
+      try {
+        const resposta = await obteEstatFeina(id);
+        if (!viu) return;
+        setErrorXarxa(null);
+        setFeina(resposta);
+        if (ACABATS.has(resposta.estat)) acabat = true;
+      } catch (error) {
+        if (!viu) return;
+        // Una feina que no existeix no apareixerà per molt que hi insistim; un tall
+        // de xarxa, en canvi, es pot arreglar sol i val la pena seguir provant-ho.
+        if (error instanceof ErrorApi && error.codi === 404) acabat = true;
+        setErrorXarxa(
+          error instanceof Error
+            ? error.message
+            : "No s'ha pogut consultar com va la preparació.",
+        );
+      }
+    }
+
+    void sondeja();
+    const temporitzador = setInterval(() => {
+      // Una feina acabada ja no canvia: deixem de preguntar-ho.
+      if (acabat) {
+        clearInterval(temporitzador);
+        return;
+      }
+      void sondeja();
+    }, INTERVAL_SONDEIG_MS);
+
+    return () => {
+      viu = false;
+      clearInterval(temporitzador);
+    };
+  }, [id]);
+
+  const fallada = feina?.estat === "fallada";
+  const enllestida = feina?.estat === "enllestida";
+  const treballant = feina !== null && !fallada && !enllestida;
+
+  return (
+    <>
+      <Capcalera enrere videoPropi={false} />
+      <main className="contenidor pagina">
+        <div className="encapcalament">
+          <h1>
+            {enllestida
+              ? "Ja el tenim"
+              : fallada || (feina === null && errorXarxa !== null)
+                ? "El teu vídeo"
+                : "Preparant el teu vídeo"}
+          </h1>
+          <p>{introduccio(feina, errorXarxa)}</p>
+        </div>
+
+        {feina === null && errorXarxa === null ? (
+          <div className="espera">
+            <p className="espera__pas">Consultant com va…</p>
+          </div>
+        ) : null}
+
+        {errorXarxa !== null && feina === null ? (
+          <div className="estat estat--error">
+            <h2>No hem pogut consultar la preparació</h2>
+            <p>{errorXarxa}</p>
+            <p className="espera__accions">
+              <Link href="/el-teu-video" className="boto">
+                Torna-ho a provar
+              </Link>
+            </p>
+          </div>
+        ) : null}
+
+        {treballant && feina !== null ? (
+          <div className="espera">
+            <p className="espera__pas">
+              <span className="espera__punt" aria-hidden="true" />
+              {feina.pas}
+            </p>
+            <p className="espera__detall" role="status">
+              {feina.referencia}
+            </p>
+          </div>
+        ) : null}
+
+        {fallada && feina !== null ? (
+          <div className="estat estat--error">
+            <h2>No ha pogut ser</h2>
+            {/* El missatge ja ve en català del backend: aquí no se n'inventa cap. */}
+            <p>{feina.error?.missatge ?? "No s'ha pogut preparar aquest vídeo."}</p>
+            <p className="espera__accions">
+              <Link href="/el-teu-video" className="boto boto--principal">
+                Prova amb un altre o puja el fitxer
+              </Link>
+              <Link href="/" className="boto">
+                Tornar al catàleg
+              </Link>
+            </p>
+          </div>
+        ) : null}
+
+        {enllestida && feina !== null ? (
+          <div className="espera espera--llesta">
+            <p className="espera__pas espera__pas--llest">{feina.pas}</p>
+            <p className="espera__detall">
+              <strong>{feina.titol ?? feina.referencia}</strong>
+              {feina.durada ? ` · ${formataTemps(feina.durada)}` : null}
+            </p>
+            {feina.mitja_url ? (
+              <video
+                className="espera__mitja"
+                src={feina.mitja_url}
+                controls
+                preload="metadata"
+              />
+            ) : null}
+            {/* Honestedat: el mitjà hi és, la lliçó encara no. La fa B-14. */}
+            <p className="espera__nota">
+              El vídeo ja es pot reproduir. La transcripció i les explicacions encara
+              s&apos;estan construint en aquesta versió.
+            </p>
+            <p className="espera__accions">
+              <Link href="/el-teu-video" className="boto">
+                Portar-ne un altre
+              </Link>
+              <Link href="/" className="boto">
+                Tornar al catàleg
+              </Link>
+            </p>
+          </div>
+        ) : null}
+      </main>
+    </>
+  );
+}

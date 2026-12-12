@@ -1,0 +1,242 @@
+{
+  "id": "_prova",
+  "titol": "[BASTIDA] Lliçó de prova — dades de desenvolupament, no contingut real",
+  "origen": "cataleg",
+  "font_url": null,
+  "llicencia": "Ús intern de desenvolupament. Pendent de substituir per un vídeo amb llicència Creative Commons.",
+  "durada": 140.76,
+  "tematica": "Bastida",
+  "nivell": "A2",
+  "mitja_url": "/media/prova-noticies.mp4",
+  "nomes_audio": false,
+  "portada_url": null,
+  "segments": [
+    {
+      "inici": 1.2,
+      "fi": 3.05,
+      "text": "[bastida] frase de prova 1 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 3.19,
+      "fi": 6.24,
+      "text": "[bastida] frase de prova 2 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 6.84,
+      "fi": 9.21,
+      "text": "[bastida] frase de prova 3 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 9.62,
+      "fi": 13.18,
+      "text": "[bastida] frase de prova 4 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 13.41,
+      "fi": 16.29,
+      "text": "[bastida] frase de prova 5 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 16.98,
+      "fi": 19.18,
+      "text": "[bastida] frase de prova 6 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 19.69,
+      "fi": 23.07,
+      "text": "[bastida] frase de prova 7 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 23.4,
+      "fi": 26.1,
+      "text": "[bastida] frase de prova 8 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 26.24,
+      "fi": 28.26,
+      "text": "[bastida] frase de prova 9 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 28.87,
+      "fi": 32.08,
+      "text": "[bastida] frase de prova 10 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 32.5,
+      "fi": 35.04,
+      "text": "[bastida] frase de prova 11 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 35.27,
+      "fi": 37.12,
+      "text": "[bastida] frase de prova 12 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 37.82,
+      "fi": 40.86,
+      "text": "[bastida] frase de prova 13 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 41.37,
+      "fi": 43.74,
+      "text": "[bastida] frase de prova 14 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 44.06,
+      "fi": 47.62,
+      "text": "[bastida] frase de prova 15 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 47.76,
+      "fi": 50.63,
+      "text": "[bastida] frase de prova 16 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 51.23,
+      "fi": 53.43,
+      "text": "[bastida] frase de prova 17 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 53.85,
+      "fi": 57.23,
+      "text": "[bastida] frase de prova 18 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 57.46,
+      "fi": 60.17,
+      "text": "[bastida] frase de prova 19 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 60.86,
+      "fi": 62.89,
+      "text": "[bastida] frase de prova 20 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 63.4,
+      "fi": 66.61,
+      "text": "[bastida] frase de prova 21 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 66.94,
+      "fi": 69.47,
+      "text": "[bastida] frase de prova 22 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 69.61,
+      "fi": 71.47,
+      "text": "[bastida] frase de prova 23 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 72.07,
+      "fi": 75.11,
+      "text": "[bastida] frase de prova 24 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 75.53,
+      "fi": 77.9,
+      "text": "[bastida] frase de prova 25 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 78.13,
+      "fi": 81.68,
+      "text": "[bastida] frase de prova 26 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 82.38,
+      "fi": 85.25,
+      "text": "[bastida] frase de prova 27 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 85.76,
+      "fi": 87.96,
+      "text": "[bastida] frase de prova 28 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 88.28,
+      "fi": 91.67,
+      "text": "[bastida] frase de prova 29 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 91.81,
+      "fi": 94.51,
+      "text": "[bastida] frase de prova 30 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 95.12,
+      "fi": 97.14,
+      "text": "[bastida] frase de prova 31 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 97.56,
+      "fi": 100.77,
+      "text": "[bastida] frase de prova 32 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 101.0,
+      "fi": 103.54,
+      "text": "[bastida] frase de prova 33 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 104.24,
+      "fi": 106.09,
+      "text": "[bastida] frase de prova 34 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 106.6,
+      "fi": 109.65,
+      "text": "[bastida] frase de prova 35 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 109.97,
+      "fi": 112.33,
+      "text": "[bastida] frase de prova 36 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 112.47,
+      "fi": 116.03,
+      "text": "[bastida] frase de prova 37 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 116.63,
+      "fi": 119.51,
+      "text": "[bastida] frase de prova 38 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 119.92,
+      "fi": 122.12,
+      "text": "[bastida] frase de prova 39 — aquesta frase no surt del vídeo"
+    },
+    {
+      "inici": 122.35,
+      "fi": 125.74,
+      "text": "[bastida] frase de prova 40 — dada falsa, pendent de la canonada"
+    },
+    {
+      "inici": 126.43,
+      "fi": 129.14,
+      "text": "[bastida] frase de prova 41 — placeholder de desenvolupament; es llençarà"
+    },
+    {
+      "inici": 129.65,
+      "fi": 131.67,
+      "text": "[bastida] frase de prova 42 — cap model ha generat aquest text"
+    },
+    {
+      "inici": 132.0,
+      "fi": 135.21,
+      "text": "[bastida] frase de prova 43 — text provisional, no és transcripció real"
+    },
+    {
+      "inici": 135.35,
+      "fi": 137.89,
+      "text": "[bastida] frase de prova 44 — contingut de bastida per provar l'scroll"
+    },
+    {
+      "inici": 138.49,
+      "fi": 140.34,
+      "text": "[bastida] frase de prova 45 — aquesta frase no surt del vídeo"
+    }
+  ],
+  "explicacions": [],
+  "preguntes": []
+}

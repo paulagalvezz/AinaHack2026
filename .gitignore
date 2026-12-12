@@ -53,6 +53,12 @@ bibliotecaVideos/
 *.db
 *.sqlite
 *.sqlite3
+# SQLite en mode WAL deixa aquests dos germans al costat del fitxer
+*.sqlite-wal
+*.sqlite-shm
+
+# Cache de les fonts del bloc B: videos baixats i fitxers pujats
+/data/videos/
 
 # Sistema i editor
 .DS_Store
@@ -64,6 +70,11 @@ Thumbs.db
 *.log
 logs/
 
+# Generat per les eines, no es versiona
+*.tsbuildinfo
+frontend/AGENTS.md
+
+# Carpeta de treball d'en Raul, fora del control de versions
 /Raul/
 
 # Python cache
@@ -71,3 +82,5 @@ __pycache__/
 *.py[cod]
 # Downloaded videos
 /data/videos/
+
+.env

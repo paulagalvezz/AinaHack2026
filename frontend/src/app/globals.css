@@ -1,0 +1,1477 @@
+/* Sistema visual. Mode fosc únic: la interfície viu al costat d'un vídeo i un fons
+   clar competeix amb la imatge. */
+
+:root {
+  --fons: #0a0c10;
+  --fons-degradat: radial-gradient(1200px 600px at 15% -10%, #16202b 0%, transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, #141c26 0%, transparent 55%);
+  --superficie: #12161c;
+  --superficie-alta: #181e26;
+  --vora: #242c37;
+  --vora-forta: #35404e;
+
+  --text: #e9eef4;
+  --text-suau: #9aa8b8;
+  --text-tenue: #697787;
+
+  --accent: #4fd6a8;
+  --accent-fosc: #163b31;
+  --accent-text: #06231b;
+  --calid: #f0b43f;
+  --calid-fosc: #3a2d10;
+
+  --radi: 14px;
+  --radi-petit: 9px;
+  --ombra: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  --amplada-maxima: 1180px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background: var(--fons);
+  background-image: var(--fons-degradat);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- estructura ---------- */
+
+.contenidor {
+  width: 100%;
+  max-width: var(--amplada-maxima);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.capcalera {
+  border-bottom: 1px solid var(--vora);
+  background: rgba(10, 12, 16, 0.75);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.capcalera__interior {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.marca__punt {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-fosc);
+}
+
+.capcalera__separador {
+  flex: 1;
+}
+
+.enllac-discret {
+  color: var(--text-suau);
+  font-size: 0.9rem;
+  border: 1px solid var(--vora);
+  border-radius: 99px;
+  padding: 6px 14px;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.enllac-discret:hover {
+  color: var(--text);
+  border-color: var(--vora-forta);
+}
+
+.pagina {
+  padding: 40px 0 72px;
+}
+
+/* ---------- títols de secció ---------- */
+
+.encapcalament {
+  margin-bottom: 28px;
+}
+
+.encapcalament h1 {
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+}
+
+.encapcalament p {
+  margin: 10px 0 0;
+  color: var(--text-suau);
+  max-width: 62ch;
+}
+
+/* ---------- graella del catàleg ---------- */
+
+.graella {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.targeta {
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  overflow: hidden;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.targeta:hover {
+  transform: translateY(-3px);
+  border-color: var(--vora-forta);
+  box-shadow: var(--ombra);
+}
+
+.targeta__portada {
+  aspect-ratio: 16 / 9;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--portada-a, #223040), var(--portada-b, #16202b));
+}
+
+.targeta__portada img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.targeta__inicial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.14);
+  letter-spacing: -0.04em;
+}
+
+.targeta__cos {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.targeta__titol {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.targeta__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* ---------- etiquetes ---------- */
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--vora);
+  color: var(--text-suau);
+  background: var(--superficie-alta);
+  white-space: nowrap;
+}
+
+.etiqueta--nivell {
+  color: var(--calid);
+  border-color: var(--calid-fosc);
+  background: var(--calid-fosc);
+}
+
+.etiqueta--accent {
+  color: var(--accent);
+  border-color: var(--accent-fosc);
+  background: var(--accent-fosc);
+}
+
+.etiqueta--flotant {
+  position: relative;
+  background: rgba(10, 12, 16, 0.72);
+  backdrop-filter: blur(4px);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+/* ---------- estats ---------- */
+
+.estat {
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  border-radius: var(--radi);
+  padding: 32px;
+  text-align: center;
+  color: var(--text-suau);
+}
+
+.estat--error {
+  border-color: #5a2a2a;
+  background: #1b1113;
+  color: #f0b9b9;
+}
+
+.estat h2 {
+  color: var(--text);
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+.estat--error h2 {
+  color: #ffc9c9;
+}
+
+.esquelet {
+  border-radius: var(--radi);
+  background: linear-gradient(90deg, var(--superficie) 25%, var(--superficie-alta) 50%, var(--superficie) 75%);
+  background-size: 200% 100%;
+  animation: lluentor 1.3s linear infinite;
+}
+
+.esquelet--targeta {
+  height: 254px;
+  border: 1px solid var(--vora);
+}
+
+@keyframes lluentor {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esquelet {
+    animation: none;
+  }
+  .targeta:hover {
+    transform: none;
+  }
+}
+
+/* ---------- pantalla de la lliçó ---------- */
+
+.llico {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .llico {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.llico__columna {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reproductor {
+  position: relative;
+  background: #000;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  overflow: hidden;
+}
+
+.reproductor video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.reproductor--audio video {
+  aspect-ratio: auto;
+  height: 54px;
+}
+
+.reproductor__error {
+  padding: 24px;
+  color: #f0b9b9;
+  text-align: center;
+}
+
+.barra-temps {
+  height: 3px;
+  background: var(--vora);
+  position: relative;
+  overflow: hidden;
+}
+
+.barra-temps__progres {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  transition: width 0.2s linear;
+}
+
+/* ---------- controls de prova (provisionals) ---------- */
+
+.proves {
+  border: 1px dashed var(--vora-forta);
+  border-radius: var(--radi);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--superficie) 0 12px,
+    var(--superficie-alta) 12px 24px
+  );
+  padding: 14px 16px;
+}
+
+.proves__titol {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--calid);
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+
+.proves__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.boto {
+  border: 1px solid var(--vora-forta);
+  background: var(--superficie-alta);
+  color: var(--text);
+  border-radius: var(--radi-petit);
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.boto:hover:not(:disabled) {
+  background: #222a34;
+  border-color: #46525f;
+}
+
+.boto:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.boto--principal {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+
+.boto--principal:hover:not(:disabled) {
+  background: #63e4b8;
+  border-color: #63e4b8;
+}
+
+.marcador-temps {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.88rem;
+  color: var(--text-suau);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+
+.marcador-temps strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- columna de la transcripció (reservada per a A-3) ---------- */
+
+.plafo {
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  border-radius: var(--radi);
+  padding: 18px;
+}
+
+.plafo__titol {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-tenue);
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+
+.plafo--transcripcio {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px 14px 18px;
+}
+
+.transcripcio__capcalera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 8px;
+  margin-bottom: 10px;
+}
+
+.transcripcio__capcalera .plafo__titol {
+  margin-bottom: 0;
+}
+
+.transcripcio__indicador {
+  font-size: 0.72rem;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.transcripcio__indicador::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.transcripcio__repren {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--calid);
+  background: var(--calid-fosc);
+  border: 1px solid var(--calid-fosc);
+  border-radius: 99px;
+  padding: 3px 10px;
+}
+
+.transcripcio__repren:hover {
+  border-color: var(--calid);
+}
+
+/* `position: relative` perquè l'`offsetTop` de les files es mesuri contra la llista
+   i puguem desplaçar-la nosaltres sense tocar la finestra. */
+.transcripcio__llista {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  height: var(--alcada-reproductor, 400px);
+  min-height: 260px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vora-forta) transparent;
+}
+
+.transcripcio__llista::-webkit-scrollbar {
+  width: 8px;
+}
+
+.transcripcio__llista::-webkit-scrollbar-thumb {
+  background: var(--vora-forta);
+  border-radius: 99px;
+}
+
+@media (max-width: 920px) {
+  .transcripcio__llista {
+    height: 340px;
+  }
+}
+
+.segment {
+  display: grid;
+  /* Tercera columna per al botó d'explicar la frase (A-7). Ocupa lloc sempre, encara
+     que no es vegi: si aparegués i desaparegués del flux, el text es mouria sota el
+     ratolí i el clic següent cauria on abans hi havia la paraula que l'usuari volia. */
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 9px 12px;
+  border-radius: var(--radi-petit);
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.segment:hover {
+  background: var(--superficie-alta);
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.segment--actiu {
+  background: var(--accent-fosc);
+  border-left-color: var(--accent);
+}
+
+.segment__temps {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tenue);
+}
+
+.segment--actiu .segment__temps {
+  color: var(--accent);
+}
+
+.segment__text {
+  color: var(--text-suau);
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.segment--actiu .segment__text {
+  color: var(--text);
+}
+
+/* ---------- explicar la frase sencera (A-7) ---------- */
+
+/* Discret: només apareix quan el ratolí és a la fila o quan algú hi arriba amb el
+   tabulador. Sempre és al DOM, mai `display: none`, perquè s'hi pugui tabular. */
+.segment__explica {
+  align-self: center;
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--vora);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--text-tenue);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease,
+    background 0.12s ease;
+}
+
+.segment:hover .segment__explica,
+.segment:focus-within .segment__explica,
+.segment__explica:focus-visible {
+  opacity: 1;
+}
+
+.segment__explica:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(79, 214, 168, 0.12);
+}
+
+.segment__explica:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Amb la targeta oberta es queda visible i marcat, per saber de quina frase parla. */
+.segment__explica[aria-pressed="true"] {
+  opacity: 1;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Al mòbil no hi ha ratolí que hi passi per sobre: sempre visible, però apagat. */
+@media (hover: none) {
+  .segment__explica {
+    opacity: 0.75;
+  }
+}
+
+.transcripcio-buida {
+  min-height: 380px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--text-tenue);
+  border: 1px dashed var(--vora);
+  border-radius: var(--radi-petit);
+  padding: 24px;
+}
+
+.transcripcio-buida strong {
+  color: var(--text-suau);
+  font-weight: 600;
+}
+
+/* ---------- fitxa de metadades ---------- */
+
+.fitxa {
+  display: grid;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.fitxa__linia {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--vora);
+  padding-bottom: 8px;
+}
+
+.fitxa__linia:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.fitxa__clau {
+  color: var(--text-tenue);
+}
+
+.fitxa__valor {
+  color: var(--text-suau);
+  text-align: right;
+}
+
+.avis-bastida {
+  border: 1px solid var(--calid-fosc);
+  background: var(--calid-fosc);
+  color: #f6d99b;
+  border-radius: var(--radi-petit);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+}
+
+/* ---------- paraules clicables dins de la frase (A-5) ---------- */
+
+.paraula {
+  cursor: pointer;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  /* Sense canvi de caixa: el text no es pot moure quan el ratolí hi passa per sobre. */
+  transition: background 0.12s ease, color 0.12s ease, text-decoration-color 0.12s ease;
+}
+
+.paraula:hover {
+  color: var(--text);
+  background: rgba(79, 214, 168, 0.12);
+  text-decoration-color: var(--accent);
+}
+
+.paraula:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Sense negreta ni canvi de mida: el text no es pot moure quan es marca una paraula,
+   o el clic següent de l'usuari cauria on abans hi havia el mot que volia. */
+.paraula--activa,
+.paraula--activa:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration-color: transparent;
+}
+
+/* ---------- targeta de la paraula (A-5) ---------- */
+
+.targeta-explicacio {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(72vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie-alta);
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  animation: targeta-entra 0.16s ease-out;
+}
+
+.targeta-explicacio:focus {
+  outline: none;
+}
+
+@keyframes targeta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (max-width: 920px) {
+  .targeta-explicacio {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 62vh;
+  }
+}
+
+.targeta-explicacio__capcalera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 12px 18px;
+  border-bottom: 1px solid var(--vora);
+}
+
+.targeta-explicacio__titol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.targeta-explicacio__titol strong {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Una frase sencera no cap a 1,25 rem sense menjar-se mitja targeta. Es retalla a
+   tres línies: la frase ja és sencera al panell de la transcripció, aquí només cal
+   saber de quina parlem. */
+.targeta-explicacio__terme--llarg {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.targeta-explicacio__etiqueta {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-tenue);
+  font-weight: 650;
+}
+
+.targeta-explicacio__tanca {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  color: var(--text-suau);
+  border-radius: var(--radi-petit);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.targeta-explicacio__tanca:hover {
+  color: var(--text);
+  border-color: var(--vora-forta);
+}
+
+.targeta-explicacio__cos {
+  padding: 16px 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vora-forta) transparent;
+}
+
+.targeta-explicacio__peu {
+  border-top: 1px solid var(--vora);
+  padding: 12px 18px;
+}
+
+.targeta-explicacio__peu .boto {
+  width: 100%;
+}
+
+.targeta-explicacio__fallada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid #5a2a2a;
+  background: #1b1113;
+  border-radius: var(--radi-petit);
+  padding: 14px;
+  color: #f0b9b9;
+}
+
+.targeta-explicacio__fallada strong {
+  color: #ffc9c9;
+  font-weight: 600;
+}
+
+.targeta-explicacio__fallada p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-suau);
+}
+
+.explicacio {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.explicacio__bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.explicacio__clau {
+  margin: 0;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.explicacio__valor {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.explicacio__valor--destacat {
+  font-weight: 600;
+  color: var(--calid);
+}
+
+.explicacio__cita {
+  margin: 0;
+  border-left: 2px solid var(--vora-forta);
+  padding: 2px 0 2px 12px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-suau);
+  font-style: italic;
+}
+
+.esquelet--linia {
+  height: 13px;
+  border-radius: 99px;
+}
+
+.esquelet--curta {
+  width: 62%;
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .targeta-explicacio {
+    animation: none;
+  }
+}
+
+/* A-9 · so de la paraula */
+.so-paraula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--vora);
+}
+
+.so-paraula__titol {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-suau);
+}
+
+.so-paraula__boto,
+.so-paraula__reintenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--vora);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.so-paraula__boto:hover:not(:disabled),
+.so-paraula__reintenta:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.so-paraula__boto:focus-visible,
+.so-paraula__reintenta:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.so-paraula__boto:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.so-paraula__boto--sonant {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: currentColor;
+}
+
+.so-paraula[aria-busy="true"] .so-paraula__boto {
+  animation: so-paraula-pols 1.2s ease-in-out infinite;
+}
+
+.so-paraula__missatge {
+  font-size: 0.85rem;
+  color: var(--text-suau);
+}
+
+@keyframes so-paraula-pols {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* A-10 · so de la frase: mateix control, dues versions que es comparen.
+
+   A diferència d'A-9, aquí les dues etiquetes són llargues i la targeta fa 390 px: si
+   els botons compartissin línia amb el títol, es partirien desalineats i deixarien de
+   semblar una parella. Per això el títol té línia pròpia i els botons, una fila seva
+   on es reparteixen l'amplada a parts iguals. */
+.so-paraula--frase .so-paraula__titol {
+  flex-basis: 100%;
+}
+
+.so-paraula--frase .so-paraula__parella {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+}
+
+.so-paraula--frase .so-paraula__parella .so-paraula__boto {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Les dues versions no arriben alhora —el retall del vídeo és immediat i Matxa
+   triga—, així que només bateja el botó que encara s'està preparant. */
+.so-paraula--frase[aria-busy="true"] .so-paraula__boto {
+  animation: none;
+}
+
+.so-paraula--frase .so-paraula__boto--preparant {
+  animation: so-paraula-pols 1.2s ease-in-out infinite;
+}
+
+/* Els avisos van a la seva pròpia línia: dos botons llargs ja omplen l'amplada. */
+.so-paraula__fila {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .so-paraula[aria-busy="true"] .so-paraula__boto,
+  .so-paraula--frase .so-paraula__boto--preparant {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+ * B-11 · portar el teu vídeo: els dos camins, al mateix nivell.
+ * ========================================================================= */
+
+/* Un enllaç amb pinta de botó: `.boto` està pensat per a <button>, i un <a>
+   necessita la caixa flex perquè el farciment vertical compti. */
+a.boto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.enllac-discret--accent {
+  color: var(--accent);
+  border-color: var(--accent-fosc);
+  background: var(--accent-fosc);
+}
+
+.enllac-discret--accent:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.encapcalament--amb-accio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Dues columnes iguals a escriptori, una sota l'altra al mòbil. Res de camins
+   de primera i de segona: la mateixa amplada i el mateix botó (CLAUDE.md §4.4). */
+.camins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .camins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cami {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  padding: 22px;
+}
+
+.cami__capcalera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cami__icona {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radi-petit);
+  border: 1px solid var(--accent-fosc);
+  background: var(--accent-fosc);
+  color: var(--accent);
+}
+
+.cami__titol {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.cami__descripcio {
+  margin: 4px 0 0;
+  color: var(--text-suau);
+  font-size: 0.9rem;
+}
+
+/* El formulari creix fins al fons de la targeta i el botó s'hi enganxa: així els
+   dos camins tenen el botó a la mateixa alçada encara que el text no coincideixi. */
+.formulari {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.formulari__grup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.formulari__etiqueta {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-tenue);
+  font-weight: 650;
+}
+
+.camp {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--fons);
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi-petit);
+  padding: 10px 12px;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.camp::placeholder {
+  color: var(--text-tenue);
+}
+
+.camp:hover:not(:disabled) {
+  border-color: #46525f;
+}
+
+.camp:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.camp:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.camp[aria-invalid="true"] {
+  border-color: #7a3a3a;
+}
+
+/* El selector de fitxer, vestit de nou.
+
+   El control natiu escriu «Seleccionar archivo / Ningún archivo seleccionado» en
+   l'idioma del navegador i això no es pot traduir ni amb `lang` ni amb CSS. Com que
+   viu al mig del camí alternatiu, que ha de ser ben visible (CLAUDE.md §4.4) i en
+   català (§8), l'amaguem i el substituïm per una etiqueta nostra. */
+.camp-fitxer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Amagat però viu: res de `display: none` ni `visibility: hidden`, que el traurien
+   del tabulador. Segueix rebent el focus i obrint el diàleg amb Enter o Espai. */
+.camp-fitxer__entrada {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.camp-fitxer__boto {
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 8px 14px;
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi-petit);
+  background: var(--superficie-alta);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.camp-fitxer__boto:hover {
+  background: #222a34;
+  border-color: #46525f;
+}
+
+/* L'anell de focus de l'input amagat l'ha de dibuixar l'etiqueta: si no, es pot
+   arribar al control amb el tabulador sense veure on ets. */
+.camp-fitxer__entrada:focus-visible + .camp-fitxer__boto {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.camp-fitxer__entrada[aria-invalid="true"] + .camp-fitxer__boto {
+  border-color: #7a3a3a;
+}
+
+.camp-fitxer__entrada:disabled + .camp-fitxer__boto {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.camp-fitxer__estat {
+  font-size: 0.88rem;
+  color: var(--text-tenue);
+}
+
+.formulari__pista {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-tenue);
+}
+
+.formulari__pista strong {
+  color: var(--text-suau);
+  font-weight: 650;
+}
+
+.formulari__triat {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-suau);
+  overflow-wrap: anywhere;
+}
+
+.formulari__triat strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* L'ajuda de validació: només surt quan l'usuari ja ha provat d'enviar. */
+.formulari__ajuda {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--calid);
+}
+
+.formulari__ajuda code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+
+.formulari__accio {
+  margin-top: auto;
+  display: flex;
+}
+
+.formulari__accio > .boto {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Un botó apagat no rep clics, i el clic es perdria sense dir res. Li traiem els
+   esdeveniments perquè arribin al contenidor, que és qui encén l'ajuda. */
+.formulari__accio > .boto:disabled {
+  pointer-events: none;
+}
+
+.formulari__accio:has(> .boto:disabled) {
+  cursor: not-allowed;
+}
+
+.formulari__avis {
+  margin: 0;
+  border: 1px solid #5a2a2a;
+  background: #1b1113;
+  color: #f0b9b9;
+  border-radius: var(--radi-petit);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.formulari__exit {
+  margin: 0;
+  border: 1px solid var(--accent-fosc);
+  background: var(--accent-fosc);
+  color: var(--accent);
+  border-radius: var(--radi-petit);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.formulari__exit code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+
+.nota-camins {
+  margin: 20px 0 0;
+  max-width: 62ch;
+  color: var(--text-tenue);
+  font-size: 0.85rem;
+}
+
+/* ---------- pantalla d'espera (B-12) ----------
+
+   Mínima a propòsit: la pantalla d'espera com a producte —els estats il·lustrats i
+   la transcripció apareixent línia a línia— és B-14. */
+.espera {
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  border-radius: var(--radi);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.espera--llesta {
+  border-color: var(--accent-fosc);
+}
+
+.espera__pas {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.espera__pas--llest {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* El punt que batega és l'única senyal que allò segueix viu entre sondeig i
+   sondeig. Amb moviment reduït es queda quiet, però no desapareix. */
+.espera__punt {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bategar 1.4s ease-in-out infinite;
+}
+
+@keyframes bategar {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .espera__punt {
+    animation: none;
+  }
+}
+
+.espera__detall {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-suau);
+  overflow-wrap: anywhere;
+}
+
+.espera__detall strong {
+  color: var(--text);
+}
+
+.espera__nota {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-tenue);
+  max-width: 62ch;
+}
+
+.espera__mitja {
+  width: 100%;
+  max-height: 360px;
+  border-radius: var(--radi-petit);
+  background: #000;
+}
+
+.espera__accions {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Dins de la caixa d'error els botons són enllaços: el `.boto` ja els dona la forma,
+   però el color el mana la caixa i aquí ha de tornar al del text normal. */
+.estat .espera__accions .boto {
+  color: var(--text);
+}
+
+.estat .espera__accions .boto--principal {
+  color: var(--accent-text);
+}
+
+/* La caixa d'error centra el text; els botons, que són elements flexibles, no
+   l'hereten i quedarien a l'esquerra d'una caixa centrada. */
+.estat .espera__accions {
+  justify-content: center;
+}

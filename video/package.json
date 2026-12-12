@@ -1,0 +1,15 @@
+{
+  "name": "ainahack-video",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Eines de generacio de video (Remotion i HyperFrames). Separat del frontend a proposit: no ha de tocar les dependencies de l'app Next.",
+  "type": "module",
+  "dependencies": {
+    "@remotion/captions": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/install-whisper-cpp": "^4.0.549",
+    "@remotion/player": "^4.0.549",
+    "hyperframes": "^0.10.36",
+    "remotion": "^4.0.549"
+  }
+}
