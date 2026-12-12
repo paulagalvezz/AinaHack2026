@@ -71,8 +71,7 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const [seleccioCrua, setSeleccio] = useState<Seleccio | null>(null);
   // C-17: quin qüestionari és obert. Es desa l'identificador de la lliçó i no un
   // booleà, com a `seleccio`: així canviar de lliçó el tanca tot sol, sense cap efecte.
-  // I es desa d'on ve, perquè el titular no pot dir que has acabat el vídeo si l'has
-  // obert amb el botó sense mirar-te'l.
+  // El botó permet repetir-lo després d'haver vist tota la lliçó.
   const [questionari, setQuestionari] = useState<QuestionariObert | null>(null);
   const questionariObert = questionari?.idLlico === id ? questionari : null;
   const refPrecarregat = useRef<string | null>(null);
@@ -92,9 +91,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   // El vídeo ha acabat. Ve com a avís del reproductor i no com a estat, perquè
   // tancar el qüestionari no l'hagi de «desfer» perquè no es torni a obrir.
   const alAcabarElVideo = useCallback(() => obreQuestionari("final"), [obreQuestionari]);
-  const control = useReproductor({ alAcabar: alAcabarElVideo });
-  const { pausa, reprodueix, saltaA, preparat, reproduint, tempsActual, durada, refVideo } = control;
-  const { carregant: carregantSessio } = useSessio();
+  const { carregant: carregantSessio, usuari } = useSessio();
+  const control = useReproductor({
+    alAcabar: alAcabarElVideo,
+    clauCobertura: `${usuari?.id ?? "convidat"}:${id}`,
+  });
+  const { pausa, reprodueix, saltaA, preparat, reproduint, tempsActual, durada, refVideo, vistSencer } = control;
   const refRepresa = useRef<string | null>(null);
   const refUltimDesat = useRef(0);
   const refReproduia = useRef(false);
@@ -202,14 +204,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     desaSegon(id, tempsActual);
   }, [tempsActual, reproduint, id]);
 
-  const teLlico = Boolean(resultat?.llico);
+  const refCompletat = useRef<string | null>(null);
   useEffect(() => {
-    const video = refVideo.current;
-    if (!teLlico || !video) return;
-    const alAcabar = () => marcaCompletat(id, video.duration);
-    video.addEventListener("ended", alAcabar);
-    return () => video.removeEventListener("ended", alAcabar);
-  }, [teLlico, id, refVideo]);
+    if (!vistSencer || refCompletat.current === id) return;
+    refCompletat.current = id;
+    marcaCompletat(id, durada);
+  }, [vistSencer, id, durada]);
 
   const alExplicarParaula = useCallback(
     (explicacio: Explicacio) => {
@@ -288,7 +288,7 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         </div>
 
         <div className="llico">
-          <Reproductor control={control} fontMitja={llico.mitja_url} nomesAudio={llico.nomes_audio}>
+          <Reproductor key={llico.id} control={control} fontMitja={llico.mitja_url} nomesAudio={llico.nomes_audio}>
             <Subtitols
               segments={llico.segments}
               control={control}
@@ -307,6 +307,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           ) : null}
 
           <div className="accions-llico">
+            <Link
+              href="/"
+              className="boto boto--secundari"
+            >
+              Tornar a l&apos;inici
+            </Link>
             <button
               type="button"
               className="boto boto--secundari"
@@ -325,9 +331,7 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
             >
               {plafoObert === "fitxa" ? "Amaga la fitxa" : "Mostra la fitxa"}
             </button>
-            {/* C-17. En acabar el vídeo s'obre sol; el botó hi és per poder-hi
-                arribar sense esperar-se, que és el que cal a la demo. */}
-            <button
+            {vistSencer ? <button
               type="button"
               className="boto boto--secundari"
               onClick={() => {
@@ -336,7 +340,7 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
               }}
             >
               Fes el qüestionari
-            </button>
+            </button> : null}
             <button
               type="button"
               className="boto boto--secundari"

@@ -889,6 +889,26 @@ sense valorar-ne la qualitat auditiva ni provar un dispositiu mòbil físic.
 337 proves del backend i 17 del frontend passen; TypeScript i ESLint nets.
 Corregit també l’aïllament de test_cataleg, que llegia les lliçons locals reals.
 
+## Canvis demanats · validació dels punts 1–4 (12/12)
+
+- R108. «Tornar a l’inici» porta al catàleg, també a 375 px.
+- R109. Filtrar per temàtica, cercar NOTICIES sense accent, combinar, comprovar
+  buit i recuperar totes les lliçons. Sense desbordament mòbil.
+- R110. Reproduir el final d’un vídeo curt sense veure la resta no obre el qüestionari.
+  Reproduir tots els trams l’obre; després es pot tancar i tornar a obrir.
+  Provat amb vídeo real retallat de 8 s, accelerat a 4x, i compte temporal.
+- R111. Generar transcripció de curt8, guardar en SQLite, apartar el JSON temporal,
+  reiniciar API amb ASR bloquejat i obrir la lliçó amb HTTP 200 i vídeo 206.
+- R112. Generar preguntes reals d’ALIA, reiniciar amb ALIA bloquejat i comparar
+  resposta idèntica recuperada de SQLite. No es barregen respostes ni punts d’usuaris.
+
+Importades a la BD local les 26 frases de noticies i 3 de video2 amb còpia prèvia;
+conservades les files de les dues generades perquè les URL ja existien.
+Les 20 transcripcions del seed ja existien. Els 18 MP4 que falten a data/videos no
+s’han descarregat. No s’han inventat temps de paraula ni contingut.
+359 proves del backend i 22 del frontend passen; TypeScript i ESLint nets.
+Els punts 5–7 encara no s’han començat en aquesta validació.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.

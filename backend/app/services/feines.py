@@ -44,6 +44,8 @@ from typing import Any
 from app.contracte import Llico, Origen, Segment
 from app.pipeline.ffmpeg_eines import ErrorFfmpeg
 from app.pipeline.magatzem import desa_llico, llegeix_llico
+from app.pipeline import magatzem
+from app.services import transcripcions
 from app.services.validation import DATA_DIR, SourceError, comprova_idioma
 from app.sources import (
     ErrorFont,
@@ -733,6 +735,30 @@ def _assegura_llico(
         _registra(f"[feines] La lliçó «{mitja.id}» ja estava feta: no es torna a transcriure.")
         return ja_feta, PAS_JA_FETA
 
+    # La BD anterior ja pot tenir el vídeo amb l'ID original de YouTube mentre
+    # la canonada normalitza el nom del fitxer. L'URL exacta els relaciona.
+    per_enllac = feina.origen is OrigenFeina.ENLLAC
+    base = Llico(
+        id=mitja.id, titol=mitja.titol,
+        origen=Origen.YOUTUBE if per_enllac else Origen.FITXER,
+        llicencia=LLICENCIA_ENLLAC if per_enllac else LLICENCIA_FITXER,
+        tematica=TEMATICA_PORTADA, nivell=NIVELL_DESCONEGUT,
+        mitja_url=mitja.mitja_url, nomes_audio=mitja.nomes_audio,
+        font_url=feina.referencia if per_enllac else None,
+        durada=mitja.durada, segments=[],
+    )
+    try:
+        recuperada = transcripcions.carrega(
+            mitja.id, transcripcions.ruta_bd(magatzem.CARPETA_LLICONS), base,
+        )
+    except (sqlite3.Error, OSError, ValueError) as error:
+        _registra(f"[feines] No s'ha pogut llegir la memòria cau de transcripcions: {error}")
+    else:
+        if recuperada is not None:
+            desa_llico(recuperada)
+            _registra(f"[feines] Transcripció de «{mitja.id}» recuperada de SQLite, sense Whisper.")
+            return recuperada, PAS_JA_FETA
+
     # Dins de la funció i no a dalt: `main.py` importa aquest mòdul, i una canonada
     # que no es pugui importar s'emportaria el catàleg sencer, que és la xarxa de
     # seguretat de la demo (CLAUDE.md §4, decisió 3). Mateix reflex que `ad3f7c9`.
@@ -744,7 +770,6 @@ def _assegura_llico(
         comprova_idioma(mostra)
         marca_estat(id_feina, EstatFeina.ESCOLTANT)
 
-    per_enllac = feina.origen is OrigenFeina.ENLLAC
     metadades = MetadadesLlico(
         id=mitja.id,
         titol=mitja.titol,
@@ -785,8 +810,7 @@ def _assegura_llico(
 
     marca_estat(id_feina, EstatFeina.PREPARANT)
     if desa_llico(llico) is None:
-        # Sense fitxer no hi ha lliçó que el catàleg pugui tornar a trobar, i oferir
-        # un enllaç que donarà 404 és pitjor que dir que falta la transcripció.
+        # Només falta si no s'ha pogut guardar ni a SQLite ni al JSON.
         return None, PAS_SENSE_TRANSCRIPCIO
 
     _registra(f"[feines] Lliçó «{llico.id}» desada amb {len(llico.segments)} segments.")

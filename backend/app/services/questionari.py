@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import random
 import re
@@ -38,6 +39,7 @@ from app.llm.client_catdecide import ErrorDecisio, PreguntaDecisio, decideix
 from app.llm.json_tolerant import ErrorJson, extreu_json
 from app.llm.prompts_questionari import max_tokens_questionari, missatges_questionari
 from app.routers.cataleg import carrega_catalog
+from app.services import cache_questionaris
 
 registre = logging.getLogger(__name__)
 
@@ -518,14 +520,21 @@ _MIDA_CACHE = 200
 _memoria: "OrderedDict[str, tuple[Questionari, _ContextOberta]]" = OrderedDict()
 _en_curs: dict[str, asyncio.Task[tuple[Questionari, _ContextOberta]]] = {}
 _servits: dict[str, int] = {}
+VERSIO_FORMAT_QUESTIONARI = "2-opcions-1-oberta-v1"
 
 
 def clau_cache(llico: Llico) -> str:
     """Lliçó **i** transcripció: si la canonada regenera la lliçó, les preguntes velles
     ja no valen i no s'han de servir."""
-    resum = hashlib.sha1(
-        "\n".join(f"{s.inici:.2f}|{s.text}" for s in llico.segments).encode("utf-8")
-    ).hexdigest()[:16]
+    contingut = {
+        "format": VERSIO_FORMAT_QUESTIONARI,
+        "titol": llico.titol,
+        "durada": llico.durada,
+        "segments": [s.model_dump() for s in llico.segments],
+    }
+    resum = hashlib.sha256(json.dumps(
+        contingut, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")).hexdigest()
     return f"{llico.id}#{resum}"
 
 
@@ -614,8 +623,28 @@ async def _amb_cache(llico: Llico) -> tuple[Questionari, _ContextOberta]:
         return desat
 
     async def genera_i_desa() -> tuple[Questionari, _ContextOberta]:
+        persistent = cache_questionaris.recupera(clau)
+        if persistent is not None:
+            try:
+                questionari = Questionari.model_validate_json(persistent[0])
+                context = _ContextOberta.model_validate_json(persistent[1])
+                if (
+                    questionari.codi != CODI_OK
+                    or [len(p.opcions) for p in questionari.preguntes] != [3, 3, 0]
+                    or any(sum(o.correcta for o in p.opcions) != 1 for p in questionari.preguntes[:2])
+                    or not context.context.strip()
+                    or context.enunciat != questionari.preguntes[-1].enunciat
+                ):
+                    raise ValueError("format persistent incompatible")
+            except ValueError:
+                registre.warning("Es descarta una cache de qüestionari invàlida per a «%s»", llico.id)
+            else:
+                resultat = (questionari, context)
+                _desa(clau, resultat)
+                return resultat
         resultat = await _genera(llico)
         if resultat[0].codi == CODI_OK:
+            cache_questionaris.desa(clau, resultat[0].model_dump_json(), resultat[1].model_dump_json())
             _desa(clau, resultat)
         return resultat
 
