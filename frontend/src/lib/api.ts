@@ -195,6 +195,63 @@ export function obteResum(): Promise<Resum> {
   return demana<Resum>("/api/jo/resum");
 }
 
+export interface Estadistiques {
+  paraules_noves: number;
+  minuts: number;
+  videos_completats: number;
+  videos_comencats: number;
+  quiz: { fets: number; encerts: number; total: number };
+  activitat_7_dies: { data: string; xp: number }[];
+}
+
+export type Raresa = "comuna" | "poc-comuna" | "rara";
+
+export interface ParaulaColleccio {
+  paraula: string;
+  id_llico: string;
+  titol_llico: string | null;
+  segment: number | null;
+  segon: number | null;
+  tipus: string | null;
+  traduccio: string | null;
+  definicio: string | null;
+  sinonim: string | null;
+  raresa: Raresa;
+  data: string;
+}
+
+export interface MevaLlico {
+  id: string;
+  titol: string;
+  tematica: string;
+  durada: number;
+  estat: "començat" | "completat";
+  segon: number;
+  actualitzat: string;
+  quiz: { encerts: number; total: number } | null;
+}
+
+export interface MevesLlicons {
+  meves: MevaLlico[];
+  pendents: ResumLlico[];
+}
+
+export function obteEstadistiques(): Promise<Estadistiques> {
+  return demana<Estadistiques>("/api/jo/estadistiques");
+}
+
+export function obteParaules(filtres: { raresa?: Raresa; id_llico?: string } = {}): Promise<ParaulaColleccio[]> {
+  const cerca = new URLSearchParams();
+  if (filtres.raresa) cerca.set("raresa", filtres.raresa);
+  if (filtres.id_llico) cerca.set("id_llico", filtres.id_llico);
+  const text = cerca.toString();
+  return demana<ParaulaColleccio[]>(`/api/jo/paraules${text ? `?${text}` : ""}`);
+}
+
+export function obteMevesLlicons(): Promise<MevesLlicons> {
+  return demana<MevesLlicons>("/api/jo/llicons");
+}
+
 /* ============================================================================
  * B-11 i B-12 · portar un vídeo propi.
  *

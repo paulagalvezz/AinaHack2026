@@ -19,12 +19,18 @@ def xp_seguent_nivell(xp: int) -> int:
 
 
 def afegeix_moviment(
-    con: sqlite3.Connection, usuari_id: int, moneda: str, quantitat: int, motiu: str, ref: str
+    con: sqlite3.Connection,
+    usuari_id: int,
+    moneda: str,
+    quantitat: int,
+    motiu: str,
+    ref: str,
+    data: str | None = None,
 ) -> bool:
     cursor = con.execute(
         "INSERT OR IGNORE INTO moviments (usuari_id, moneda, quantitat, motiu, ref, data)"
         " VALUES (?, ?, ?, ?, ?, ?)",
-        (usuari_id, moneda, quantitat, motiu, ref, usuaris.ara_local()),
+        (usuari_id, moneda, quantitat, motiu, ref, data or usuaris.ara_local()),
     )
     return cursor.rowcount == 1
 

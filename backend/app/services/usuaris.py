@@ -56,6 +56,15 @@ CREATE TABLE IF NOT EXISTS moviments (
     data TEXT NOT NULL,
     UNIQUE (usuari_id, moneda, ref)
 );
+CREATE TABLE IF NOT EXISTS quiz_resultats (
+    id INTEGER PRIMARY KEY,
+    usuari_id INTEGER NOT NULL,
+    id_llico TEXT NOT NULL,
+    encerts INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    puntuat INTEGER NOT NULL DEFAULT 0,
+    data TEXT NOT NULL
+);
 """
 
 ESPERA_BD_S = 5.0
@@ -173,7 +182,7 @@ def desa_paraula(con: sqlite3.Connection, usuari_id: int, dades: dict[str, Any])
             dades.get("traduccio"),
             dades.get("definicio"),
             dades.get("sinonim"),
-            ara_local(),
+            dades.get("data") or ara_local(),
         ),
     )
     return cursor.rowcount == 1

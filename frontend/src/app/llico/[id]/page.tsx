@@ -130,6 +130,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   useEffect(() => {
     if (!preparat || carregantSessio || refRepresa.current === id) return;
     refRepresa.current = id;
+    const demanat = new URLSearchParams(window.location.search).get("t");
+    const t = demanat === null ? Number.NaN : Number(demanat);
+    if (Number.isFinite(t) && t >= 0) {
+      saltaA(t);
+      return;
+    }
     const segon = segonGuardat(id);
     const final = refVideo.current?.duration || durada;
     if (segon > 0 && segon < final - 5) saltaA(segon);
