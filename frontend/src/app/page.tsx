@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
@@ -24,12 +25,17 @@ export default function PaginaCataleg() {
     <>
       <Capcalera />
       <main className="contenidor pagina">
-        <div className="encapcalament">
-          <h1>Catàleg</h1>
-          <p>
-            Tria un vídeo i mira&apos;l amb la transcripció al costat. Clica qualsevol paraula que no
-            entenguis i t&apos;explicarem què vol dir just aquí.
-          </p>
+        <div className="encapcalament encapcalament--amb-accio">
+          <div>
+            <h1>Catàleg</h1>
+            <p>
+              Tria un vídeo i mira&apos;l amb la transcripció al costat. Clica qualsevol paraula que no
+              entenguis i t&apos;explicarem què vol dir just aquí.
+            </p>
+          </div>
+          <Link href="/el-teu-video" className="boto boto--principal">
+            Porta el teu vídeo
+          </Link>
         </div>
 
         {error ? (

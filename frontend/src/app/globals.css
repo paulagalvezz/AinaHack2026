@@ -1065,3 +1065,303 @@ button {
     animation: none;
   }
 }
+
+/* ============================================================================
+ * B-11 · portar el teu vídeo: els dos camins, al mateix nivell.
+ * ========================================================================= */
+
+/* Un enllaç amb pinta de botó: `.boto` està pensat per a <button>, i un <a>
+   necessita la caixa flex perquè el farciment vertical compti. */
+a.boto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.enllac-discret--accent {
+  color: var(--accent);
+  border-color: var(--accent-fosc);
+  background: var(--accent-fosc);
+}
+
+.enllac-discret--accent:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.encapcalament--amb-accio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Dues columnes iguals a escriptori, una sota l'altra al mòbil. Res de camins
+   de primera i de segona: la mateixa amplada i el mateix botó (CLAUDE.md §4.4). */
+.camins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .camins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cami {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  padding: 22px;
+}
+
+.cami__capcalera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cami__icona {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radi-petit);
+  border: 1px solid var(--accent-fosc);
+  background: var(--accent-fosc);
+  color: var(--accent);
+}
+
+.cami__titol {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.cami__descripcio {
+  margin: 4px 0 0;
+  color: var(--text-suau);
+  font-size: 0.9rem;
+}
+
+/* El formulari creix fins al fons de la targeta i el botó s'hi enganxa: així els
+   dos camins tenen el botó a la mateixa alçada encara que el text no coincideixi. */
+.formulari {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.formulari__grup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.formulari__etiqueta {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-tenue);
+  font-weight: 650;
+}
+
+.camp {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--fons);
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi-petit);
+  padding: 10px 12px;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.camp::placeholder {
+  color: var(--text-tenue);
+}
+
+.camp:hover:not(:disabled) {
+  border-color: #46525f;
+}
+
+.camp:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.camp:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.camp[aria-invalid="true"] {
+  border-color: #7a3a3a;
+}
+
+/* El selector de fitxer, vestit de nou.
+
+   El control natiu escriu «Seleccionar archivo / Ningún archivo seleccionado» en
+   l'idioma del navegador i això no es pot traduir ni amb `lang` ni amb CSS. Com que
+   viu al mig del camí alternatiu, que ha de ser ben visible (CLAUDE.md §4.4) i en
+   català (§8), l'amaguem i el substituïm per una etiqueta nostra. */
+.camp-fitxer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Amagat però viu: res de `display: none` ni `visibility: hidden`, que el traurien
+   del tabulador. Segueix rebent el focus i obrint el diàleg amb Enter o Espai. */
+.camp-fitxer__entrada {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.camp-fitxer__boto {
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 8px 14px;
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi-petit);
+  background: var(--superficie-alta);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.camp-fitxer__boto:hover {
+  background: #222a34;
+  border-color: #46525f;
+}
+
+/* L'anell de focus de l'input amagat l'ha de dibuixar l'etiqueta: si no, es pot
+   arribar al control amb el tabulador sense veure on ets. */
+.camp-fitxer__entrada:focus-visible + .camp-fitxer__boto {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.camp-fitxer__entrada[aria-invalid="true"] + .camp-fitxer__boto {
+  border-color: #7a3a3a;
+}
+
+.camp-fitxer__entrada:disabled + .camp-fitxer__boto {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.camp-fitxer__estat {
+  font-size: 0.88rem;
+  color: var(--text-tenue);
+}
+
+.formulari__pista {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-tenue);
+}
+
+.formulari__pista strong {
+  color: var(--text-suau);
+  font-weight: 650;
+}
+
+.formulari__triat {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-suau);
+  overflow-wrap: anywhere;
+}
+
+.formulari__triat strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* L'ajuda de validació: només surt quan l'usuari ja ha provat d'enviar. */
+.formulari__ajuda {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--calid);
+}
+
+.formulari__ajuda code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+
+.formulari__accio {
+  margin-top: auto;
+  display: flex;
+}
+
+.formulari__accio > .boto {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Un botó apagat no rep clics, i el clic es perdria sense dir res. Li traiem els
+   esdeveniments perquè arribin al contenidor, que és qui encén l'ajuda. */
+.formulari__accio > .boto:disabled {
+  pointer-events: none;
+}
+
+.formulari__accio:has(> .boto:disabled) {
+  cursor: not-allowed;
+}
+
+.formulari__avis {
+  margin: 0;
+  border: 1px solid #5a2a2a;
+  background: #1b1113;
+  color: #f0b9b9;
+  border-radius: var(--radi-petit);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.formulari__exit {
+  margin: 0;
+  border: 1px solid var(--accent-fosc);
+  background: var(--accent-fosc);
+  color: var(--accent);
+  border-radius: var(--radi-petit);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.formulari__exit code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+
+.nota-camins {
+  margin: 20px 0 0;
+  max-width: 62ch;
+  color: var(--text-tenue);
+  font-size: 0.85rem;
+}

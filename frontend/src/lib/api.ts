@@ -106,3 +106,64 @@ export function obteCataleg(): Promise<ResumLlico[]> {
 export function obteLlico(id: string): Promise<Llico> {
   return demana<Llico>(`/api/cataleg/${encodeURIComponent(id)}`);
 }
+
+/* ============================================================================
+ * B-11 · portar un vídeo propi.
+ *
+ * Els dos camins (enllaç i fitxer) acaben al mateix lloc: `POST /api/feines`,
+ * que respon amb l'identificador de la feina. L'endpoint encara no existeix
+ * —el fa B-12—, així que de moment això sempre acaba en error; el camí d'error
+ * és real i s'encendrà sol quan el backend el serveixi.
+ * ========================================================================= */
+
+export interface RespostaFeina {
+  id_feina: string;
+}
+
+/** Mentre B-12 no hi sigui, FastAPI respon 404/405 amb text en anglès. */
+const SERVEI_ABSENT =
+  "Encara no podem preparar vídeos nous: el servei que els converteix en lliçons no respon. " +
+  "Torna-ho a provar d'aquí una estona; mentrestant tens tot el catàleg a punt.";
+
+async function enviaFeina(cos: BodyInit, capcaleres: HeadersInit = {}): Promise<RespostaFeina> {
+  let resposta: Response;
+  try {
+    resposta = await fetch("/api/feines", {
+      method: "POST",
+      headers: { Accept: "application/json", ...capcaleres },
+      body: cos,
+    });
+  } catch {
+    throw new ErrorApi(
+      "No s'ha pogut contactar amb el servidor. Comprova que el backend estigui engegat.",
+      0,
+    );
+  }
+
+  if (!resposta.ok) {
+    const absent = resposta.status === 404 || resposta.status === 405;
+    let detall = absent ? SERVEI_ABSENT : `El servidor ha respost amb un error (${resposta.status}).`;
+    if (!absent) {
+      try {
+        const cosError = await resposta.json();
+        if (typeof cosError?.detail === "string") detall = cosError.detail;
+      } catch {
+        /* resposta sense JSON: ens quedem amb el text genèric */
+      }
+    }
+    throw new ErrorApi(detall, resposta.status);
+  }
+
+  return (await resposta.json()) as RespostaFeina;
+}
+
+export function enviaUrl(url: string): Promise<RespostaFeina> {
+  return enviaFeina(JSON.stringify({ url }), { "Content-Type": "application/json" });
+}
+
+export function enviaFitxer(fitxer: File): Promise<RespostaFeina> {
+  const dades = new FormData();
+  dades.append("fitxer", fitxer);
+  // Sense `Content-Type`: el navegador hi ha de posar la frontera del multipart.
+  return enviaFeina(dades);
+}

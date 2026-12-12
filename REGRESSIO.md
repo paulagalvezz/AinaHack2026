@@ -61,6 +61,13 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R50 | A-10 | Tallar només la veu clara | «Com ho diu ell» segueix **actiu amb el seu àudio**; només la clara avisa i queda desactivada | A-10 ✅ |
 | R51 | A-3 | Prémer **«Torna a seguir el vídeo»** | Torna a seguir, porta el panell a la frase actual i **s'hi queda**: l'estirada nostra no compta com a manual | A-3b ✅ |
 | R52 | A-3 | Amb el seguiment aturat, clicar una frase | Salta al vídeo **i torna a seguir**, sense obrir cap targeta | A-3b ✅ |
+| R53 | B-11 | Des del catàleg, prémer **«Porta el teu vídeo»** | Va a `/el-teu-video`; la capçalera hi porta la pastilla **«El teu vídeo»** i **«Tornar al catàleg»**, que torna | B-11 ✅ |
+| R54 | B-11 | Mirar els dos camins de la pantalla | **URL i fitxer a la mateixa alçada i la mateixa amplada** (580 px i 580 px, mateix `top`), els dos amb el límit de **5 minuts dit al formulari** | B-11 ✅ |
+| R55 | B-11 | Escriure una cosa que no és un enllaç i **sortir del camp** | Avís **en català** i `aria-invalid`; **mentre s'escriu no surt res** | B-11 ✅ |
+| R56 | B-11 | Enganxar una URL vàlida i prémer Enter | `POST /api/feines` **de debò**; mentre B-12 no hi sigui, 404 → caixa d'error en català amb `role="alert"`, **el valor es conserva** i el botó es recupera | B-11 ✅ |
+| R57 | B-11 | Arribar al selector de fitxer **amb el teclat** | Tab hi arriba, **l'anell de focus es veu** sobre «Tria un fitxer», i en triar-ne un surt «Triat: … · …» | B-11 ✅ |
+| R58 | B-11 | Buscar text en castellà a la pantalla | **Cap**: el control de fitxer diu «Tria un fitxer» i «Cap fitxer triat», no «Seleccionar archivo» | B-11 ✅ |
+| R59 | B-11 | Mirar `/el-teu-video` a 375 px | Els dos camins **s'apilen** (`top` 278 i 604), sense desbordament horitzontal | B-11 ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -340,6 +347,77 @@ torna a seguir només per la pastilla o clicant una frase, que ja hi eren.
   davant.
 - Tàctil (`onTouchMove`) i mòbil de debò.
 - Fer scroll amb la targeta d'explicació oberta.
+
+## Ronda «B-11» (12/12)
+
+Primera ronda del bloc B. Es passa **tota** la llista, R1 a R52, i s'hi afegeixen R53-R59.
+
+**Tot verd, amb una excepció que no és una regressió:** el recorregut **R27** ja no es pot
+fer tal com està escrit. Demanava forçar la fallada amb `SIMULA_FALLADA`, i aquesta variable
+**ja no existeix enlloc del codi** (`grep` a `frontend/src` i `backend/app`: cap resultat).
+Era una drecera de desenvolupament de la ronda A-5a que es va treure. El que R27 comprovava
+—error en català amb `role="alert"` i «Torna-ho a provar» que recupera— el cobreix R32 amb
+un 503 de debò. **Decidir si R27 es retira o es torna a escriure és de l'usuari, no de
+l'agent revisor** (CLAUDE.md §11): mentrestant es queda a la llista, marcat aquí.
+
+### El defecte que va tornar al subagent
+
+El selector de fitxer pintava **«Seleccionar archivo»** i **«Ningún archivo seleccionado»**,
+en castellà, perquè aquest text el posa Chrome i ni `lang="ca"` ni el CSS el toquen. Estava
+**al mig del camí alternatiu** que CLAUDE.md §4 decisió 4 declara obligatori i visible, i
+§8 demana tota la interfície en català. Arreglat amagant l'`input` de debò —posició
+absoluta, 1×1 px, `opacity:0`, `clip-path`, **mai `display:none`**, que l'hauria tret del
+tabulador— amb un `<label>` a sobre. Comprovat que **Tab hi arriba** i que **l'anell de
+focus verd es veu** sobre el botó (R57).
+
+### Com s'ha mesurat
+
+| | |
+|---|---|
+| Els dos camins | **580 px i 580 px, mateix `top` 264**: estan de veritat al mateix nivell, no un amagat sota l'altre |
+| A 375 px | `top` 278 i 604, `scrollWidth == clientWidth`: s'apilen sense desbordar |
+| L'enviament | `POST /api/feines` vist a la pestanya de xarxa amb **404 real** del backend |
+| Text del DOM contra l'API | **26/26 segments idèntics**, caràcter a caràcter (R20) |
+| Seguiment aturat | **30 mostres en 13,3 s**: `scrollTop` clavat a 1193 i la pastilla sense canviar (R15) |
+| Paraules buides | `la`, `de`, `una`, `el` → `codi: "paraula_buida"` en **6-10 ms**, cap crida a ALIA (R30) |
+| Retall de la frase | segment 55,404-62,817 s (7,413 s) → retall de **7,65 s**: marge **+0,237 s** (R47) |
+| Segona vegada | mateixa URL d'àudio, **8-12 ms**, ni ffmpeg ni Matxa (R42, R48) |
+| Rang sobre l'àudio | `206` amb `content-range: bytes 0-999/244974` des de `StaticFiles` (R43) |
+| Rang a través del proxy de Next | `GET /media/noticies.mp4` amb `Range` → **206**, o sigui que la reescriptura no el trenca (R3, R8) |
+
+### Desviacions de mètode, dites tal com són
+
+- **R27 no s'ha pogut fer** (vegeu més amunt).
+- **R30 s'ha comprovat cridant `/api/explicacio` des de la consola de la pàgina**, no
+  clicant la paraula. Motiu: `la` i `de` fan 15 px d'ample i el panell es mou sol mentre
+  segueix el vídeo, així que el clic requeia a la fila i saltava en comptes d'obrir la
+  targeta. És el mateix endpoint i el mateix navegador, però **no és el clic**.
+- **R32, R38, R49 i R50 s'han fet interceptant `fetch` a la pàgina** i tornant el 503 amb
+  la forma exacta que dona el backend (`detail.codi = "SENSE_SERVEI"`), no apagant el
+  servei de models de debò. Es valida la cara del frontend, no el camí del backend.
+- **Ningú ha escoltat cap àudio**: només se n'ha mesurat la durada, el `currentTime` del
+  vídeo i la capçalera del fitxer.
+- **R12** s'ha vist durant el mostreig de la reproducció (la frase resaltada no es queda
+  mai buida), no aturant el vídeo a propòsit dins d'un forat de silenci.
+
+### Un ensurt que no ho era
+
+Tres clics seguits van semblar perduts: no obrien cap targeta i no feien cap crida. No és
+un defecte. El panell **segueix el vídeo i es desplaça sol**, així que les coordenades
+mesurades un instant abans ja no hi eren quan arribava el clic, i requeia a la fila —que
+salta, que és el que toca. Amb el vídeo en pausa i el seguiment aturat, el clic va bé
+sempre.
+
+### No validat en aquesta ronda
+
+- El camí del **fitxer** acaba amb «No s'ha pogut contactar amb el servidor. Comprova que
+  el backend estigui engegat», que és **mentida**: el backend corria. Passa perquè FastAPI
+  talla la connexió amb el 404 abans d'empassar-se els 6,6 MB del multipart i el `fetch`
+  peta. És un artefacte de què l'endpoint encara no existeix; **es torna a mirar a B-12**.
+- La branca d'**èxit** del formulari (caixa verda amb l'identificador de la feina): no hi
+  ha endpoint, així que no s'ha vist mai.
+- `npm run build` de producció: segueix sense executar-se mai.
+- Mòbil de debò i tàctil: segueixen sense validar; tot el que es diu de 375 px és per iframe.
 
 ## Encara no validat
 
