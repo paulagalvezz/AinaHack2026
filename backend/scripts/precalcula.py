@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import TextIO
 
 ARREL_BACKEND = Path(__file__).resolve().parents[1]
 if str(ARREL_BACKEND) not in sys.path:
@@ -129,8 +130,32 @@ def _resum(llico: Llico) -> str:
     )
 
 
+def _consola_segura(fluxos: tuple[TextIO, ...] | None = None) -> None:
+    """Que la consola no pugui tombar la canonada.
+
+    Quan la sortida va a una canonada o a un fitxer, Python l'escriu amb la
+    codificació del sistema —cp1252 a Windows— i un sol caràcter de fora, la
+    fletxa del resum o un emoji que torni Whisper dins del text transcrit,
+    llençava `UnicodeEncodeError` DESPRÉS d'haver pagat totes les crides a l'API.
+    Primer provem UTF-8; si el terminal no el vol, que almenys substitueixi el
+    caràcter en comptes d'avortar.
+    """
+    for flux in fluxos if fluxos is not None else (sys.stdout, sys.stderr):
+        reconfigura = getattr(flux, "reconfigure", None)
+        if reconfigura is None:
+            continue
+        try:
+            reconfigura(encoding="utf-8", errors="replace")
+        except (ValueError, OSError, AttributeError):
+            try:
+                reconfigura(errors="replace")
+            except (ValueError, OSError, AttributeError):
+                pass
+
+
 def principal(argv: list[str] | None = None) -> int:
     opcions = _arguments().parse_args(argv)
+    _consola_segura()
 
     try:
         # Primer de tot: sense clau no hi ha res a fer, i val més saber-ho abans de

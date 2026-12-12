@@ -1,0 +1,32 @@
+{
+  "id": "video2",
+  "titol": "Video 2 (provisional)",
+  "origen": "cataleg",
+  "font_url": null,
+  "llicencia": "Pendent de confirmar. Els vídeos de la demo han de ser Creative Commons o propis.",
+  "durada": 25.024,
+  "tematica": "General",
+  "nivell": "B1",
+  "mitja_url": "/media/video2.mp4",
+  "nomes_audio": false,
+  "portada_url": null,
+  "segments": [
+    {
+      "inici": 0.0,
+      "fi": 4.341,
+      "text": "Vostè alguna vegada li he sentit dir, em va cridar molt l'atenció, va dir que vostè era islamòfoba."
+    },
+    {
+      "inici": 4.341,
+      "fi": 16.619,
+      "text": "Ho manté? Vostè és islamòfoba? sí, sí, realment a mi em fa por una ideologia político religiosa que s'està estenent pel món que està qüestionant els valors occidentals i que està intentant imposar una visió fonamentalista, no?"
+    },
+    {
+      "inici": 16.619,
+      "fi": 25.024,
+      "text": "Allà on governa, i de fet allà... L'islam és una religió. És una, per mi és una ideologia politicoreligiosa, que és diferent d'una religió."
+    }
+  ],
+  "explicacions": [],
+  "preguntes": []
+}
