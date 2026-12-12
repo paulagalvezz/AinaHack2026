@@ -28,6 +28,7 @@ def salut() -> dict[str, str]:
 # amb 206. Un endpoint propi que retorni el fitxer sencer trenca el salt dins del vídeo,
 # i el salt és el clic a la frase i la tornada al segon de la resposta (CLAUDE.md §6).
 CARPETA_MITJANS.mkdir(parents=True, exist_ok=True)
+aplicacio.mount("/media/videos", StaticFiles(directory=ARREL_REPO / "data" / "videos"), name="videos")
 aplicacio.mount("/media", StaticFiles(directory=CARPETA_MITJANS), name="media")
 
 # Alias perquè `uvicorn app.main:app` també funcioni.
