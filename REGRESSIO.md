@@ -800,6 +800,28 @@ Comprovat amb Chrome a 390 i 1366 px, amb respostes de xarxa simulades:
 Aquestes proves d'integració comproven els fluxos amb xarxa simulada, sense
 afegir crides reals als models.
 
+## Ronda B-15b · anticipació d'explicacions (12/12)
+
+Chrome, lliçó generada `4fens3jgw28`, amb les peticions a `/api/explicacio*`
+registrades. Només s'ha simulat el primer 503 de R92.
+
+- **R89.** Obrir la lliçó sense reproduir-la. Cap petició. Engegar-la i
+  esperar la frase i «tarda». Pausar i clicar cadascuna. Les targetes han
+  mostrat el text en 117 i 49 ms sense repetir cap petició. En tres segons
+  de pausa no se n'ha enviat cap més.
+- **R90.** En una pàgina nova, deixar avançar el vídeo. La frase que comença
+  a 10,622 s ja estava disponible a 5,3 s. Saltar a 12 s i obrir la frase.
+  El recompte es manté en tres peticions.
+- **R91.** Després de les dues primeres peticions, saltar a 16 s i reprendre.
+  La següent correspon a la frase d'aquell segment. A `noticies`, cap petició
+  automàtica durant els primers 3,5 s de reproducció.
+- **R92.** Fer tornar 503 a la primera precàrrega. El vídeo avança 3,18 s
+  sense cap reintent automàtic. Clicar «Explica la frase» i comprovar que
+  arriba el text amb un 200.
+
+270 proves del backend i 17 del frontend superades, TypeScript i ESLint nets.
+En aquesta ronda no s'ha repetit tota la llista manual anterior.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.

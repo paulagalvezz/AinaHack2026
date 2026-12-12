@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
 import { PlafoResum } from "@/components/PlafoResum";
@@ -13,7 +13,8 @@ import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
 import { obteLlico, type Explicacio, type Llico } from "@/lib/api";
 import { desaParaulaConsultada } from "@/lib/colleccio";
-import type { ParaulaClicada } from "@/lib/paraules";
+import { anticipaExplicacio } from "@/lib/explicacions";
+import { candidatsExplicacio, preparaSegment, type ParaulaClicada } from "@/lib/paraules";
 import { desaSegon, marcaCompletat, segonGuardat } from "@/lib/progres";
 import { precarregaQuestionari } from "@/lib/questionari";
 import type { FraseExplicada } from "@/lib/segments";
@@ -226,6 +227,20 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const dades = resultat?.id === id ? resultat : null;
   const llico = dades?.llico ?? null;
   const error = dades?.error ?? null;
+
+  // B-15b. Cada actualització del vídeo parteix de la posició real, sense
+  // deixar cap cua pendent quan es pausa, es canvia de lliçó o es fa un salt.
+  const segments = useMemo(
+    () => llico && llico.origen !== "cataleg" ? llico.segments.map(preparaSegment) : [],
+    [llico],
+  );
+  const { refVideo, reproduint } = control;
+  useEffect(() => {
+    const video = refVideo.current;
+    if (!segments.length || !reproduint || !video || video.paused || video.seeking ||
+        document.hidden || seleccio || questionariObert) return;
+    void anticipaExplicacio(id, candidatsExplicacio(segments, tempsActual));
+  }, [id, segments, tempsActual, reproduint, refVideo, seleccio, questionariObert]);
 
   if (error) {
     return (

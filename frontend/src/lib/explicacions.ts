@@ -26,17 +26,17 @@ export type CodiErrorExplicacio =
   | "DESCONEGUT";
 
 export class ErrorExplicacio extends Error {
-  constructor(
-    message: string,
-    readonly codi: CodiErrorExplicacio,
-  ) {
+  readonly codi: CodiErrorExplicacio;
+
+  constructor(message: string, codi: CodiErrorExplicacio) {
     super(message);
+    this.codi = codi;
     this.name = "ErrorExplicacio";
   }
 }
 
 /** Què ha passat al backend. `resposta_illegible` ja porta la plantilla per defecte. */
-type CodiResultat = "ok" | "paraula_buida" | "resposta_illegible";
+type CodiResultat = "ok" | "paraula_buida" | "resposta_illegible" | "frase_copiada";
 
 interface RespostaExplicacio {
   explicacio: Explicacio;
@@ -69,7 +69,7 @@ async function llegeixFallada(resposta: Response): Promise<ErrorExplicacio> {
   return new ErrorExplicacio(generic, "DESCONEGUT");
 }
 
-async function demana(ruta: string, cos: Record<string, string>): Promise<Explicacio> {
+async function demana(ruta: string, cos: Record<string, string>): Promise<RespostaExplicacio> {
   let resposta: Response;
   try {
     resposta = await fetch(ruta, {
@@ -86,10 +86,58 @@ async function demana(ruta: string, cos: Record<string, string>): Promise<Explic
 
   if (!resposta.ok) throw await llegeixFallada(resposta);
 
-  const dades = (await resposta.json()) as RespostaExplicacio;
-  // `resposta_illegible` no es llença: el backend hi posa la plantilla per defecte,
-  // que diu honestament que no s'ha pogut generar l'explicació (CLAUDE.md §7).
-  return dades.explicacio;
+  return resposta.json();
+}
+
+// La targeta i B-15b comparteixen tant la petició en curs com el resultat.
+const memoria = new Map<string, Promise<Explicacio>>();
+const clau = (id: string, frase: string, mot?: string) => JSON.stringify([id, frase, mot]);
+
+function consulta(id: string, frase: string, mot?: string): Promise<Explicacio> {
+  const key = clau(id, frase, mot);
+  const anterior = memoria.get(key);
+  if (anterior) return anterior;
+
+  const peticio = mot === undefined
+    ? demana("/api/explicacio-frase", { id_llico: id, frase })
+    : demana("/api/explicacio", { id_llico: id, paraula: mot, frase });
+  const resultat = peticio.then(({ explicacio, codi }) => {
+    if (codi === "resposta_illegible") memoria.delete(key);
+    return explicacio;
+  }).catch((error) => {
+    memoria.delete(key);
+    throw error;
+  });
+  memoria.set(key, resultat);
+  if (memoria.size > 512) memoria.delete(memoria.keys().next().value!);
+  return resultat;
+}
+
+let ocupat = false;
+let properIntent = 0;
+
+/** Un sol treball de fons per pestanya. Un clic mai passa per aquest límit. */
+export async function anticipaExplicacio(
+  id: string,
+  candidats: Iterable<{ frase: string; mot?: string }>,
+) {
+  if (ocupat || Date.now() < properIntent) return;
+  for (const { frase, mot } of candidats) {
+    const key = clau(id, frase, mot);
+    if (memoria.has(key)) continue;
+    ocupat = true;
+    properIntent = Date.now() + 2500;
+    try {
+      await consulta(id, frase, mot);
+      if (!memoria.has(key)) properIntent = Date.now() + 30000;
+    } catch {
+      // Si falla el servei deixem marge al qüestionari i als clics manuals.
+      properIntent = Date.now() + 30000;
+    } finally {
+      ocupat = false;
+    }
+    return;
+  }
 }
 
 /** A-5b: què vol dir una paraula dins de la frase on apareix. */
@@ -98,7 +146,7 @@ export function obteExplicacio(
   frase: string,
   idLlico: string,
 ): Promise<Explicacio> {
-  return demana("/api/explicacio", { id_llico: idLlico, paraula, frase });
+  return consulta(idLlico, frase, paraula);
 }
 
 /**
@@ -109,5 +157,5 @@ export function obteExplicacio(
  * no té sentit preguntar-li «què vol dir aquí».
  */
 export function obteExplicacioFrase(frase: string, idLlico: string): Promise<Explicacio> {
-  return demana("/api/explicacio-frase", { id_llico: idLlico, frase });
+  return consulta(idLlico, frase);
 }

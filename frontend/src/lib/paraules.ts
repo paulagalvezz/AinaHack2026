@@ -25,6 +25,34 @@ export interface ParaulaClicada {
   clau: string;
 }
 
+/** B-15b. El mateix terme que envia el clic, inclosos els apòstrofs. */
+export function preparaSegment(segment: { inici: number; fi: number; text: string }) {
+  const mots = trossejaFrase(segment.text)
+    .map((peca) => peca.paraula)
+    .filter((mot): mot is string => !!mot && mot.length <= 80);
+  return { ...segment, mots: [...new Set(mots)].sort((a, b) => b.length - a.length) };
+}
+
+/** Primer la frase i el mot més llarg de cada tram. Després repartim les
+ * oportunitats entre els trams perquè una frase llarga no acapari tot el minut. */
+export function* candidatsExplicacio(
+  segments: ReturnType<typeof preparaSegment>[],
+  temps: number,
+) {
+  const finestra = segments.filter(
+    (s) => s.fi > temps && s.inici <= temps + 60 && s.text.trim() && s.text.length <= 2000,
+  );
+  for (const { text: frase, mots } of finestra) {
+    yield { frase };
+    if (mots.length) yield { frase, mot: mots[0] };
+  }
+  for (let i = 1; finestra.some((s) => s.mots.length > i); i++) {
+    for (const { text: frase, mots } of finestra) {
+      if (mots[i]) yield { frase, mot: mots[i] };
+    }
+  }
+}
+
 /**
  * Caràcters que poden formar part d'un mot: lletres, xifres, marques de combinació,
  * el punt volat de `cancel·lar`, el guionet de `anar-hi` i els dos apòstrofs.
