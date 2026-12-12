@@ -13,7 +13,9 @@ from silero_vad_lite import SileroVAD
 
 from cliente import get_client
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+# L'arrel del repositori, no backend/: els vídeos i la base de dades són a
+# <repo>/data/. parents[2] = scripts -> backend -> arrel.
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 SR = 16000
 FRAME_MOSTRES = 512

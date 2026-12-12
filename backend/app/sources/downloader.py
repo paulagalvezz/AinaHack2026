@@ -50,11 +50,10 @@ from ..services.validation import (
 try:
     from yt_dlp import YoutubeDL
 except ImportError:  # pragma: no cover - environment guard
-    sys.exit(
-        "yt-dlp is not installed.\n"
-        "  .venv/Scripts/pip install -r requirements.txt   (Windows)\n"
-        "  .venv/bin/pip install -r requirements.txt       (macOS / Linux)"
-    )
+    # Importar aquest mòdul no pot tombar el procés: si el router l'importa en
+    # un entorn sense yt-dlp, l'API sencera cau en lloc de donar un error. La
+    # falta es converteix en DownloadError al punt d'ús, via _exigeix_ytdlp().
+    YoutubeDL = None
 
 # Kept importable under the old names so callers and tests do not have to care
 # that the contract moved into validation.py.
@@ -63,6 +62,17 @@ _fmt_duration = fmt_duration
 
 class DownloadError(SourceError):
     """A link we could not turn into a usable video."""
+
+
+def _exigeix_ytdlp() -> None:
+    """Falla en català si yt-dlp no hi és, en comptes de petar a l'import."""
+    if YoutubeDL is None:
+        raise DownloadError(
+            "NO_DISPONIBLE",
+            "La descàrrega des d'un enllaç no està disponible en aquest servidor. "
+            "Puja el fitxer de vídeo o tria un vídeo del catàleg.",
+            detail="yt-dlp no està instal·lat: pip install -r backend/requirements.txt",
+        )
 
 
 # --------------------------------------------------------------------------
@@ -299,6 +309,7 @@ def probe(url: str) -> VideoInfo:
         "noplaylist": True,
         "logger": _SilentLogger(),
     }
+    _exigeix_ytdlp()
     try:
         with YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -426,6 +437,7 @@ def download(
     if not verbose:
         opts["logger"] = _SilentLogger()
 
+    _exigeix_ytdlp()
     try:
         with YoutubeDL(opts) as ydl:
             ydl.download([info.webpage_url])
