@@ -1,13 +1,15 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
 import { ControlsDeProva } from "@/components/ControlsDeProva";
 import { Reproductor } from "@/components/Reproductor";
+import { TargetaParaula } from "@/components/TargetaParaula";
 import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
 import { obteLlico, type Llico } from "@/lib/api";
+import type { ParaulaClicada } from "@/lib/paraules";
 import { formataTemps } from "@/lib/temps";
 
 interface Resultat {
@@ -16,13 +18,42 @@ interface Resultat {
   error?: string;
 }
 
+/** La paraula que té la targeta oberta. El `numero` força una targeta nova cada cop. */
+interface Seleccio extends ParaulaClicada {
+  numero: number;
+  /** De quina lliçó és: canviar de lliçó no ha de deixar oberta la targeta de l'anterior. */
+  idLlico: string;
+}
+
 export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const { id } = use(params);
   // Un sol estat amb l'id a dins: mentre el resultat sigui d'una altra lliçó, la
   // pantalla està carregant. Així no cal reiniciar l'estat dins de l'efecte.
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [alcadaReproductor, setAlcadaReproductor] = useState<number | undefined>(undefined);
+  const [seleccioCrua, setSeleccio] = useState<Seleccio | null>(null);
+  const seleccio = seleccioCrua?.idLlico === id ? seleccioCrua : null;
+  const refComptadorSeleccio = useRef(0);
   const control = useReproductor();
+  const { pausa, reprodueix } = control;
+
+  // CLAUDE.md §4.2: pausar primer, explicar després. `pausa()` toca l'element <video>
+  // directament, així que el vídeo s'atura abans que React torni a dibuixar res.
+  const alClicarParaula = useCallback(
+    (dades: ParaulaClicada) => {
+      pausa();
+      refComptadorSeleccio.current += 1;
+      setSeleccio({ ...dades, numero: refComptadorSeleccio.current, idLlico: id });
+    },
+    [pausa, id],
+  );
+
+  const tancaTargeta = useCallback(() => setSeleccio(null), []);
+
+  const continuaVideo = useCallback(() => {
+    setSeleccio(null);
+    reprodueix();
+  }, [reprodueix]);
 
   // A escriptori la transcripció ha de fer la mateixa alçada que el vídeo. Com que
   // l'alçada del vídeo depèn de l'amplada de la columna, la mesurem en lloc de fixar-la.
@@ -108,6 +139,8 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
               segments={llico.segments}
               tempsActual={control.tempsActual}
               alSaltar={control.saltaA}
+              alClicarParaula={alClicarParaula}
+              clauParaulaActiva={seleccio?.clau ?? null}
               alcada={alcadaReproductor}
             />
 
@@ -139,6 +172,18 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           </div>
         </div>
       </main>
+
+      {/* Capa flotant: la targeta no pot desplaçar ni el vídeo ni la transcripció. */}
+      {seleccio ? (
+        <TargetaParaula
+          key={seleccio.numero}
+          paraula={seleccio.paraula}
+          frase={seleccio.frase}
+          idLlico={llico.id}
+          alTancar={tancaTargeta}
+          alContinuar={continuaVideo}
+        />
+      ) : null}
     </>
   );
 }

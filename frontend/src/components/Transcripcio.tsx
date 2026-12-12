@@ -1,34 +1,108 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Segment } from "@/lib/api";
+import { trossejaFrase, type ParaulaClicada } from "@/lib/paraules";
 import { indexSegmentActiu } from "@/lib/segments";
 import { formataTemps } from "@/lib/temps";
 
 /** Temps que l'scroll automàtic deixa en pau l'usuari després que hagi desplaçat a mà. */
 const PAUSA_SEGUIMENT_MS = 4000;
 
-/** Marge en què considerem que els events de desplaçament encara són els nostres. */
-const FINESTRA_PROGRAMATICA_MS = 800;
+/**
+ * Píxels de marge per donar per arribada l'animació de desplaçament.
+ *
+ * `scrollTop` és fraccionari quan la pàgina té zoom o la pantalla no és a 1x, així que
+ * la igualtat exacta amb el destí no es pot fer servir.
+ */
+const TOLERANCIA_DESTI = 2;
+
+/**
+ * Frames seguits sense que `scrollTop` es mogui que donen l'animació per acabada.
+ *
+ * Xarxa de seguretat per si no arriba mai al destí (la llista s'escurça a mig camí, el
+ * navegador la retalla): sense això el vigilant no s'aturaria.
+ */
+const FRAMES_QUIETS = 3;
 
 interface Props {
   segments: Segment[];
   tempsActual: number;
   /** Salta el vídeo sense tocar-ne l'estat de reproducció (A-4). */
   alSaltar: (segons: number) => void;
+  /** Clic a una paraula (A-5). Qui ho rep ha de pausar el vídeo **abans** de res més. */
+  alClicarParaula: (dades: ParaulaClicada) => void;
+  /** Clau de la paraula que té la targeta oberta, per resaltar-la. */
+  clauParaulaActiva?: string | null;
   /** Alçada del reproductor, per alinear-hi la columna a escriptori. */
   alcada?: number;
 }
 
-export function Transcripcio({ segments, tempsActual, alSaltar, alcada }: Props) {
+export function Transcripcio({
+  segments,
+  tempsActual,
+  alSaltar,
+  alClicarParaula,
+  clauParaulaActiva = null,
+  alcada,
+}: Props) {
   const indexActiu = indexSegmentActiu(segments, tempsActual);
+
+  // El trosseig no depèn del temps: sense memòria es refaria a cada `timeupdate`.
+  const frases = useMemo(() => segments.map((segment) => trossejaFrase(segment.text)), [segments]);
 
   const refLlista = useRef<HTMLOListElement>(null);
   const refFiles = useRef<(HTMLLIElement | null)[]>([]);
-  const refFinestraProgramatica = useRef(0);
   const refRellotge = useRef<number | null>(null);
+  /** Cert mentre l'animació de desplaçament que hem llançat nosaltres encara corre. */
+  const refDesplacemNosaltres = useRef(false);
+  const refFrame = useRef<number | null>(null);
   const [segueix, setSegueix] = useState(true);
+
+  const aturaVigilant = useCallback(() => {
+    if (refFrame.current !== null) cancelAnimationFrame(refFrame.current);
+    refFrame.current = null;
+    refDesplacemNosaltres.current = false;
+  }, []);
+
+  /**
+   * Vigila l'animació fins que arriba al destí, en comptes de confiar en un termini.
+   *
+   * Sabem exactament on volem anar, així que l'arribada es pot comprovar: no cal
+   * endevinar quant triga l'animació, que depèn de la distància i de la màquina. Un
+   * termini fix sempre acaba sent massa curt per a una llista llarga, i llavors el
+   * panell pren el seu propi desplaçament per un de manual i es talla el seguiment.
+   */
+  const vigilaDesplacament = useCallback((llista: HTMLElement, desti: number) => {
+    if (refFrame.current !== null) cancelAnimationFrame(refFrame.current);
+    refDesplacemNosaltres.current = true;
+
+    let anterior = llista.scrollTop;
+    let haMogut = false;
+    let quiets = 0;
+
+    const pas = () => {
+      const ara = llista.scrollTop;
+      if (ara !== anterior) haMogut = true;
+      quiets = ara === anterior ? quiets + 1 : 0;
+      anterior = ara;
+
+      if (Math.abs(ara - desti) <= TOLERANCIA_DESTI || (haMogut && quiets >= FRAMES_QUIETS)) {
+        // Un frame més abans de tornar a escoltar: l'últim event `scroll` de l'animació
+        // encara pot estar en camí i el prendríem per manual.
+        refFrame.current = requestAnimationFrame(() => {
+          refFrame.current = null;
+          refDesplacemNosaltres.current = false;
+        });
+        return;
+      }
+
+      refFrame.current = requestAnimationFrame(pas);
+    };
+
+    refFrame.current = requestAnimationFrame(pas);
+  }, []);
 
   const reprenSeguiment = useCallback(() => {
     if (refRellotge.current !== null) window.clearTimeout(refRellotge.current);
@@ -48,6 +122,7 @@ export function Transcripcio({ segments, tempsActual, alSaltar, alcada }: Props)
   useEffect(
     () => () => {
       if (refRellotge.current !== null) window.clearTimeout(refRellotge.current);
+      if (refFrame.current !== null) cancelAnimationFrame(refFrame.current);
     },
     [],
   );
@@ -63,22 +138,22 @@ export function Transcripcio({ segments, tempsActual, alSaltar, alcada }: Props)
     const desti = Math.max(0, Math.min(centrat, llista.scrollHeight - llista.clientHeight));
     if (Math.abs(llista.scrollTop - desti) < 4) return;
 
-    refFinestraProgramatica.current = Date.now() + FINESTRA_PROGRAMATICA_MS;
+    vigilaDesplacament(llista, desti);
     llista.scrollTo({ top: desti, behavior: "smooth" });
-  }, [indexActiu, segueix]);
+  }, [indexActiu, segueix, vigilaDesplacament]);
 
-  // L'event `scroll` no diu qui l'ha provocat: el filtrem per la finestra que obrim
-  // just abans de desplaçar nosaltres. La roda i el dit, en canvi, són sempre de
-  // l'usuari i tallen el seguiment encara que l'animació nostra estigui en marxa.
+  // L'event `scroll` no diu qui l'ha provocat: l'ignorem mentre corre l'animació
+  // nostra. La roda i el dit, en canvi, són sempre de l'usuari i tallen el seguiment
+  // a l'instant, encara que l'animació nostra estigui a mig camí.
   const alDesplacar = useCallback(() => {
-    if (Date.now() < refFinestraProgramatica.current) return;
+    if (refDesplacemNosaltres.current) return;
     marcaDesplacamentManual();
   }, [marcaDesplacamentManual]);
 
   const alInterferir = useCallback(() => {
-    refFinestraProgramatica.current = 0;
+    aturaVigilant();
     marcaDesplacamentManual();
-  }, [marcaDesplacamentManual]);
+  }, [aturaVigilant, marcaDesplacamentManual]);
 
   const saltaAlSegment = useCallback(
     (segment: Segment) => {
@@ -150,8 +225,40 @@ export function Transcripcio({ segments, tempsActual, alSaltar, alcada }: Props)
               }}
             >
               <span className="segment__temps">{formataTemps(segment.inici)}</span>
-              {/* A-5 substituirà aquest text pla per paraules clicables. */}
-              <span className="segment__text">{segment.text}</span>
+              <span className="segment__text">
+                {frases[index].map((peca, iPeca) => {
+                  if (peca.paraula === null) return <Fragment key={iPeca}>{peca.text}</Fragment>;
+
+                  const paraula = peca.paraula;
+                  const clau = `${index}:${iPeca}`;
+                  const activa = clau === clauParaulaActiva;
+                  const clica = () => alClicarParaula({ paraula, frase: segment.text, clau });
+
+                  return (
+                    <span
+                      key={iPeca}
+                      data-paraula=""
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={activa ? true : undefined}
+                      className={activa ? "paraula paraula--activa" : "paraula"}
+                      // `preventDefault()` atura el salt de la frase: el <li> de dalt
+                      // comprova `defaultPrevented` i es desentén.
+                      onClick={(event) => {
+                        event.preventDefault();
+                        clica();
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && event.key !== " ") return;
+                        event.preventDefault();
+                        clica();
+                      }}
+                    >
+                      {peca.text}
+                    </span>
+                  );
+                })}
+              </span>
             </li>
           );
         })}

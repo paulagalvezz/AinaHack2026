@@ -656,3 +656,224 @@ button {
   padding: 10px 14px;
   font-size: 0.85rem;
 }
+
+/* ---------- paraules clicables dins de la frase (A-5) ---------- */
+
+.paraula {
+  cursor: pointer;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  /* Sense canvi de caixa: el text no es pot moure quan el ratolí hi passa per sobre. */
+  transition: background 0.12s ease, color 0.12s ease, text-decoration-color 0.12s ease;
+}
+
+.paraula:hover {
+  color: var(--text);
+  background: rgba(79, 214, 168, 0.12);
+  text-decoration-color: var(--accent);
+}
+
+.paraula:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Sense negreta ni canvi de mida: el text no es pot moure quan es marca una paraula,
+   o el clic següent de l'usuari cauria on abans hi havia el mot que volia. */
+.paraula--activa,
+.paraula--activa:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration-color: transparent;
+}
+
+/* ---------- targeta de la paraula (A-5) ---------- */
+
+.targeta-paraula {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(72vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie-alta);
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  animation: targeta-entra 0.16s ease-out;
+}
+
+.targeta-paraula:focus {
+  outline: none;
+}
+
+@keyframes targeta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (max-width: 920px) {
+  .targeta-paraula {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 62vh;
+  }
+}
+
+.targeta-paraula__capcalera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 12px 18px;
+  border-bottom: 1px solid var(--vora);
+}
+
+.targeta-paraula__titol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.targeta-paraula__titol strong {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.targeta-paraula__etiqueta {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-tenue);
+  font-weight: 650;
+}
+
+.targeta-paraula__tanca {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  color: var(--text-suau);
+  border-radius: var(--radi-petit);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.targeta-paraula__tanca:hover {
+  color: var(--text);
+  border-color: var(--vora-forta);
+}
+
+.targeta-paraula__cos {
+  padding: 16px 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vora-forta) transparent;
+}
+
+.targeta-paraula__peu {
+  border-top: 1px solid var(--vora);
+  padding: 12px 18px;
+}
+
+.targeta-paraula__peu .boto {
+  width: 100%;
+}
+
+.targeta-paraula__fallada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid #5a2a2a;
+  background: #1b1113;
+  border-radius: var(--radi-petit);
+  padding: 14px;
+  color: #f0b9b9;
+}
+
+.targeta-paraula__fallada strong {
+  color: #ffc9c9;
+  font-weight: 600;
+}
+
+.targeta-paraula__fallada p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-suau);
+}
+
+.explicacio {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.explicacio__bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.explicacio__clau {
+  margin: 0;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.explicacio__valor {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.explicacio__valor--destacat {
+  font-weight: 600;
+  color: var(--calid);
+}
+
+.explicacio__cita {
+  margin: 0;
+  border-left: 2px solid var(--vora-forta);
+  padding: 2px 0 2px 12px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-suau);
+  font-style: italic;
+}
+
+.esquelet--linia {
+  height: 13px;
+  border-radius: 99px;
+}
+
+.esquelet--curta {
+  width: 62%;
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .targeta-paraula {
+    animation: none;
+  }
+}

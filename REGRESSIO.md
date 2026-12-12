@@ -23,11 +23,19 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R12 | A-3 | Aturar-se en un **forat de silenci** entre dues frases | Es manté resaltada l'última frase; **no parpelleja** ni es queda sense cap | fusió main ✅ |
 | R13 | A-3 | Deixar córrer el vídeo amb el panell obert | El panell segueix la frase en curs, i **`window.scrollY` no es mou** | fusió main ✅ |
 | R14 | A-3 | Fer scroll a mà dins del panell mentre es reprodueix | El seguiment s'atura i apareix **«Torna a seguir el vídeo»** | fusió main ✅ |
-| R15 | A-3 | Esperar uns segons sense tocar res | El seguiment es reprèn sol i torna a la frase en curs | fusió main ✅ |
+| R15 | A-3 | Esperar uns segons sense tocar res | El seguiment es reprèn sol **i es queda reprès**: mirar l'indicador als 5 s **i als 12 s** | A-5a ✅ |
 | R16 | A-4 | **Amb el vídeo en pausa**, clicar una frase llunyana | Salta al seu segon i **segueix en pausa** | fusió main ✅ |
 | R17 | A-4 | **Amb el vídeo reproduint**, clicar una frase | Salta al seu segon i **segueix reproduint** | fusió main ✅ |
 | R18 | A-4 | Tabular fins a una frase i prémer Enter | Salta al seu segon; anell de focus visible | fusió main ✅ |
 | R19 | A-2+A-3 | Prémer *Salta a 0:30* amb el panell obert | El vídeo salta **i el panell hi va darrere**, resaltant la frase d'aquell segon | fusió main ✅ |
+| R20 | A-5 | Comparar el text del DOM amb `GET /api/cataleg/<id>` | Unint les paraules es recupera el text **caràcter per caràcter**, a tots els segments | A-5a ✅ |
+| R21 | A-5 | **Amb el vídeo reproduint**, clicar una paraula | Es pausa **a l'instant** i **no salta** al principi de la frase | A-5a ✅ |
+| R22 | A-5 | Mirar la targeta just després del clic | Apareix amb **esquelet** als tres blocs; el vídeo **no es mou de lloc** | A-5a ✅ |
+| R23 | A-5 | Amb la targeta plena, clicar una altra paraula | Torna a l'esquelet, **sense text de la paraula anterior** | A-5a ✅ |
+| R24 | A-5 | Tancar amb Escape, amb el botó ✕ i clicant fora | Es tanca i el vídeo **segueix en pausa** | A-5a ✅ |
+| R25 | A-5 | Prémer **«Continua el vídeo»** | Es tanca **i reprèn** la reproducció | A-5a ✅ |
+| R26 | A-5 | Tabular fins a una paraula i prémer Enter | Pausa i obre la targeta **sense saltar**; Enter sobre la **frase** segueix saltant sense obrir targeta | A-5a ✅ |
+| R27 | A-5 | Forçar la fallada de l'explicació (`SIMULA_FALLADA`) | Missatge **en català** amb `role="alert"` i **«Torna-ho a provar»**; el vídeo segueix en pausa | A-5a ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -39,16 +47,75 @@ d'Aina), no amb la bastida. Tot verd. A més:
 - El segment fusionat de 10,4 s es resalta correctament mentre avança el vídeo.
 - Mòbil: **segueix sense validar**. És l'únic punt pendent de tota la llista.
 
+## Ronda «A-5a» (12/12)
+
+Passada sencera de R1 a R27 amb les dues lliçons. **Tot verd.** Mesures de l'agent revisor,
+no de l'informe del subagent:
+
+- Integritat del text: **26/26 i 45/45 segments idèntics** al JSON del backend, caràcter a
+  caràcter. 429 i 443 paraules clicables.
+- **La pausa triga 0,5 ms** des del clic (`dt` del vídeo: 0,001 s). És al mateix tick, no
+  espera cap re-render. Decisió 2 del CLAUDE.md, mesurada.
+- Esquelet visible **als 50 ms** amb els tres blocs buits; omplert després.
+- El reproductor **no es mou** en obrir la targeta: dx 0, dy 0, `scrollY` 0.
+- Zero peticions de xarxa des de la targeta: l'única crida de la pàgina és
+  `/api/cataleg/noticies`.
+- Consola neta després del recorregut sencer.
+
+### R15 arreglat (era deute d'A-3, no una regressió d'A-5)
+
+El seguiment es reprenia sol i **3 segons després tornava enrere tot sol**. La causa era
+`FINESTRA_PROGRAMATICA_MS = 800`: l'animació suau de tornada dura més de 800 ms quan la
+distància és gran, i els events `scroll` que arribaven després es prenien per manuals.
+
+Confirmat que era preexistent amb un A/B (`git stash push -u -- frontend/`): amb **0
+paraules clicables** passava igual. L'alçada mitjana de fila és **79,9 px amb i sense
+A-5**, o sigui que A-5 no va tocar el layout.
+
+Ara es vigila l'arribada al destí amb `requestAnimationFrame` en lloc d'un termini fix.
+Mesurat després de l'arreglo, amb la roda cap amunt i el vídeo reproduint:
+
+| | `noticies` | `_prova` |
+|---|---|---|
+| distància de tornada | 1.613 px | 2.072 px |
+| als 5 s | Segueix | Segueix |
+| als 8 s | **Segueix** | **Segueix** |
+| als 12 s | **Segueix** | **Segueix** |
+
+### Mòbil: vist per fi, però amb reserva
+
+A **370 px**: columna única (transcripció sota el vídeo), **sense desbordament
+horitzontal**, 429 paraules clicables, i la targeta com a **full inferior de 327 px** que
+hi cap sencer.
+
+**Reserva important:** s'ha mesurat dins d'un **iframe de 375 px**, que sí avalua les
+media queries contra el seu propi viewport, però **no és un mòbil**: no hi ha tàctil, ni
+agent d'usuari mòbil, ni barra del navegador que canvia d'alçada. Segueix sense provar-se
+en un dispositiu real.
+
+### Avís sobre l'eina, no sobre el codi
+
+La finestra de Chrome va quedar **minimitzada i fora de pantalla** (`outerWidth` 159,
+`screenX` −21333) per una crida de redimensionat d'un subagent, i `resize_window` no la
+recupera: diu «success» i no canvia res. Amb la finestra així, **el gest físic de la roda
+no arriba a la pàgina**. Els recorreguts de roda d'aquesta ronda s'han fet despatxant
+`WheelEvent` + `scrollTop` sobre el panell, que és el mateix parell d'events que genera
+una roda a nivell de DOM i recorre el mateix codi, **però no és el ratolí**. Els clics per
+referència, les tecles i les captures sí que funcionen amb normalitat.
+
+**Cal repassar R14 i R15 amb la roda de debò quan la finestra es recuperi.**
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.
-- **Mòbil: no validat.** El subagent ho va comprovar dins d'un iframe de 375 px; l'agent revisor va intentar redimensionar la finestra de Chrome a 390 px i **el canvi no va arribar a la finestra**, així que la vista de mòbil **no s'ha vist mai de veritat**.
+- **Mòbil en un dispositiu real: no validat.** La vista de 370 px s'ha vist per iframe (vegeu la ronda A-5a), però no en un mòbil de debò ni amb tàctil.
 - Arrossegar la barra de desplaçament del panell amb el ratolí: no dispara `wheel`, només l'event `scroll`. No provat.
 - `onTouchMove` en un dispositiu tàctil real: no provat.
 - Una lliçó `nomes_audio`, i una lliçó amb centenars de segments: no provades.
 - Estat d'error del catàleg amb el backend caigut: el codi hi és, el recorregut no s'ha fet.
 - `onError` del `<video>`: el codi hi és, el recorregut no s'ha fet.
-- No hi ha cap test automàtic. `backend/tests/` és buit.
+- Els 16 tests de `backend/tests/` passen, però cobreixen només el tall per silencis i la
+  fusió de frases. El frontend **no té cap test automàtic**.
 
 ## Reduir aquesta llista
 
