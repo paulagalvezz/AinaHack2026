@@ -103,7 +103,16 @@ no arriba a la pàgina**. Els recorreguts de roda d'aquesta ronda s'han fet desp
 una roda a nivell de DOM i recorre el mateix codi, **però no és el ratolí**. Els clics per
 referència, les tecles i les captures sí que funcionen amb normalitat.
 
-**Cal repassar R14 i R15 amb la roda de debò quan la finestra es recuperi.**
+**Repassat.** L'usuari va restaurar la finestra (1280×752 a 0,0) i R14 i R15 s'han tornat
+a passar amb la **roda de debò** (`computer scroll`, no events despatxats):
+
+- R14: **1 event `wheel`** i 41 de `scroll` arriben al panell; va de 1.613 a 613 px i surt
+  «Torna a seguir el vídeo». ✅
+- R15: el panell torna sol a 1.673 px i es queda a «Segueix el vídeo» als **5, 8 i 12 s**,
+  amb 73 events de `scroll` pel camí. No torna enrere. ✅
+
+**No cridis `resize_window`**: és el que va deixar la finestra fora de pantalla, i no la
+recupera. Per això la vista de mòbil segueix comprovada només per iframe.
 
 ## Encara no validat
 
