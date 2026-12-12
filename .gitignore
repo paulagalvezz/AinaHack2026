@@ -51,3 +51,6 @@ logs/
 # Generat per les eines, no es versiona
 *.tsbuildinfo
 frontend/AGENTS.md
+
+# Carpeta de treball d'en Raul, fora del control de versions
+/Raul/

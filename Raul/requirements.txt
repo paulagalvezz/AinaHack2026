@@ -1,2 +1,0 @@
-# Bloc B — backend
-yt-dlp>=2026.1.1
