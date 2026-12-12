@@ -1,0 +1,8 @@
+# Revisor principal i revisions amb /review.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+review_model = "gpt-6.3-astra"
+
+[agents]
+default_subagent_model = "gpt-6.1-sol"
+default_subagent_reasoning_effort = "medium"
