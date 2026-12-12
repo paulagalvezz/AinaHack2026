@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -73,6 +74,14 @@ def _exigeix_ytdlp() -> None:
             "Puja el fitxer de vídeo o tria un vídeo del catàleg.",
             detail="yt-dlp no està instal·lat: pip install -r backend/requirements.txt",
         )
+
+
+def _opcions_sessio() -> dict[str, Any]:
+    if fitxer := os.getenv("YTDLP_COOKIES"):
+        return {"cookiefile": fitxer}
+    if navegador := os.getenv("YTDLP_NAVEGADOR"):
+        return {"cookiesfrombrowser": (navegador,)}
+    return {}
 
 
 # --------------------------------------------------------------------------
@@ -308,6 +317,9 @@ def probe(url: str) -> VideoInfo:
         "skip_download": True,
         "noplaylist": True,
         "logger": _SilentLogger(),
+        "compat_opts": {"no-certifi"},
+        "js_runtimes": {"deno": {}, "node": {}},
+        **_opcions_sessio(),
     }
     _exigeix_ytdlp()
     try:
@@ -433,6 +445,9 @@ def download(
         "no_warnings": not verbose,
         "retries": 3,
         "fragment_retries": 3,
+        "compat_opts": {"no-certifi"},
+        "js_runtimes": {"deno": {}, "node": {}},
+        **_opcions_sessio(),
     }
     if not verbose:
         opts["logger"] = _SilentLogger()

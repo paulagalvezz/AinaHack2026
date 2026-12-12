@@ -24,6 +24,28 @@ build/
 # Mitjans generats pel pipeline
 /media/
 
+# Vídeos i àudio: MAI al repositori. Són grans, no són nostres, i es tornen
+# a baixar sols amb `python backend/scripts/seed.py`.
+/data/videos/*
+!/data/videos/.gitkeep
+*.mp4
+*.m4v
+*.mkv
+*.mov
+*.webm
+*.avi
+*.flv
+*.wmv
+*.mpg
+*.mpeg
+*.mp3
+*.m4a
+*.aac
+*.wav
+*.ogg
+*.opus
+*.flac
+
 # Videos de prova (de moment fora del repo)
 bibliotecaVideos/
 
@@ -54,3 +76,11 @@ frontend/AGENTS.md
 
 # Carpeta de treball d'en Raul, fora del control de versions
 /Raul/
+
+# Python cache
+__pycache__/
+*.py[cod]
+# Downloaded videos
+/data/videos/
+
+.env

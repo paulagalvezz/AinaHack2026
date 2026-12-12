@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS videos (
     id          TEXT PRIMARY KEY,
     titol       TEXT,
     url         TEXT,
+    categoria   TEXT,
     durada      REAL,
     text_sencer TEXT
 );
@@ -51,9 +52,15 @@ def connecta(db_path: Path = DB_PATH):
     con.row_factory = sqlite3.Row
     try:
         con.executescript(SCHEMA)
-        # Bases de datos creadas antes de añadir la columna url
-        if "url" not in {c["name"] for c in con.execute("PRAGMA table_info(videos)")}:
-            con.execute("ALTER TABLE videos ADD COLUMN url TEXT")
+        # Bases de datos creadas antes de añadir una columna (url, categoria):
+        # se añaden al abrir, así una BD vieja sigue sirviendo sin rehacerla.
+        hi_ha = {c["name"] for c in con.execute("PRAGMA table_info(videos)")}
+        for columna in ("url", "categoria"):
+            if columna not in hi_ha:
+                con.execute(f"ALTER TABLE videos ADD COLUMN {columna} TEXT")
+        # Despues del ALTER, nunca dentro de SCHEMA: en una BD que ya existe
+        # la columna se acaba de crear aqui y el indice no la encontraria.
+        con.execute("CREATE INDEX IF NOT EXISTS idx_videos_categoria ON videos (categoria)")
         yield con
         con.commit()
     finally:
@@ -84,12 +91,16 @@ def alinea_frases(finestres: dict, sencera: dict) -> tuple[list[str], list[int]]
 
 
 def processa_video(video: str | Path, titol: str | None = None, url: str | None = None,
-                   force: bool = False, db_path: Path = DB_PATH) -> str:
+                   categoria: str | None = None, force: bool = False,
+                   db_path: Path = DB_PATH) -> str:
     video_id = Path(video).stem
     with connecta(db_path) as con:
         if not force and con.execute("SELECT 1 FROM videos WHERE id = ?", (video_id,)).fetchone():
-            if url is not None:
-                con.execute("UPDATE videos SET url = ? WHERE id = ?", (url, video_id))
+            # Mover un vídeo de categoría o corregir su enlace no cuesta volver
+            # a transcribirlo: se actualiza lo que venga y ya está.
+            for columna, valor in (("url", url), ("categoria", categoria)):
+                if valor is not None:
+                    con.execute(f"UPDATE videos SET {columna} = ? WHERE id = ?", (valor, video_id))
             return video_id
 
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -122,8 +133,10 @@ def processa_video(video: str | Path, titol: str | None = None, url: str | None 
     with connecta(db_path) as con:
         for taula in ("videos", "finestres", "segments", "frases", "paraules"):
             con.execute(f"DELETE FROM {taula} WHERE {'id' if taula == 'videos' else 'video_id'} = ?", (video_id,))
-        con.execute("INSERT INTO videos (id, titol, url, durada, text_sencer) VALUES (?, ?, ?, ?, ?)",
-                    (video_id, finestres["titol"], url, finestres["durada"], sencera["segments"][0]["text"]))
+        con.execute("INSERT INTO videos (id, titol, url, categoria, durada, text_sencer) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (video_id, finestres["titol"], url, categoria, finestres["durada"],
+                     sencera["segments"][0]["text"]))
         con.executemany("INSERT INTO finestres VALUES (?, ?, ?, ?, ?)",
                         [(video_id, f["id"], f["start"], f["end"], f["text"]) for f in finestres["segments"]])
         con.executemany("INSERT INTO segments VALUES (?, ?, ?, ?, ?, ?, ?, ?)", files_segments)
@@ -149,9 +162,30 @@ def context_paraula(video_id: str, segment_id: int, posicio: int, db_path: Path 
     return dict(row)
 
 
-def llista_videos(db_path: Path = DB_PATH) -> list[dict]:
+def llista_videos(categoria: str | None = None, db_path: Path = DB_PATH) -> list[dict]:
+    """Vídeos guardados. Con `categoria`, solo los de esa categoría.
+
+    Solo salen los vídeos ya transcritos: la lista completa que ve el usuario
+    es el catálogo (`catalog/videos.json`), no esta tabla.
+    """
+    sql = "SELECT id, titol, url, categoria, durada FROM videos"
+    params: tuple = ()
+    if categoria is not None:
+        # Sin distinguir mayúsculas ni espacios de más: la categoría llega de
+        # un JSON escrito a mano y de la URL que teclea el frontend.
+        sql += " WHERE TRIM(LOWER(categoria)) = TRIM(LOWER(?))"
+        params = (categoria,)
     with connecta(db_path) as con:
-        return [dict(r) for r in con.execute("SELECT id, titol, url, durada FROM videos ORDER BY id")]
+        return [dict(r) for r in con.execute(sql + " ORDER BY id", params)]
+
+
+def llista_categories(db_path: Path = DB_PATH) -> list[dict]:
+    """Las categorías que hay en la BD y cuántos vídeos tiene cada una."""
+    with connecta(db_path) as con:
+        return [dict(r) for r in con.execute(
+            "SELECT categoria, COUNT(*) AS quants FROM videos "
+            "WHERE categoria IS NOT NULL AND TRIM(categoria) <> '' "
+            "GROUP BY categoria ORDER BY categoria")]
 
 
 def carrega_frases(video_id: str, db_path: Path = DB_PATH) -> list[dict]:
@@ -165,10 +199,11 @@ def carrega_transcripcio(video_id: str, tipus: str = "segments", db_path: Path =
         raise ValueError(f"tipus debe ser 'segments', 'finestres' o 'sencera', no {tipus!r}")
 
     with connecta(db_path) as con:
-        video = con.execute("SELECT id, titol, url, durada, text_sencer FROM videos WHERE id = ?", (video_id,)).fetchone()
+        video = con.execute("SELECT id, titol, url, categoria, durada, text_sencer FROM videos WHERE id = ?", (video_id,)).fetchone()
         if video is None:
             raise KeyError(f"No hay ningún vídeo {video_id!r} en la base de datos")
-        base = {"video_id": video["id"], "titol": video["titol"], "url": video["url"], "durada": video["durada"]}
+        base = {"video_id": video["id"], "titol": video["titol"], "url": video["url"],
+                "categoria": video["categoria"], "durada": video["durada"]}
 
         if tipus == "sencera":
             return {**base, "segments": [{"id": 0, "start": 0.0, "end": video["durada"],

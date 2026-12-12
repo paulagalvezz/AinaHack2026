@@ -7,7 +7,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+# El .env esta en la raiz del repositorio, no dentro de backend/
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 BASE_URL = "https://hackathon-api.applied-intelligence.bsc.es/v1"
 

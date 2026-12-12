@@ -5,10 +5,66 @@ Repte 1
 ### Instal·lació
 
 ```bash
-pip install openai imageio-ffmpeg python-dotenv numpy silero-vad-lite
+python -m venv .venv
+.venv/Scripts/pip install -r backend/requirements.txt    # Windows
+.venv/bin/pip install -r backend/requirements.txt        # macOS / Linux
 ```
 
+També cal `ffmpeg` i `ffprobe` al PATH; no s'instal·len amb `pip`.
+
 La clau de l'API es llegeix de `AINA_API_KEY` al fitxer `.env` de l'arrel del repositori. Els vídeos es posen a `data/` i han de durar com a màxim 10 minuts.
+
+### Baixar i transcriure els vídeos del catàleg
+
+Cap vídeo es puja al repositori: cadascú se'ls baixa en local. La llista és a
+`catalog/videos.json`; els `.mp4` queden a `data/videos/` i les transcripcions a
+`data/transcripcions.db`. Totes les ordres, des de l'arrel del repositori (PowerShell):
+
+```powershell
+# 1. Requisits fora de pip: ffmpeg/ffprobe i Node (YouTube el fa servir per passar la comprovació antibot)
+winget install --id Gyan.FFmpeg -e --source winget
+winget install --id OpenJS.NodeJS.LTS -e --source winget
+# Tanca i torna a obrir el terminal (o Cursor) perquè agafi el PATH nou
+ffmpeg -version
+node --version
+
+# 2. Entorn de Python
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"
+
+# 3. Comprovar xarxa, yt-dlp, ffmpeg i l'API abans de començar
+.\.venv\Scripts\python.exe backend\scripts\prova_xarxa.py
+
+# 4. Baixar els vídeos (no cal la clau de l'API)
+.\.venv\Scripts\python.exe backend\scripts\seed.py --baixa-nomes
+
+# 5. Transcriure'ls i desar-los a la BD (cal AINA_API_KEY al .env)
+.\.venv\Scripts\python.exe backend\scripts\seed.py --limit 1
+.\.venv\Scripts\python.exe backend\scripts\seed.py
+```
+
+Es pot aturar i tornar a engegar quan sigui: el que ja s'ha baixat o transcrit se salta.
+Altres opcions de `seed.py`: `--only CAT-003 CAT-007`, `--dry-run`, `--force`, `-v`.
+
+**Si YouTube diu `NEEDS_LOGIN`** («demana iniciar sessió»): la comprovació antibot és
+intermitent i sovint n'hi ha prou amb tornar-ho a llançar. Si persisteix, inicia
+sessió a YouTube amb **Firefox** (les galetes de Chrome i Edge no es poden llegir a
+Windows) i fes servir aquella sessió:
+
+```powershell
+$env:YTDLP_NAVEGADOR = "firefox"                     # o bé un fitxer exportat:
+# $env:YTDLP_COOKIES = "C:\ruta\cookies.txt"
+.\.venv\Scripts\python.exe backend\scripts\seed.py --baixa-nomes --only CAT-006
+```
+
+Millor amb un compte de Google secundari. Vegeu `backend/README.md` per al detall.
+
+Per veure què hi ha a la BD:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect('data/transcripcions.db'); [print(r) for r in c.execute('select v.id, v.titol, v.durada, (select count(*) from segments s where s.video_id=v.id) from videos v')]"
+```
 
 ### Flux complet
 
@@ -18,7 +74,8 @@ from definition import defineix
 from translate import tradueix_transcripcio
 from questions import genera_preguntes, corregeix
 
-video_id = processa_video("video.mp4", titol="Llicències obertes", url="https://...")  # transcriu i desa a la BD
+video_id = processa_video("video.mp4", titol="Llicències obertes", url="https://...",
+                          categoria="Història, ciència i llengua")                     # transcriu i desa a la BD
 transcripcio = carrega_transcripcio(video_id)                                          # segments curts amb temps
 
 traduccio = tradueix_transcripcio(transcripcio, "es")
@@ -33,7 +90,7 @@ resultat = corregeix(quiz, [0, 2, 1])
 Totes les transcripcions tenen el mateix format, de manera que es poden passar a qualsevol funció:
 
 ```python
-{"video_id", "titol", "durada", "segments": [{"id", "start", "end", "text", "words": [{"w", "start", "end"}]}]}
+{"video_id", "titol", "url", "categoria", "durada", "segments": [{"id", "start", "end", "text", "words": [{"w", "start", "end"}]}]}
 ```
 
 ---
@@ -77,13 +134,19 @@ La relació es fa paraula per paraula: cada paraula sap a quina finestra, a quin
 
 | Funció | Què fa |
 |---|---|
-| `processa_video(video, titol, url, force=False)` | Transcriu, relaciona i desa. Si el vídeo ja hi és, no fa res (amb `force=True` el torna a processar). Si es passa una `url` d'un vídeo ja desat, l'actualitza. |
+| `processa_video(video, titol, url, categoria, force=False)` | Transcriu, relaciona i desa. Si el vídeo ja hi és, no fa res (amb `force=True` el torna a processar). Si es passa una `url` o una `categoria` d'un vídeo ja desat, les actualitza sense tornar a transcriure. |
 | `carrega_transcripcio(video_id, tipus="segments")` | Recupera una transcripció. `tipus`: `"segments"` (curts), `"finestres"` o `"sencera"`. |
 | `context_paraula(video_id, segment_id, posicio)` | Per a una paraula clicada, retorna la paraula, els seus segons i la frase completa. |
 | `carrega_frases(video_id)` | Frases de la transcripció sencera. |
-| `llista_videos()` | Vídeos desats amb `id`, `titol`, `url` i `durada`. |
+| `llista_videos(categoria=None)` | Vídeos desats amb `id`, `titol`, `url`, `categoria` i `durada`. Amb `categoria`, només els d'aquella categoria (sense distingir majúscules). |
+| `llista_categories()` | Les categories que hi ha a la BD i quants vídeos té cadascuna. |
 
 Taules: `videos`, `finestres`, `segments`, `frases` i `paraules`. La taula `paraules` és la que relaciona les altres.
+
+La columna `videos.categoria` és la que filtra el catàleg, amb índex propi. Les bases de dades
+fetes abans que existís s'actualitzen soles en obrir-les: no cal esborrar res ni migrar a mà.
+Només hi surten els vídeos **ja transcrits**; la llista sencera que veu l'usuari és
+`catalog/videos.json`.
 
 ### `translate.py`
 

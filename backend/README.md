@@ -104,7 +104,160 @@ data/videos/
 └── <id>.json    # títol, durada, canal, URL
 ```
 
-El contingut de `data/videos/` està al `.gitignore`: els vídeos no es pugen al repositori.
+El contingut de `data/videos/` està al `.gitignore` (la carpeta es manté amb un
+`.gitkeep`): cap vídeo ni cap àudio es puja al repositori, es tornen a baixar
+amb `seed.py`.
+
+## Catàleg — `catalog/videos.json`
+
+La llista triada a mà de vídeos que ofereix l'app: 20 vídeos, 5 categories, 4 a
+cada una. És l'únic contingut que decideix una persona i no el pipeline, així
+que **sí que va al repositori** (a diferència de `data/videos/`, que està
+ignorat).
+
+Una persona hi escriu `id`, `categoria`, `tipus_contingut` i `url`. La resta
+—`titol`, `video_id` i `durada`— es demana a la plataforma amb
+`downloader.probe()`, que llegeix les metadades **sense baixar cap byte**.
+
+```bash
+python -m app.services.catalog                # omple el que falti
+python -m app.services.catalog --force        # torna a demanar-ho tot
+python -m app.services.catalog --dry-run      # ensenya què faria, no escriu
+```
+
+```python
+from app.services.catalog import afegeix_metadades, carrega, categories, per_categoria
+
+afegeix_metadades()                 # {"completats", "errors", "categories_desconegudes", ...}
+carrega()                           # les entrades, per servir-les al frontend
+categories()                        # les 5 categories, en ordre
+per_categoria("Esports")            # les entrades d'una categoria
+```
+
+**`video_id` és el camp que lliga el catàleg amb la resta.** L'`id` del catàleg
+és editorial (`CAT-007`); tot el pipeline va per l'id de la plataforma
+(`tt_7716317089560136982`), que és el nom del fitxer a `data/videos/` i la clau
+de `videos.id` a la BD. Lligar-ho per `url` no funcionaria: els enllaços curts
+de TikTok (`vm.tiktok.com/...`) no són la URL que retorna la plataforma.
+
+```python
+from app.sources.downloader import download
+from bbdd import processa_video
+
+for e in carrega():
+    r = download(e["url"])
+    processa_video(r.path, titol=e["titol"], url=e["url"], categoria=e["categoria"])
+```
+
+Els enllaços es consulten en paral·lel (8 alhora). Un que falli no atura la
+resta: queda a `errors` amb el codi i el missatge de sempre, i l'entrada manté
+el que tingués. El fitxer s'escriu de cop (fitxer temporal + `replace`), així
+que una execució interrompuda no deixa el catàleg a mitges. Les categories es
+comproven contra les 5 de `CATEGORIES`: una que no hi sigui es reporta, no es
+corregeix sola.
+
+## Sembrar la biblioteca — `scripts/seed.py`
+
+**Els vídeos no són al repositori.** Són grans i no són nostres, així que cadascú
+se'ls baixa un cop. Transcriure'ls també és d'un sol cop: queda a la base de
+dades i ja no es torna a fer.
+
+```bash
+# 1. ffmpeg al PATH (mireu més amunt) i l'entorn, des de l'arrel del repositori:
+python -m venv .venv
+.venv/Scripts/pip install -r backend/requirements.txt    # Windows
+.venv/bin/pip install -r backend/requirements.txt        # macOS / Linux
+
+# 2. la clau de l'API al fitxer .env de l'arrel del repositori:
+#    AINA_API_KEY=la-teva-clau
+
+# 3. baixar i transcriure els vint vídeos del catàleg:
+.venv/Scripts/python backend/scripts/seed.py             # Windows
+.venv/bin/python backend/scripts/seed.py                 # macOS / Linux
+```
+
+La baixada són un parell de minuts; la transcripció triga el que triga passar
+~47 minuts d'àudio per Whisper. **Es pot aturar i tornar a engegar quan sigui**:
+els vídeos ja baixats i les transcripcions ja fetes se salten, i no costen res.
+
+| Opció | Per a què |
+|---|---|
+| `--baixa-nomes` | Només baixa. No cal la clau de l'API. |
+| `--only CAT-003 CAT-007` | Només aquests vídeos del catàleg. |
+| `--limit 3` | Els tres primers, per provar. |
+| `--dry-run` | Ensenya què faria, sense fer res. |
+| `--force` | Torna a baixar i transcriure encara que ja hi siguin. |
+
+Si falta `AINA_API_KEY`, el programa ho diu i para de seguida (sense ella, el
+client es quedaria esperant una resposta per teclat que ningú veuria). Mentre no
+la tingueu, `--baixa-nomes` ja deixa els vídeos a punt.
+
+Un enllaç que falli no atura la resta: surt a la llista d'errors del final i els
+altres dinou continuen.
+
+## Biblioteca compartida — `app/services/library.py`
+
+El catàleg és la **llavor**; la biblioteca és el que l'app ensenya de debò: la
+taula `videos` de `data/transcripcions.db`. Hi ha els vint vídeos del catàleg,
+un cop processats, **més tot el que hi afegeix qualsevol persona** des d'un
+enllaç o un fitxer. Una pujada la veu tothom: hi ha una biblioteca, no una per
+usuari.
+
+```python
+from app.services.library import (categories, videos, detalls,
+                                  assigna_categoria, reanomena, SENSE_CATEGORIA)
+
+categories()                                    # les 5, amb quants vídeos té cada una
+videos("Esports")                               # els vídeos d'una categoria
+videos(SENSE_CATEGORIA)                         # els que ningú ha classificat encara
+assigna_categoria("up_1f3c8a9b2d4", "Esports")  # classificar una pujada nova
+reanomena("up_1f3c8a9b2d4", "Entrevista a l'Aitana Bonmatí")
+```
+
+| Funció | Què fa |
+|---|---|
+| `categories()` | Les 5 categories **sempre**, encara que una tingui 0 vídeos: si desapareix del filtre, ningú no hi pot tornar a posar res. Al final, i només si n'hi ha, `Sense categoria` amb els que queden per classificar. |
+| `videos(categoria=None)` | La biblioteca, o una categoria. Cada vídeo porta `font` (YouTube, TikTok, Instagram, pujada), deduïda de l'id: no cal cap columna nova. |
+| `detalls(video_id)` | Un vídeo. |
+| `assigna_categoria(video_id, categoria)` | El posa en una categoria o el canvia de categoria. No torna a transcriure res. |
+| `reanomena(video_id, titol)` | Li posa el nom de debò. |
+| `normalitza_categoria(text)` · `normalitza_titol(text)` | Les regles, per validar abans de desar. |
+| `es_del_cataleg(video_id)` · `ids_del_cataleg()` | Si un vídeo és dels vint triats a mà. |
+
+```bash
+python -m app.services.library --categories
+python -m app.services.library --sense-categoria
+python -m app.services.library --assigna up_1f3c8a9b2d4 "Esports"
+python -m app.services.library --reanomena up_1f3c8a9b2d4 "Títol de debò"
+python -m app.services.library --reanomena LOqa0vEzXq8 "..." --forca   # vídeo del catàleg
+```
+
+**Qui pot editar què.** Els vídeos que afegeix la gent els pot arreglar
+qualsevol: és el sentit d'una biblioteca compartida. Els vint del catàleg, no
+—`DEL_CATALEG`—, perquè estan triats i revisats a mà i ningú els ha de poder
+reanomenar sense voler. Cada vídeo porta `del_cataleg`, així el frontend només
+ensenya el botó d'editar a qui el pot fer servir. L'equip ho pot saltar
+(`permet_cataleg=True`, o `--forca` a la línia d'ordres), però un vídeo del
+catàleg es canvia millor al JSON, on el canvi es veu al git.
+
+**Triar categoria és opcional.** Qui puja un vídeo pot no triar-ne cap: queda a
+`Sense categoria`, a la vista de tothom, i qualsevol el pot classificar després.
+Això no és cap error, és la cua de feina.
+
+**Per què cal reanomenar.** Un fitxer pujat es titula amb el nom del fitxer
+(`VID_20261212_094133`), i algun TikTok torna com a `TikTok video #7716…` perquè
+el post no té descripció. Això ho ha d'arreglar una persona.
+
+**Per què es validen les categories.** Una categoria escrita a mà no és una
+errada petita: és un vídeo que desapareix de tots els filtres i que ningú no
+anirà a buscar. `assigna_categoria` perdona les majúscules i els espais, però
+una categoria que no sigui una de les cinc la rebutja amb `CATEGORIA_INVALIDA`.
+Els errors són `LibraryError`, germana de `DownloadError` i `UploadError`: un
+sol `except SourceError` continua cobrint tot el backend.
+
+Els canvis es desen **a la base de dades, mai a `catalog/videos.json`**: aquell
+fitxer és la llavor que hi ha al git, no l'estat viu. El mòdul no importa ni
+yt-dlp ni res de la transcripció, així que un procés d'API el pot carregar sol.
 
 ## Proves — `tests/proves.ipynb`
 
