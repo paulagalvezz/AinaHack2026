@@ -72,8 +72,7 @@ body {
   flex-direction: column;
 }
 
-/* Les pàgines curtes (entrar, crèdits…) deixaven el peu a mitja pantalla. */
-.pagina {
+.arrel {
   flex: 1 0 auto;
 }
 
@@ -135,12 +134,25 @@ button {
   letter-spacing: -0.01em;
 }
 
-.marca__punt {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-fosc);
+.marca__logo {
+  display: block;
+  width: 36px;
+  height: 36px;
+}
+
+.marca__text {
+  color: #1a2d4e;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.marca__i {
+  color: #f8bf27;
+}
+
+.marca__a {
+  color: #e11e48;
 }
 
 .capcalera__separador {
@@ -599,6 +611,13 @@ button {
 .boto:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.boto--principal:disabled {
+  opacity: 1;
+  background: var(--superficie-alta);
+  border-color: var(--vora-forta);
+  color: var(--text-tenue);
 }
 
 /* El secundari d'ella: fons de targeta, vora suau i el text en accent. És el que toca
@@ -1690,12 +1709,13 @@ a.boto {
 .configuracio__boto {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
   border: 1px solid var(--vora);
   border-radius: 50%;
   background: var(--superficie);
-  font-size: 1.1rem;
+  font-size: 0.85rem;
   cursor: pointer;
 }
 
@@ -1707,7 +1727,7 @@ a.boto {
 .configuracio__plafo {
   position: absolute;
   top: calc(100% + 10px);
-  left: 0;
+  right: 0;
   z-index: 30;
   width: 360px;
   display: grid;
@@ -1791,6 +1811,10 @@ a.boto {
   }
 }
 
+body {
+  padding-bottom: 64px;
+}
+
 .pagina-acces {
   max-width: 460px;
 }
@@ -1815,7 +1839,7 @@ a.boto {
 .avis-punts {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 80px;
   transform: translateX(-50%);
   z-index: 60;
   padding: 8px 16px;
@@ -2371,8 +2395,13 @@ a.boto {
 }
 
 .peu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  background: var(--fons);
   border-top: 1px solid var(--vora);
-  margin-top: 48px;
   padding: 20px 0;
   color: var(--text-tenue);
   font-size: 0.88rem;

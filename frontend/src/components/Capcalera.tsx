@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 
 import { Configuracio } from "@/components/Configuracio";
@@ -17,10 +18,12 @@ export function Capcalera({ enrere, videoPropi = true }: Props) {
   return (
     <header className="capcalera">
       <div className="contenidor capcalera__interior">
-        {usuari ? <Configuracio /> : null}
-        <Link href="/" className="marca">
-          <span className="marca__punt" aria-hidden="true" />
-          <span className="marca__text">playIApren</span>
+        <Link href="/" className="marca" aria-label="PlayIAprèn">
+          <Image src="/logo.png" alt="" width={36} height={36} className="marca__logo" priority />
+          <span className="marca__text" aria-hidden="true">
+            Play<span className="marca__i">I</span>
+            <span className="marca__a">A</span>prèn
+          </span>
         </Link>
         <div className="capcalera__separador" />
         {carregant || !usuari ? null : (
@@ -53,6 +56,7 @@ export function Capcalera({ enrere, videoPropi = true }: Props) {
             </div>
           </>
         )}
+        {usuari ? <Configuracio /> : null}
       </div>
     </header>
   );
