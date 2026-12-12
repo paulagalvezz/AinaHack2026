@@ -191,6 +191,17 @@ export function desaParaula(paraula: ParaulaPerDesar): Promise<{ nova: boolean; 
   return demana("/api/paraules", { method: "POST", cos: paraula });
 }
 
+export function desaResultatQuiz(
+  idLlico: string,
+  encerts: number,
+  total: number,
+): Promise<{ primer_intent: boolean; punts: Punts }> {
+  return demana("/api/questionari/resultat", {
+    method: "POST",
+    cos: { id_llico: idLlico, encerts, total },
+  });
+}
+
 export function obteResum(): Promise<Resum> {
   return demana<Resum>("/api/jo/resum");
 }

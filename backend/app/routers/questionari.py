@@ -16,9 +16,12 @@ Per enregistrar-lo cal una línia a `app/main.py`, que és COMPARTIT I CONGELAT:
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.services import auth, punts, usuaris
 from app.services.questionari import (
     MAXIM_RESPOSTA,
     Avaluacio,
@@ -27,6 +30,7 @@ from app.services.questionari import (
     Questionari,
     avalua_resposta,
     obte_questionari,
+    total_servit,
 )
 
 encaminador = APIRouter(prefix="/api/questionari", tags=["questionari"])
@@ -44,6 +48,17 @@ class PeticioAvaluacio(BaseModel):
         description="L'enunciat de la pregunta oberta que l'usuari té a la pantalla",
     )
     resposta: str = Field(min_length=1, max_length=MAXIM_RESPOSTA)
+
+
+class PeticioResultat(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
+    encerts: int = Field(ge=0)
+    total: int = Field(ge=1)
+
+
+class RespostaResultat(BaseModel):
+    primer_intent: bool
+    punts: dict[str, int]
 
 
 def _sense_servei(error: ErrorModel) -> HTTPException:
@@ -85,3 +100,43 @@ async def avalua(peticio: PeticioAvaluacio) -> Avaluacio:
         raise _sense_llico(error) from error
     except ErrorModel as error:
         raise _sense_servei(error) from error
+
+
+@encaminador.post("/resultat", response_model=RespostaResultat)
+def desa_resultat(
+    peticio: PeticioResultat, usuari: dict[str, Any] = Depends(auth.usuari_actual)
+) -> dict[str, Any]:
+    servit = total_servit(peticio.id_llico)
+    if servit is None:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "codi": "QUESTIONARI_DESCONEGUT",
+                "missatge": "Aquest qüestionari no s'ha preparat al servidor. Torna'l a obrir.",
+            },
+        )
+    if peticio.total != servit or peticio.encerts > peticio.total:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "codi": "RESULTAT_INVALID",
+                "missatge": "El resultat no quadra amb les preguntes del qüestionari.",
+            },
+        )
+    with usuaris.obre() as con:
+        primer = usuaris.desa_quiz(
+            con, usuari["id"], peticio.id_llico, peticio.encerts, peticio.total
+        )
+        quantitat = peticio.encerts * punts.PUNTS_PER_ENCERT
+        guanyat = (
+            punts.atorga(
+                con,
+                usuari["id"],
+                {"xp": quantitat, "espurnes": quantitat},
+                "quiz",
+                f"quiz:{peticio.id_llico}",
+            )
+            if primer
+            else {"xp": 0, "espurnes": 0}
+        )
+    return {"primer_intent": primer, "punts": guanyat}

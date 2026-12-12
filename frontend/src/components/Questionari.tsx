@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { Pregunta } from "@/lib/api";
+import { desaResultatQuiz, type Pregunta } from "@/lib/api";
 import {
   avaluaResposta,
   obteQuestionari,
   type Avaluacio,
   type Questionari as DadesQuestionari,
 } from "@/lib/questionari";
+import { useSessio } from "@/lib/sessio";
+import { avisa, refrescaResum } from "@/lib/sessioEstat";
 import { formataTemps } from "@/lib/temps";
 
 /**
@@ -162,6 +165,7 @@ export function Questionari({ idLlico, motiu, alTancar }: Props) {
 
           {acabat ? (
             <Resultat
+              idLlico={idLlico}
               encerts={encerts}
               total={total}
               alTancar={alTancar}
@@ -450,11 +454,13 @@ function Oberta({
 }
 
 function Resultat({
+  idLlico,
   encerts,
   total,
   alTancar,
   alRecomencar,
 }: {
+  idLlico: string;
   encerts: boolean[];
   total: number;
   alTancar: () => void;
@@ -462,6 +468,29 @@ function Resultat({
 }) {
   const bones = encerts.filter(Boolean).length;
   const totes = total > 0 && bones === total;
+  const { usuari, carregant } = useSessio();
+  const [punts, setPunts] = useState<string | null>(null);
+  const refEnviat = useRef(false);
+
+  useEffect(() => {
+    if (!usuari || refEnviat.current) return;
+    refEnviat.current = true;
+    desaResultatQuiz(idLlico, bones, total)
+      .then(({ primer_intent, punts: guanyat }) => {
+        if (!primer_intent) {
+          setPunts("Només puntua el primer intent de cada qüestionari.");
+          return;
+        }
+        if (guanyat.xp || guanyat.espurnes) {
+          avisa(`+${guanyat.xp} XP`);
+          setPunts(`Has guanyat +${guanyat.xp} XP i +${guanyat.espurnes} ✨.`);
+          void refrescaResum();
+        } else {
+          setPunts("Aquesta vegada no has guanyat punts.");
+        }
+      })
+      .catch(() => setPunts("No s'han pogut guardar els punts."));
+  }, [usuari, idLlico, bones, total]);
 
   return (
     <div className="questionari__resultat" role="status">
@@ -475,6 +504,12 @@ function Resultat({
             ? "Cap de bona aquesta vegada. Torna a mirar el vídeo i clica les paraules que no entenguis."
             : "Bona feina. Les que has fallat són les que val la pena tornar a escoltar."}
       </p>
+      {usuari && punts ? <p className="questionari__punts">{punts}</p> : null}
+      {!usuari && !carregant ? (
+        <p className="questionari__punts">
+          <Link href="/entra">Entra per guardar els punts</Link>
+        </p>
+      ) : null}
       <div className="questionari__peu">
         <button type="button" className="boto boto--principal" onClick={alTancar}>
           Torna al vídeo
@@ -652,6 +687,8 @@ function EstilsQuestionari() {
 .questionari__marcador { margin: 0; font-size: 15px; color: var(--text-tenue); }
 .questionari__marcador strong { font-size: 40px; color: var(--accent); line-height: 1; }
 .questionari__comentari { margin: 0; color: var(--text-suau); }
+.questionari__punts { margin: 0; font-weight: 600; }
+.questionari__punts a { color: var(--accent); }
 @media (max-width: 520px) {
   .questionari { padding: 16px; width: calc(100vw - 16px); }
   .questionari__titol { font-size: 18px; }

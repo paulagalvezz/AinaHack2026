@@ -8,6 +8,7 @@ from app.services import usuaris
 XP_PER_NIVELL = 100
 PARAULA_NOVA = {"xp": 2, "espurnes": 0}
 VIDEO_COMPLETAT = {"xp": 20, "espurnes": 5}
+PUNTS_PER_ENCERT = 10
 
 
 def nivell(xp: int) -> int:

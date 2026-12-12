@@ -158,6 +158,24 @@ def esborra_sessio(token: str) -> None:
         con.execute("DELETE FROM sessions WHERE token = ?", (token,))
 
 
+def desa_quiz(
+    con: sqlite3.Connection, usuari_id: int, id_llico: str, encerts: int, total: int
+) -> bool:
+    primer = (
+        con.execute(
+            "SELECT 1 FROM quiz_resultats WHERE usuari_id = ? AND id_llico = ?",
+            (usuari_id, id_llico),
+        ).fetchone()
+        is None
+    )
+    con.execute(
+        "INSERT INTO quiz_resultats (usuari_id, id_llico, encerts, total, puntuat, data)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (usuari_id, id_llico, encerts, total, int(primer), ara_local()),
+    )
+    return primer
+
+
 def desa_progres(
     con: sqlite3.Connection, usuari_id: int, id_llico: str, segon: float, completat: bool
 ) -> tuple[bool, bool]:
