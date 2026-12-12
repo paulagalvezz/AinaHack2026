@@ -865,6 +865,30 @@ La precàrrega va demanar la segona frase abans que sonés, però en una prova l
 resposta va arribar a 13,4 s per a una frase que començava a 10,6 s.
 291 proves del backend i 17 del frontend superades. TypeScript i ESLint nets.
 
+## Integració amb main · sessió i perfil (12/12)
+
+Validació a Chrome amb comptes i SQLite temporals després del rebase sobre a45581e.
+Recorreguts del catàleg, reproducció i salt amb Range 206, transcripció, pausa en clicar,
+targetes, àudio normal/lent i de frase, errors i reintents, resum, qüestionari i precàrrega.
+Comprovats URL real, fitxers, límit de durada, rebuig de castellà i anglès, cua amb dues
+pestanyes, transcripció parcial amb recàrrega i pantalla a 375 px. Sense excepcions de pàgina.
+
+- R105. Registrar-se, consultar una paraula, comprovar +2 XP i la col·lecció. Avançar
+  fins a 36 s, recarregar i continuar des del punt guardat. El perfil mostra la lliçó,
+  el títol de la paraula i el temps correcte. Abans de corregir estadistiques, comptava
+  el progrés però ometia les lliçons JSON perquè consultava un catàleg parcial.
+- R106. Respondre el qüestionari amb 2/3 encerts. El resultat desa +20 XP i +20 espurnes.
+  Repetir, tancar i arribar al final del vídeo. Apareix «Has acabat el vídeo».
+- R107. Obrir perfil, botiga i crèdits; comprovar amplada mòbil. Sortir i intentar entrar
+  a una lliçó. Es torna al formulari d’accés amb la ruta de retorn.
+
+El 503, el tall de xarxa, el dubte favorable i la plantilla del qüestionari es van
+simular per repetir les branques de recuperació. Whisper, explicacions, resum i àudio
+es van provar contra els serveis reals. L’àudio s’ha comprovat per reproducció i durada,
+sense valorar-ne la qualitat auditiva ni provar un dispositiu mòbil físic.
+337 proves del backend i 17 del frontend passen; TypeScript i ESLint nets.
+Corregit també l’aïllament de test_cataleg, que llegia les lliçons locals reals.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.

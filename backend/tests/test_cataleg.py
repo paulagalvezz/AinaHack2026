@@ -14,6 +14,7 @@ if str(ARREL_BACKEND) not in sys.path:
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import aplicacio  # noqa: E402
+from app.pipeline import magatzem  # noqa: E402
 from app.routers import cataleg  # noqa: E402
 from app.services import llicons  # noqa: E402
 
@@ -102,6 +103,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(llicons, "CATALOG_PATH", carpeta_cataleg / "videos.json")
     monkeypatch.setattr(llicons, "_avisats", set())
     monkeypatch.setattr(cataleg, "CARPETA_CATALEG", carpeta_cataleg)
+    monkeypatch.setattr(magatzem, "CARPETA_LLICONS", tmp_path / "llicons")
 
     muntatge = next(r for r in aplicacio.routes if getattr(r, "name", None) == "videos")
     monkeypatch.setattr(muntatge.app, "all_directories", [videos])
