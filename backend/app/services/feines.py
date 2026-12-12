@@ -15,8 +15,11 @@ Dues regles que manen sobre la forma d'aquest fitxer:
   feina que ja existeix. Això és la memòria cau de B-16 i, de passada, el que fa que
   el doble `POST` de React en desenvolupament (StrictMode) no baixi res dues vegades.
 
-La transcripció i el muntatge de la `Lliçó` són B-14: aquí la feina acaba amb el
-mitjà a `media/` i `id_llico` encara buit.
+Des de B-15a la feina no s'atura amb el mitjà a `media/`: hi encadena la canonada
+sencera i acaba amb la `Lliçó` desada i `id_llico` omplert, que és el que porta
+l'usuari a `/llico/<id>` amb la transcripció sincronitzada. Les explicacions es
+queden mandroses —es generen al clic, amb la seva memòria cau— i el prefetch per
+davant del punt de reproducció és B-15b, que no entra aquí.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ import asyncio
 import hashlib
 import os
 import sqlite3
+import sys
 import traceback
 import uuid
 from collections.abc import Iterator
@@ -35,10 +39,13 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from app.contracte import Llico, Origen
 from app.pipeline.ffmpeg_eines import ErrorFfmpeg
+from app.pipeline.magatzem import desa_llico, llegeix_llico
 from app.services.validation import DATA_DIR, SourceError
 from app.sources import (
     ErrorFont,
+    MitjaPreparat,
     download,
     extract_video_id,
     ingest_bytes,
@@ -48,19 +55,34 @@ from app.sources import (
 ARREL_REPO = Path(__file__).resolve().parents[3]
 CARPETA_DADES = ARREL_REPO / "data"
 CARPETA_MITJANS = ARREL_REPO / "media"
+CARPETA_TREBALL = CARPETA_MITJANS / "_treball"
+
+# El que la canonada no pot deduir d'un vídeo que porta algú. No s'inventa ni es
+# demana a cap model: són valors per defecte honestos i es veuen tal qual a la
+# targeta del catàleg.
+TEMATICA_PORTADA = "Portat per tu"
+NIVELL_DESCONEGUT = "Sense nivell"
+LLICENCIA_ENLLAC = (
+    "Vídeo portat per qui fa servir l'aplicació. Els drets són de qui el va publicar; "
+    "aquí només se'n fa un ús personal d'aprenentatge."
+)
+LLICENCIA_FITXER = (
+    "Fitxer pujat per qui fa servir l'aplicació. Els drets són de qui el va crear; "
+    "aquí només se'n fa un ús personal d'aprenentatge."
+)
 
 
 class EstatFeina(StrEnum):
-    """Els estats de B-12.
+    """Els estats de B-12, amb el d'escoltar que hi afegeix B-15a.
 
-    B-14 n'hi afegirà entre `DESCARREGANT` i `PREPARANT` (escoltant, entenent) sense
-    haver de tocar res del que ja hi ha: la pantalla d'espera llegeix `pas`, no una
-    llista tancada.
+    La llista no és tancada per al frontend: la pantalla d'espera llegeix `pas`, que
+    és text, i per això afegir-n'hi un no trenca res.
     """
 
     ENCUADA = "encuada"
     DESCARREGANT = "descarregant"
     PREPARANT = "preparant"
+    TRANSCRIVINT = "transcrivint"
     ENLLESTIDA = "enllestida"
     FALLADA = "fallada"
 
@@ -78,11 +100,19 @@ PASSOS: dict[EstatFeina, str] = {
     EstatFeina.ENCUADA: "A la cua, a punt de començar.",
     EstatFeina.DESCARREGANT: "Baixant el vídeo…",
     EstatFeina.PREPARANT: "Preparant el vídeo perquè es pugui reproduir…",
-    EstatFeina.ENLLESTIDA: "El vídeo ja es pot reproduir.",
+    EstatFeina.TRANSCRIVINT: "Escoltant el vídeo i escrivint la transcripció…",
+    EstatFeina.ENLLESTIDA: "La lliçó ja és a punt.",
     EstatFeina.FALLADA: "No s'ha pogut preparar el vídeo.",
 }
 
 PAS_REBENT_FITXER = "Comprovant i convertint el fitxer…"
+PAS_JA_FETA = "Aquest vídeo ja estava preparat."
+# Si la transcripció cau, el vídeo ja baixat no es llença: la feina acaba bé i es
+# diu clar què falta. El catàleg i la resta de lliçons no se n'assabenten.
+PAS_SENSE_TRANSCRIPCIO = (
+    "El vídeo ja es pot reproduir, però no n'hem pogut fer la transcripció. "
+    "Torna-ho a provar d'aquí una estona."
+)
 
 MISSATGE_INTERROMPUDA = (
     "La preparació s'ha interromput perquè el servidor s'ha reiniciat. "
@@ -332,10 +362,14 @@ def crea_o_recupera(
     —el doble enviament de React en desenvolupament— no puguin crear dues feines:
 
     * no existeix → se'n crea una i cal engegar-la;
-    * existeix i encara treballa o ja està enllestida → es torna tal qual, sense
-      engegar res (ni dues baixades del mateix vídeo, ni dues conversions);
+    * existeix i encara treballa o ja té la lliçó → es torna tal qual, sense engegar
+      res (ni dues baixades del mateix vídeo, ni dues transcripcions);
     * existeix i havia fallat → es reinicia i es torna a engegar, que és el que
       espera qui torna a prémer el botó.
+
+    Una feina enllestida **sense lliçó** compta com a pendent: el mitjà hi és però la
+    transcripció no, i tornar a enviar l'enllaç ha de reprendre-la. La baixada ja és
+    a la memòria cau, així que reprendre-la no costa res (B-15a).
     """
     _assegura_recuperacio()
     ara = _ara()
@@ -365,7 +399,10 @@ def crea_o_recupera(
                 cal_engegar = True
             else:
                 id_feina = fila["id"]
-                cal_engegar = EstatFeina(fila["estat"]) is EstatFeina.FALLADA
+                estat_anterior = EstatFeina(fila["estat"])
+                cal_engegar = estat_anterior is EstatFeina.FALLADA or (
+                    estat_anterior is EstatFeina.ENLLESTIDA and not fila["id_llico"]
+                )
                 if cal_engegar:
                     connexio.execute(
                         "UPDATE feines SET estat = ?, pas = ?, codi_error = NULL,"
@@ -438,14 +475,18 @@ def marca_enllestida(
     mitja_url: str,
     durada: float,
     nomes_audio: bool,
+    id_llico: str | None = None,
+    pas: str | None = None,
 ) -> None:
+    """Tanca la feina. `id_llico` buit vol dir mitjà a punt però sense lliçó."""
     _actualitza(
         id_feina,
         {
             "estat": str(EstatFeina.ENLLESTIDA),
-            "pas": PASSOS[EstatFeina.ENLLESTIDA],
+            "pas": pas or PASSOS[EstatFeina.ENLLESTIDA],
             "codi_error": None,
             "missatge_error": None,
+            "id_llico": id_llico,
             "id_mitja": id_mitja,
             "titol": titol,
             "mitja_url": mitja_url,
@@ -509,6 +550,27 @@ async def executa_feina(id_feina: str, dades_fitxer: bytes | None = None) -> Non
         _apunta_fallada(id_feina, "DESCONEGUT", MISSATGE_DESCONEGUT)
 
 
+def _registra(missatge: str) -> None:
+    """Escriu al registre sense que la consola pugui tombar la canonada.
+
+    A Windows la consola és cp1252, i tant el resum de la canonada (que porta
+    fletxes) com el text que torna Whisper (que pot portar de tot) hi caben
+    malament: un `print` d'això llença `UnicodeEncodeError` **després** d'haver
+    pagat les crides, i la lliçó es perd sencera. Ja va passar a `precalcula.py`;
+    aquí no pot tornar a passar.
+    """
+    flux = sys.stdout
+    if flux is None:
+        return
+    codificacio = getattr(flux, "encoding", None) or "utf-8"
+    try:
+        flux.write(
+            missatge.encode(codificacio, "replace").decode(codificacio, "replace") + "\n"
+        )
+    except Exception:  # noqa: BLE001 — el registre mai no pot ser el que falla
+        pass
+
+
 def _apunta_fallada(id_feina: str, codi: str, missatge: str) -> None:
     """Desa la fallada, i si ni això es pot, que almenys quedi al registre."""
     try:
@@ -568,11 +630,80 @@ def _treballa(id_feina: str, dades_fitxer: bytes | None) -> None:
         carpeta_mitjans=CARPETA_MITJANS,
     )
 
+    # B-15a: el mitjà sol no és res. La feina no s'acaba fins que hi ha `Lliçó`, que
+    # és el que fa que l'usuari surti a `/llico/<id>` amb la transcripció
+    # sincronitzada, el clic a la paraula i tota la resta del bloc A.
+    llico, pas = _assegura_llico(id_feina, feina, mitja)
+
     marca_enllestida(
         id_feina,
         id_mitja=mitja.id,
-        titol=mitja.titol,
+        titol=llico.titol if llico else mitja.titol,
         mitja_url=mitja.mitja_url,
         durada=mitja.durada,
         nomes_audio=mitja.nomes_audio,
+        id_llico=llico.id if llico else None,
+        pas=pas,
     )
+
+
+def _assegura_llico(
+    id_feina: str, feina: Feina, mitja: MitjaPreparat
+) -> tuple[Llico | None, str | None]:
+    """La `Lliçó` d'aquest mitjà: la que ja hi havia, o una de nova.
+
+    **Processat un cop, guardat per sempre** (B-16): si la lliçó ja és al magatzem,
+    aquí no es torna a tallar res ni es gasta cap crida a Whisper, encara que el
+    servidor s'hagi reiniciat pel mig.
+
+    Si la transcripció falla, la feina **no** es tira a terra: el vídeo ja baixat
+    segueix sent reproduïble i es diu clar què falta. Val més mig camí explicat que
+    perdre el que ja s'havia pagat.
+    """
+    ja_feta = llegeix_llico(mitja.id)
+    if ja_feta is not None:
+        _registra(f"[feines] La lliçó «{mitja.id}» ja estava feta: no es torna a transcriure.")
+        return ja_feta, PAS_JA_FETA
+
+    # Dins de la funció i no a dalt: `main.py` importa aquest mòdul, i una canonada
+    # que no es pugui importar s'emportaria el catàleg sencer, que és la xarxa de
+    # seguretat de la demo (CLAUDE.md §4, decisió 3). Mateix reflex que `ad3f7c9`.
+    from app.pipeline.muntatge import MetadadesLlico, construeix_llico
+
+    marca_estat(id_feina, EstatFeina.TRANSCRIVINT)
+    per_enllac = feina.origen is OrigenFeina.ENLLAC
+    metadades = MetadadesLlico(
+        id=mitja.id,
+        titol=mitja.titol,
+        # El contracte només té `youtube` i `fitxer` per al que no és catàleg: un
+        # enllaç de TikTok també cau a `youtube`, que aquí vol dir «ve d'un enllaç».
+        origen=Origen.YOUTUBE if per_enllac else Origen.FITXER,
+        llicencia=LLICENCIA_ENLLAC if per_enllac else LLICENCIA_FITXER,
+        tematica=TEMATICA_PORTADA,
+        nivell=NIVELL_DESCONEGUT,
+        mitja_url=mitja.mitja_url,
+        nomes_audio=mitja.nomes_audio,
+        font_url=feina.referencia if per_enllac else None,
+    )
+
+    try:
+        llico = construeix_llico(
+            mitja.ruta_mitja,
+            metadades,
+            CARPETA_TREBALL / mitja.id,
+            informa=lambda text: _registra(f"[canonada {mitja.id}] {text}"),
+        )
+    except Exception:  # noqa: BLE001 — cap fallada de la canonada val el vídeo baixat
+        _registra(
+            f"[feines] No s'ha pogut muntar la lliçó de {mitja.id}:\n"
+            f"{traceback.format_exc()}"
+        )
+        return None, PAS_SENSE_TRANSCRIPCIO
+
+    if desa_llico(llico) is None:
+        # Sense fitxer no hi ha lliçó que el catàleg pugui tornar a trobar, i oferir
+        # un enllaç que donarà 404 és pitjor que dir que falta la transcripció.
+        return None, PAS_SENSE_TRANSCRIPCIO
+
+    _registra(f"[feines] Lliçó «{llico.id}» desada amb {len(llico.segments)} segments.")
+    return llico, None

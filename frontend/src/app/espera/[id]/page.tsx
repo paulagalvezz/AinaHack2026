@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
@@ -14,9 +15,10 @@ import { formataTemps } from "@/lib/temps";
  * moren amb el procés, així que no hi ha res a escoltar: el sondeig és menys elegant
  * i no es trenca mai (CLAUDE.md §6, fricció 3).
  *
- * La pantalla d'espera **com a producte** —els estats amb il·lustració i la
- * transcripció apareixent línia a línia— és B-14. Això d'aquí només ha de dir la
- * veritat i no deixar ningú encallat.
+ * Des de B-15a la feina acaba amb la lliçó muntada, així que quan arriba `id_llico`
+ * aquesta pantalla ja no és el final del camí: porta l'usuari a `/llico/<id>`, que és
+ * on hi ha la transcripció sincronitzada i el clic a la paraula. Si la lliçó no s'ha
+ * pogut fer, es queda aquí i ho diu, amb el vídeo reproduïble igualment.
  */
 const INTERVAL_SONDEIG_MS = 2000;
 
@@ -27,7 +29,9 @@ function introduccio(feina: EstatFeina | null, errorXarxa: string | null): strin
     return "No hem pogut saber en quin punt és aquesta preparació.";
   }
   if (feina?.estat === "enllestida") {
-    return "El mitjà ja és al servidor i es pot reproduir des d'aquí.";
+    return feina.id_llico
+      ? "Ja tenim la transcripció. T'obrim la lliçó."
+      : "El mitjà ja és al servidor i es pot reproduir des d'aquí.";
   }
   if (feina?.estat === "fallada") {
     return "Aquesta vegada no ha anat bé. Tens els dos camins oberts per tornar-ho a provar.";
@@ -41,6 +45,7 @@ function introduccio(feina: EstatFeina | null, errorXarxa: string | null): strin
 
 export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
   const { id } = use(params);
+  const encaminador = useRouter();
   const [feina, setFeina] = useState<EstatFeina | null>(null);
   const [errorXarxa, setErrorXarxa] = useState<string | null>(null);
 
@@ -86,9 +91,17 @@ export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
     };
   }, [id]);
 
+  // La lliçó és el producte: quan existeix, aquí no s'hi fa res més. `replace` i no
+  // `push` perquè el botó d'enrere torni al formulari i no a una espera ja acabada.
+  const idLlico = feina?.estat === "enllestida" ? feina.id_llico : null;
+  useEffect(() => {
+    if (idLlico) encaminador.replace(`/llico/${encodeURIComponent(idLlico)}`);
+  }, [idLlico, encaminador]);
+
   const fallada = feina?.estat === "fallada";
-  const enllestida = feina?.estat === "enllestida";
-  const treballant = feina !== null && !fallada && !enllestida;
+  const enllestida = feina?.estat === "enllestida" && !idLlico;
+  const obrint = idLlico !== null;
+  const treballant = feina !== null && !fallada && !enllestida && !obrint;
 
   return (
     <>
@@ -96,7 +109,7 @@ export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
       <main className="contenidor pagina">
         <div className="encapcalament">
           <h1>
-            {enllestida
+            {enllestida || obrint
               ? "Ja el tenim"
               : fallada || (feina === null && errorXarxa !== null)
                 ? "El teu vídeo"
@@ -104,6 +117,24 @@ export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
           </h1>
           <p>{introduccio(feina, errorXarxa)}</p>
         </div>
+
+        {obrint && idLlico ? (
+          <div className="espera">
+            <p className="espera__pas">
+              <span className="espera__punt" aria-hidden="true" />
+              Obrint la lliçó…
+            </p>
+            {/* Si la navegació automàtica falla, l'enllaç hi és igualment. */}
+            <p className="espera__accions">
+              <Link
+                href={`/llico/${encodeURIComponent(idLlico)}`}
+                className="boto boto--principal"
+              >
+                Comença la lliçó
+              </Link>
+            </p>
+          </div>
+        ) : null}
 
         {feina === null && errorXarxa === null ? (
           <div className="espera">
@@ -166,11 +197,9 @@ export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
                 preload="metadata"
               />
             ) : null}
-            {/* Honestedat: el mitjà hi és, la lliçó encara no. La fa B-14. */}
-            <p className="espera__nota">
-              El vídeo ja es pot reproduir. La transcripció i les explicacions encara
-              s&apos;estan construint en aquesta versió.
-            </p>
+            {/* Honestedat: el mitjà hi és, la lliçó no s'ha pogut fer. El motiu
+                ja ve en català del backend, dins de `pas`. */}
+            <p className="espera__nota">{feina.pas}</p>
             <p className="espera__accions">
               <Link href="/el-teu-video" className="boto">
                 Portar-ne un altre

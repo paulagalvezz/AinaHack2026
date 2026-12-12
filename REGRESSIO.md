@@ -85,6 +85,12 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R74 | So | Prémer «Normal» **la primera vegada**, amb una paraula mai demanada abans | `readyState` **4** al clic i el fitxer sencer al buffer; **cap `waiting`**; sona als **3 ms** i dura tot el fitxer | So ✅ |
 | R75 | So | Prémer «Normal» **quatre vegades seguides** | Totes entre **2 i 3 ms**, `currentTime` a 0 en cada clic i **cap parada** en cap de les quatre | So ✅ |
 | R76 | So | A-10: «Com ho diu ell» i «Com sona clar» | Sona als **5 ms** sense `waiting`; prémer l'altre **atura el primer**; **tancar la targeta atura el so** | So ✅ |
+| R77 | B-15a | Enganxar una URL de YouTube **nova** i esperar | Passa per **«Escoltant el vídeo i escrivint la transcripció…»** i **redirigeix sol** a `/llico/<id>` | B-15a ✅ |
+| R78 | B-15a | Mirar la lliçó generada | Títol real de la font, **5 segments** amb text català i temps, `origen: youtube`, `tematica: «Portat per tu»`, `nivell: «Sense nivell»` i llicència honesta | B-15a ✅ |
+| R79 | B-15a | Clicar una paraula del vídeo **generat** | Targeta `PARAULA` amb explicació real d'ALIA i **cita de la frase**; els dos botons de so actius | B-15a ✅ |
+| R80 | B-15a | Mirar la portada | **5 targetes**: les 3 precalculades i les 2 portades per l'usuari, marcades **«Portat per tu»**, i s'obren igual que qualsevol altra | B-15a ✅ |
+| R81 | B-15a | **Trencar** la carpeta de lliçons generades | Amb un JSON corrupte: **200 amb les 5**. Amb una lliçó incompleta: **200 amb les 5**. Amb **la carpeta fora**: **200 amb les 3 precalculades**. La xarxa de seguretat aguanta | B-15a ✅ |
+| R82 | B-15a | Tornar a enganxar el mateix vídeo, en forma curta i amb `?t=` | Va **directe** a `/llico/<id>`, sense tornar a transcriure: el dedupe per id de plataforma funciona | B-15a ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -579,6 +585,49 @@ s'activa passen entre **660 ms i 1,2 s**, i gairebé tot és la crida a
 
 **El que NO s'ha comprovat:** el tall de xarxa a mitja baixada del blob (el codi el tracta,
 el recorregut no s'ha fet), una lliçó `nomes_audio`, i mòbil real.
+
+## Ronda «B-15a» (12/12)
+
+Un vídeo portat per l'usuari **ja arriba a ser una lliçó**. Abans la feina acabava
+`enllestida` amb `id_llico: null` i el vídeo es veia mut; ara la canonada encadena fins a la
+`Lliçó`, es desa a `data/llicons/<id>.json` (fora del control de versions) i la pantalla
+d'espera porta sola a `/llico/<id>`.
+
+**El recorregut sencer, a Chrome, amb una URL que no s'havia fet servir mai**
+(`4FENs3jgw28`, 47,7 s): formulari → pantalla d'espera amb el pas nou → redirecció
+automàtica → lliçó amb **5 segments** de text català i temps reals → clic a la paraula amb
+explicació real d'ALIA i cita de la frase → so de la paraula sense talls.
+
+**El catàleg creix sol.** La portada ja ensenya **5 targetes**: les 3 precalculades i les 2
+portades per l'usuari, amb la pastilla «Portat per tu». S'obren exactament igual: el
+frontend no sap d'on venen (§5).
+
+**La xarxa de seguretat, provada a mà trencant-la** (§4, decisió 3): amb un JSON corrupte
+dins de `data/llicons/`, amb una lliçó a mitges, i amb **la carpeta sencera fora**. En els
+tres casos `/api/cataleg` respon **200**; sense la carpeta, amb les 3 de sempre. Això era el
+que més m'importava i és el que més fàcil hauria estat trencar.
+
+**Tornar a enganxar el mateix vídeo** —en forma curta i amb `?t=12`, que és una cadena
+diferent— va **directe** a la lliçó, sense tornar a transcriure. B-16 ve regalat.
+
+### Una regressió que he trobat de passada, i que és meva
+
+La pastilla **«Explica la frase» gairebé no es pot prémer**. Ocupa de `y=573` a `y=596`,
+i amb un clic de ratolí de debò:
+
+- **`y=584`, el centre exacte: no fa res.** Ni targeta, ni cap petició.
+- **`y=578`, sis píxels més amunt: funciona.**
+
+Se l'empassen **els controls natius del vídeo**, que viuen en un shadow root tancat.
+`document.elementFromPoint` al centre torna `subtitols__explica` i **menteix**: no pot veure
+els controls de Chrome. Per això R70 va passar: vaig clicar a `y=571`, per damunt del
+centre. **Va passar de sort, no perquè estigués bé.** Passa igual a les lliçons del catàleg
+i a les generades, o sigui que **no és cosa del bloc B**. A-7 torna a `encurs` fins que
+estigui resolt.
+
+**El que NO s'ha comprovat en aquesta ronda:** la pujada de fitxer de punta a punta amb la
+lliçó generada, un enllaç de TikTok fins a la lliçó, una lliçó `nomes_audio`, i la llista
+sencera R1–R76.
 
 ## Encara no validat
 
