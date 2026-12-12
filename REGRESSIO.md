@@ -82,6 +82,9 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R71 | Redisseny | Arrossegar la barra nativa del vídeo | **16,5 s → 94,4 s**; el subtítol i la frase activa del plafó salten i **coincideixen** | Redisseny ✅ |
 | R72 | Redisseny | Desplaçar el plafó a mà i prémer «Torna a seguir el vídeo» | La pastilla desapareix i **no torna** en 6 mostres; el seguiment avança (2:05 → 2:13) i `window.scrollY` no es mou | Redisseny ✅ |
 | R73 | Redisseny | Prémer «Mostra la fitxa» | S'obre amb durada, temàtica, nivell, origen i llicència, i **tanca la transcripció**: mai les dues alhora | Redisseny ✅ |
+| R74 | So | Prémer «Normal» **la primera vegada**, amb una paraula mai demanada abans | `readyState` **4** al clic i el fitxer sencer al buffer; **cap `waiting`**; sona als **3 ms** i dura tot el fitxer | So ✅ |
+| R75 | So | Prémer «Normal» **quatre vegades seguides** | Totes entre **2 i 3 ms**, `currentTime` a 0 en cada clic i **cap parada** en cap de les quatre | So ✅ |
+| R76 | So | A-10: «Com ho diu ell» i «Com sona clar» | Sona als **5 ms** sense `waiting`; prémer l'altre **atura el primer**; **tancar la targeta atura el so** | So ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -533,6 +536,49 @@ voldria dir tocar el contracte `Lliçó`, que està congelat.
   el bloc B (R53–R67) no s'han tornat a passar.**
 - Cap lliçó `nomes_audio` amb el rètol nou.
 - Mòbil real.
+
+## Ronda «so de la paraula» (12/12)
+
+L'usuari va avisar que **la veu «Normal» sonava tallada la primera vegada** i perfecta la
+segona. No es perdia àudio: el fitxer es reproduïa sencer. El que se sentia era una
+**parada seca a l'atac**, i eren dues causes alhora.
+
+**El diagnòstic, mesurat abans de tocar res** (paraula «sala», 0,755 s):
+
+| | en fred | en calent |
+|---|---|---|
+| `readyState` al clic | **0** | 4 |
+| `waiting` | **+3 ms** | **+2 ms** (cau de 4 a 1) |
+| `playing` | **+83 ms** | **+40 ms** |
+
+1. **En fred**, l'`<audio>` només es muntava quan arribaven les URLs, i l'usuari podia
+   prémer el mateix instant: `preload="auto"` encara no havia baixat **ni un byte**.
+2. **En calent**, la parada era **culpa nostra**: `element.currentTime = 0` abans de
+   `play()` quan ja era 0. Aquell salt inútil **buidava el descodificador** i costava 40 ms
+   de silenci a *cada* reproducció.
+
+**Com ha quedat** (paraula «rebaixat», 0,929 s, mai demanada abans):
+
+| | 1a (fred) | 2a | 3a | 4a |
+|---|---|---|---|---|
+| `readyState` al clic | **4** | 4 | 4 | 4 |
+| `waiting` | **cap** | cap | cap | cap |
+| `playing` | **+3 ms** | +2 ms | +3 ms | +2 ms |
+
+Els bytes es baixen a un `blob:` en arribar la URL, el botó no s'activa fins a
+`canplaythrough`, i el rebobinat s'ha mogut a `ended`, quan no sona res.
+
+**Per mesurar-ho cal un ganxo.** L'element d'àudio **ja no és al DOM**: el crea el hook amb
+`new Audio()`, així que `document.querySelector('audio')` torna `null`. Per instrumentar-lo
+s'ha d'embolcallar `window.Audio` **abans** d'obrir la targeta i quedar-se els elements que
+crea. Queda apuntat aquí perquè la ronda següent no ho hagi de tornar a descobrir.
+
+**El que NO s'ha arreglat, i no és d'aquí:** des que s'obre la targeta fins que el botó
+s'activa passen entre **660 ms i 1,2 s**, i gairebé tot és la crida a
+`/api/audio-paraula`. La baixada del blob són 9-12 ms. Si algun dia molesta, és al backend.
+
+**El que NO s'ha comprovat:** el tall de xarxa a mitja baixada del blob (el codi el tracta,
+el recorregut no s'ha fet), una lliçó `nomes_audio`, i mòbil real.
 
 ## Encara no validat
 
