@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
 import { ErrorApi, obteEstatFeina, type EstatFeina } from "@/lib/api";
@@ -10,7 +10,7 @@ import { formataTemps } from "@/lib/temps";
 import { RequereixSessio } from "@/components/RequereixSessio";
 
 /**
- * B-12 · pantalla d'espera **mínima**.
+ * B-14 · preparació amb fases i transcripció real en curs.
  *
  * Sondeja l'estat de la feina cada dos segons i diu on som. Les tasques de fons
  * moren amb el procés, així que no hi ha res a escoltar: el sondeig és menys elegant
@@ -24,6 +24,12 @@ import { RequereixSessio } from "@/components/RequereixSessio";
 const INTERVAL_SONDEIG_MS = 2000;
 
 const ACABATS = new Set(["enllestida", "fallada"]);
+const FASES = [
+  { id: "descarregant", titol: "Descarregant", detall: "Portem el vídeo fins aquí" },
+  { id: "escoltant", titol: "Escoltant", detall: "La veu es converteix en text" },
+  { id: "entenent", titol: "Entenent", detall: "Unim les frases i els seus temps" },
+  { id: "preparant", titol: "Preparant", detall: "Deixem la lliçó a punt" },
+];
 
 function introduccio(feina: EstatFeina | null, errorXarxa: string | null): string {
   if (feina === null && errorXarxa !== null) {
@@ -37,11 +43,11 @@ function introduccio(feina: EstatFeina | null, errorXarxa: string | null): strin
   if (feina?.estat === "fallada") {
     return "Aquesta vegada no ha anat bé. Tens els dos camins oberts per tornar-ho a provar.";
   }
-  const que =
-    feina?.origen === "fitxer"
-      ? "Estem comprovant i convertint el fitxer que has pujat."
-      : "Estem anant a buscar el vídeo i deixant-lo a punt.";
-  return `${que} No cal que tanquis aquesta pàgina.`;
+  if (feina?.estat === "encuada") return "El teu vídeo espera el seu torn. Pots deixar aquesta pàgina oberta i veure com avança.";
+  if (feina?.estat === "escoltant" || feina?.estat === "transcrivint") return "Estem escoltant el vídeo. Cada frase transcrita apareixerà aquí, amb el seu temps.";
+  if (feina?.estat === "entenent") return "Estem unint les frases i els seus temps per preparar la transcripció sincronitzada.";
+  if (feina?.estat === "preparant") return "La transcripció ja està escrita. Estem desant la lliçó perquè la puguis explorar.";
+  return feina?.origen === "fitxer" ? "Estem rebent i comprovant el fitxer que has pujat." : "Estem anant a buscar el vídeo. Després n'escoltarem les frases.";
 }
 
 function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
@@ -49,16 +55,24 @@ function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
   const encaminador = useRouter();
   const [feina, setFeina] = useState<EstatFeina | null>(null);
   const [errorXarxa, setErrorXarxa] = useState<string | null>(null);
+  const [consultaAturada, setConsultaAturada] = useState(false);
+  const llista = useRef<HTMLOListElement>(null);
+  const segueixFinal = useRef(true);
 
   useEffect(() => {
-    // React en desenvolupament munta dues vegades: la bandera i el `clearInterval`
-    // fan que el sondeig de la primera passada no deixi rastre.
+    if (llista.current && segueixFinal.current) llista.current.scrollTop = llista.current.scrollHeight;
+  }, [feina?.segments_parcials?.length]);
+
+  useEffect(() => {
+    // El següent sondeig es programa després de respondre: mai se solapen.
     let viu = true;
+    const peticio = new AbortController();
     let acabat = false;
+    let temporitzador: ReturnType<typeof setTimeout> | undefined;
 
     async function sondeja() {
       try {
-        const resposta = await obteEstatFeina(id);
+        const resposta = await obteEstatFeina(id, peticio.signal);
         if (!viu) return;
         setErrorXarxa(null);
         setFeina(resposta);
@@ -67,28 +81,26 @@ function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
         if (!viu) return;
         // Una feina que no existeix no apareixerà per molt que hi insistim; un tall
         // de xarxa, en canvi, es pot arreglar sol i val la pena seguir provant-ho.
-        if (error instanceof ErrorApi && error.codi === 404) acabat = true;
+        if (error instanceof ErrorApi && error.codi === 404) {
+          acabat = true;
+          setConsultaAturada(true);
+        }
         setErrorXarxa(
           error instanceof Error
             ? error.message
             : "No s'ha pogut consultar com va la preparació.",
         );
+      } finally {
+        if (viu && !acabat) temporitzador = setTimeout(sondeja, INTERVAL_SONDEIG_MS);
       }
     }
 
-    void sondeja();
-    const temporitzador = setInterval(() => {
-      // Una feina acabada ja no canvia: deixem de preguntar-ho.
-      if (acabat) {
-        clearInterval(temporitzador);
-        return;
-      }
-      void sondeja();
-    }, INTERVAL_SONDEIG_MS);
+    temporitzador = setTimeout(sondeja, 0);
 
     return () => {
       viu = false;
-      clearInterval(temporitzador);
+      peticio.abort();
+      clearTimeout(temporitzador);
     };
   }, [id]);
 
@@ -107,7 +119,7 @@ function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
   return (
     <>
       <Capcalera enrere videoPropi={false} />
-      <main className="contenidor pagina">
+      <main className="contenidor pagina pagina-espera">
         <div className="encapcalament">
           <h1>
             {enllestida || obrint
@@ -155,16 +167,39 @@ function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
           </div>
         ) : null}
 
-        {treballant && feina !== null ? (
-          <div className="espera">
-            <p className="espera__pas">
-              <span className="espera__punt" aria-hidden="true" />
-              {feina.pas}
-            </p>
-            <p className="espera__detall" role="status">
-              {feina.referencia}
-            </p>
-          </div>
+        {(treballant || obrint) && feina !== null ? (
+          <section className="espera espera--progres" aria-labelledby="estat-preparacio">
+            <div className="espera__resum">
+              <span className="espera__etiqueta">DEL TEU VÍDEO A UNA LLIÇÓ</span>
+              <h2 className="espera__pas" id="estat-preparacio" role="status">
+                <span className="espera__punt" aria-hidden="true" />
+                {feina.pas}
+              </h2>
+              <p className="espera__detall">{feina.titol ?? feina.referencia}</p>
+              {feina.estat === "encuada" ? <p className="espera__nota">Hi ha altres vídeos en preparació. El teu començarà quan hi hagi un lloc lliure.</p> : null}
+              <ol className="espera__fases" aria-label="Fases de preparació">
+                {FASES.map((fase, index) => {
+                  const feta = feina.fases_completades?.includes(fase.id);
+                  const actual = feina.estat === fase.id || (fase.id === "escoltant" && feina.estat === "transcrivint");
+                  return <li key={fase.id} className={`espera__fase${feta ? " espera__fase--feta" : ""}${actual ? " espera__fase--actual" : ""}`} aria-current={actual ? "step" : undefined}>
+                    <span className="espera__numero" aria-hidden="true">{feta ? "✓" : index + 1}</span>
+                    <div><strong>{fase.id === "descarregant" && feina.origen === "fitxer" ? "Rebent el fitxer" : fase.titol}</strong><span>{feta ? "Completat" : fase.detall}</span></div>
+                  </li>;
+                })}
+              </ol>
+            </div>
+            <section className="espera__transcripcio" aria-labelledby="titol-transcripcio">
+              <div className="espera__transcripcio-cap"><h2 id="titol-transcripcio">Transcripció</h2><span>{feina.estat === "encuada" ? "PENDENT" : obrint ? "COMPLETADA" : "EN CURS"}</span></div>
+              <p className="espera__nota" role="status">{feina.trossos_total > 0 ? `${feina.trossos_fets} de ${feina.trossos_total} fragments escoltats` : "Les frases apareixeran aquí a mesura que les escoltem."}</p>
+              {feina.trossos_total > 0 ? <progress className="espera__progres" value={feina.trossos_fets} max={feina.trossos_total} aria-label="Fragments transcrits" /> : null}
+              {(feina.segments_parcials?.length ?? 0) > 0 ? <ol ref={llista} onScroll={(event) => { const element = event.currentTarget; segueixFinal.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48; }} className="espera__linies" aria-label="Transcripció parcial" aria-live="polite" aria-relevant="additions">
+                {feina.segments_parcials.map((segment) => <li key={`${segment.inici}-${segment.fi}`}><time>{formataTemps(segment.inici)}</time><p>{segment.text}</p></li>)}
+              </ol> : <div className="espera__buit"><span aria-hidden="true">“</span><p>{feina.estat === "encuada" ? "Cada vídeo té el seu torn." : "Primer escoltem. Després, podràs explorar cada paraula."}</p></div>}
+              <p className="espera__nota">És una transcripció en curs; les frases es poden unir quan acabem.</p>
+            </section>
+            {errorXarxa ? <p className="espera__avis" role="alert">{errorXarxa} {consultaAturada ? "La consulta s’ha aturat. Torna al formulari per començar una altra preparació." : "Ho tornarem a consultar automàticament."}</p> : null}
+            <p className="espera__accions espera__alternatives"><Link href="/el-teu-video" className="boto">Porta un enllaç o un fitxer</Link><Link href="/" className="boto">Explora el catàleg</Link></p>
+          </section>
         ) : null}
 
         {fallada && feina !== null ? (

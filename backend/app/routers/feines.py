@@ -14,9 +14,10 @@ Per enregistrar-lo cal una línia a `app/main.py`, que és COMPARTIT I CONGELAT:
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 
+from app.contracte import Segment
 from app.services import feines
 from app.services.feines import ErrorMagatzem, EstatFeina, OrigenFeina
 from app.services.validation import MAX_UPLOAD_BYTES, SUPPORTED_EXT
@@ -69,6 +70,10 @@ class EstatDeLaFeina(BaseModel):
     nomes_audio: bool | None = None
     error: ErrorFeina | None = None
     creada_el: str
+    segments_parcials: list[Segment] = Field(default_factory=list)
+    trossos_fets: int = 0
+    trossos_total: int = 0
+    fases_completades: list[str] = Field(default_factory=list)
     actualitzada_el: str
 
 
@@ -92,6 +97,10 @@ def _resposta(feina: feines.Feina) -> EstatDeLaFeina:
         nomes_audio=feina.nomes_audio,
         error=error,
         creada_el=feina.creada_el,
+        segments_parcials=feina.segments_parcials,
+        trossos_fets=feina.trossos_fets,
+        trossos_total=feina.trossos_total,
+        fases_completades=feina.fases_completades,
         actualitzada_el=feina.actualitzada_el,
     )
 
@@ -184,6 +193,8 @@ async def crea_feina(peticio: Request, tasques: BackgroundTasks) -> RespostaFein
 
     try:
         feina, cal_engegar = feines.crea_o_recupera(origen, referencia, empremta)
+    except feines.ErrorCuaPlena as error:
+        raise HTTPException(status_code=429, detail=error.missatge) from error
     except ErrorMagatzem as error:
         raise _sense_magatzem(error) from error
 

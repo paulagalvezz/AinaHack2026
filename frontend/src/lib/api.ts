@@ -78,6 +78,7 @@ export class ErrorApi extends Error {
 interface OpcionsPeticio {
   method?: "GET" | "POST" | "PUT";
   cos?: unknown;
+  signal?: AbortSignal;
 }
 
 function missatgeDelDetall(cos: unknown): string | null {
@@ -87,7 +88,7 @@ function missatgeDelDetall(cos: unknown): string | null {
   return typeof missatge === "string" ? missatge : null;
 }
 
-async function demana<T>(ruta: string, { method = "GET", cos }: OpcionsPeticio = {}): Promise<T> {
+async function demana<T>(ruta: string, { method = "GET", cos, signal }: OpcionsPeticio = {}): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(ruta, {
@@ -97,6 +98,7 @@ async function demana<T>(ruta: string, { method = "GET", cos }: OpcionsPeticio =
           ? { Accept: "application/json" }
           : { Accept: "application/json", "Content-Type": "application/json" },
       body: cos === undefined ? undefined : JSON.stringify(cos),
+      signal,
     });
   } catch {
     throw new ErrorApi("No s'ha pogut contactar amb el servidor. Comprova que el backend estigui engegat.", 0);
@@ -377,6 +379,8 @@ export type FaseFeina =
   | "descarregant"
   | "preparant"
   | "transcrivint"
+  | "escoltant"
+  | "entenent"
   | "enllestida"
   | "fallada";
 
@@ -402,9 +406,13 @@ export interface EstatFeina {
   nomes_audio: boolean | null;
   error: ErrorFeina | null;
   creada_el: string;
+  segments_parcials: Segment[];
+  trossos_fets: number;
+  trossos_total: number;
+  fases_completades: string[];
   actualitzada_el: string;
 }
 
-export function obteEstatFeina(idFeina: string): Promise<EstatFeina> {
-  return demana<EstatFeina>(`/api/feines/${encodeURIComponent(idFeina)}`);
+export function obteEstatFeina(idFeina: string, signal?: AbortSignal): Promise<EstatFeina> {
+  return demana<EstatFeina>(`/api/feines/${encodeURIComponent(idFeina)}`, { signal });
 }

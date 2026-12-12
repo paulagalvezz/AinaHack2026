@@ -234,7 +234,6 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     () => llico && llico.origen !== "cataleg" ? llico.segments.map(preparaSegment) : [],
     [llico],
   );
-  const { refVideo, reproduint } = control;
   useEffect(() => {
     const video = refVideo.current;
     if (!segments.length || !reproduint || !video || video.paused || video.seeking ||

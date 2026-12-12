@@ -840,6 +840,31 @@ de dubte simulada per al qüestionari. R27 es comprova amb 503 i R8/R19 amb el c
 actual. El so es comprova per reproducció i durada. No se n’ha jutjat la qualitat auditiva.
 286 proves del backend superades.
 
+## B-14 · cua i transcripció en curs (12/12)
+
+- R100. Amb dues pestanyes, pujar 36 s de notícies i després un MP3 massa llarg.
+  El segon mostra «A la cua» fins que el primer acaba i després rep l’avís de durada.
+- R101. Amb la base anterior de proves, comprovar que es conserven els identificadors.
+  Observar la transcripció de Whisper amb els temps en ordre. En una ronda es van
+  veure 1, 2, 4, 5, 6 i 8 de 9 fragments abans d’obrir la lliçó. Recarregar durant
+  la transcripció conserva les frases. A 375 px hi ha 16 px de marge als costats.
+- R102. Enganxar un enllaç nou. Mirar les fases de descàrrega, escolta, unió i
+  preparació. Les dues darreres van acabar entre sondejos. S’ha comprovat la llista
+  final de quatre fases a l’API i s’han reproduït les transicions a Chrome amb
+  respostes simulades per veure cada indicador actiu sense alentir el producte.
+- R103. Retardar una consulta 3 s i tornar un 503 simulat. Només una consulta en
+  curs, recuperació i redirecció. Amb 404 no es torna a consultar. En reproduir
+  els fragments enregistrats, la llista avança fins al final sense moure la pàgina.
+- R104. En una API temporal amb el treballador retingut, admetre 8 feines, repetir-ne
+  una i enviar-ne una de nova. La repetida conserva l’identificador, la nova rep
+  un 429 amb avís en català i el catàleg continua responent amb 200.
+
+Ronda anterior repetida a Chrome amb consola i xarxa, inclosos R96–R99 i B-15b.
+Les avaries de xarxa, el silenci i el dubte del qüestionari es van simular com a B-13.
+La precàrrega va demanar la segona frase abans que sonés, però en una prova la
+resposta va arribar a 13,4 s per a una frase que començava a 10,6 s.
+291 proves del backend i 17 del frontend superades. TypeScript i ESLint nets.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.
