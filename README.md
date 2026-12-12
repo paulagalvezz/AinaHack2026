@@ -14,14 +14,57 @@ També cal `ffmpeg` i `ffprobe` al PATH; no s'instal·len amb `pip`.
 
 La clau de l'API es llegeix de `AINA_API_KEY` al fitxer `.env` de l'arrel del repositori. Els vídeos es posen a `data/` i han de durar com a màxim 10 minuts.
 
-Per baixar i transcriure els vint vídeos del catàleg d'una tirada:
+### Baixar i transcriure els vídeos del catàleg
 
-```bash
-.venv/Scripts/python backend/scripts/seed.py
+Cap vídeo es puja al repositori: cadascú se'ls baixa en local. La llista és a
+`catalog/videos.json`; els `.mp4` queden a `data/videos/` i les transcripcions a
+`data/transcripcions.db`. Totes les ordres, des de l'arrel del repositori (PowerShell):
+
+```powershell
+# 1. Requisits fora de pip: ffmpeg/ffprobe i Node (YouTube el fa servir per passar la comprovació antibot)
+winget install --id Gyan.FFmpeg -e --source winget
+winget install --id OpenJS.NodeJS.LTS -e --source winget
+# Tanca i torna a obrir el terminal (o Cursor) perquè agafi el PATH nou
+ffmpeg -version
+node --version
+
+# 2. Entorn de Python
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"
+
+# 3. Comprovar xarxa, yt-dlp, ffmpeg i l'API abans de començar
+.\.venv\Scripts\python.exe backend\scripts\prova_xarxa.py
+
+# 4. Baixar els vídeos (no cal la clau de l'API)
+.\.venv\Scripts\python.exe backend\scripts\seed.py --baixa-nomes
+
+# 5. Transcriure'ls i desar-los a la BD (cal AINA_API_KEY al .env)
+.\.venv\Scripts\python.exe backend\scripts\seed.py --limit 1
+.\.venv\Scripts\python.exe backend\scripts\seed.py
 ```
 
-Cap vídeo es puja al repositori: cadascú se'ls baixa amb aquesta ordre. Vegeu
-`backend/README.md` per al detall.
+Es pot aturar i tornar a engegar quan sigui: el que ja s'ha baixat o transcrit se salta.
+Altres opcions de `seed.py`: `--only CAT-003 CAT-007`, `--dry-run`, `--force`, `-v`.
+
+**Si YouTube diu `NEEDS_LOGIN`** («demana iniciar sessió»): la comprovació antibot és
+intermitent i sovint n'hi ha prou amb tornar-ho a llançar. Si persisteix, inicia
+sessió a YouTube amb **Firefox** (les galetes de Chrome i Edge no es poden llegir a
+Windows) i fes servir aquella sessió:
+
+```powershell
+$env:YTDLP_NAVEGADOR = "firefox"                     # o bé un fitxer exportat:
+# $env:YTDLP_COOKIES = "C:\ruta\cookies.txt"
+.\.venv\Scripts\python.exe backend\scripts\seed.py --baixa-nomes --only CAT-006
+```
+
+Millor amb un compte de Google secundari. Vegeu `backend/README.md` per al detall.
+
+Per veure què hi ha a la BD:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect('data/transcripcions.db'); [print(r) for r in c.execute('select v.id, v.titol, v.durada, (select count(*) from segments s where s.video_id=v.id) from videos v')]"
+```
 
 ### Flux complet
 
