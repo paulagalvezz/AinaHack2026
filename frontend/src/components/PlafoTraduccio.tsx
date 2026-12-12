@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { desaIdioma, idiomaPreferit, obteIdiomes, obteTraduccio, type IdiomaTraduccio, type Traduccio } from "@/lib/traduccio";
+import { obteIdiomesOrdenats, obteTraduccio, type IdiomaTraduccio, type Traduccio } from "@/lib/traduccio";
+import { canviaIdioma as desaIdioma, useIdioma } from "@/lib/useIdioma";
 import estils from "./PlafoTraduccio.module.css";
 
 type Idiomes =
   | { fase: "carregant" }
   | { fase: "error"; missatge: string }
-  | { fase: "llest"; idiomes: IdiomaTraduccio[]; idioma: string };
+  | { fase: "llest"; idiomes: IdiomaTraduccio[] };
 
 type Resultat = { fase: "carregant" } | { fase: "error"; missatge: string } | { fase: "llest"; dades: Traduccio };
 
@@ -17,12 +18,12 @@ export function useTraduccio(idLlico: string, actiu: boolean) {
   const [resultats, setResultats] = useState<Record<string, Resultat>>({});
   const refIdiomesDemanats = useRef(false);
   const refTraduccionsDemanades = useRef(new Set<string>());
-  const idioma = estat.fase === "llest" ? estat.idioma : "";
+  const idioma = useIdioma();
   const clau = JSON.stringify([idLlico, idioma]);
 
   const carregaIdiomes = useCallback(() => {
-    obteIdiomes().then((idiomes) => {
-      setEstat({ fase: "llest", idiomes, idioma: idiomaPreferit(idiomes) });
+    obteIdiomesOrdenats().then((idiomes) => {
+      setEstat({ fase: "llest", idiomes });
     }).catch((error: Error) => setEstat({ fase: "error", missatge: error.message }));
   }, []);
 
@@ -51,9 +52,8 @@ export function useTraduccio(idLlico: string, actiu: boolean) {
     resultat,
     segments: actiu && resultat.fase === "llest" ? resultat.dades.segments : undefined,
     canviaIdioma: (nou: string) => {
-      if (estat.fase !== "llest") return;
-      desaIdioma(nou);
-      setEstat({ ...estat, idioma: nou });
+      desaIdioma(nou).catch((error: Error) =>
+        setResultats((actuals) => ({ ...actuals, [clau]: { fase: "error", missatge: error.message } })));
     },
     reintentaIdiomes: () => {
       setEstat({ fase: "carregant" });

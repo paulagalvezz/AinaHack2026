@@ -18,17 +18,11 @@ from pydantic import BaseModel
 from app.contracte import Segment
 from app.llm.client_aina import ErrorModel
 from app.llm.client_salamandra import ErrorTraduccioTallada, demana_traduccio
+from app.services import idiomes
 
 registre = logging.getLogger(__name__)
-# La guia remet a la fitxa oficial BSC-LT/salamandraTA-7b-instruct per als idiomes.
-# No pressuposa la qualitat: els noms en anglès són els que viatgen al prompt.
-IDIOMES = {
-    "es": ("Castellà", "Spanish"), "en": ("Anglès", "English"),
-    "fr": ("Francès", "French"), "de": ("Alemany", "German"),
-    "it": ("Italià", "Italian"), "pt": ("Portuguès", "Portuguese"),
-    "ar": ("Àrab", "Arabic"), "uk": ("Ucraïnès", "Ukrainian"),
-}
 VERSIO = "salamandra-ta-7b-segments-v2"
+VERSIO_TEXT = "salamandra-ta-7b-text-v1"
 # Pressupost conservador en bytes UTF-8: com a màxim un token per byte, més
 # el prompt i 4096 de sortida. El context total queda per sota de 8192.
 MAX_BYTES_TEXT = 2800
@@ -49,7 +43,7 @@ class Traduccio(BaseModel):
 
 
 def idiomes_disponibles() -> list[dict[str, str]]:
-    return [{"codi": codi, "nom": noms[0]} for codi, noms in IDIOMES.items()]
+    return idiomes.llista()
 
 
 def _carrega_llico(ident: str):
@@ -64,7 +58,7 @@ def _clau(llico, idioma: str) -> str:
     return hashlib.sha256(cos.encode("utf-8")).hexdigest()
 
 
-def _llegeix_cache(clau: str, llico, idioma: str) -> Traduccio | None:
+def _llegeix(clau: str) -> str | None:
     if not RUTA_BD.is_file():
         return None
     try:
@@ -72,29 +66,42 @@ def _llegeix_cache(clau: str, llico, idioma: str) -> Traduccio | None:
             if not con.execute("SELECT 1 FROM sqlite_master WHERE name='traduccions'").fetchone():
                 return None
             fila = con.execute("SELECT resposta FROM traduccions WHERE clau=?", (clau,)).fetchone()
-        if fila is None:
-            return None
-        resposta = Traduccio.model_validate_json(fila[0])
+    except (sqlite3.Error, OSError):
+        registre.warning("No s'ha pogut llegir la cache de traduccions.")
+        return None
+    return fila[0] if fila else None
+
+
+def _llegeix_cache(clau: str, llico, idioma: str) -> Traduccio | None:
+    desada = _llegeix(clau)
+    if desada is None:
+        return None
+    try:
+        resposta = Traduccio.model_validate_json(desada)
         if resposta.idioma != idioma or len(resposta.segments) != len(llico.segments):
             return None
         if any((a.inici, a.fi) != (b.inici, b.fi) or not b.text.strip()
                for a, b in zip(llico.segments, resposta.segments)):
             return None
         return resposta
-    except (sqlite3.Error, OSError, ValueError):
+    except ValueError:
         registre.warning("No s'ha pogut llegir la cache de traduccions.")
         return None
 
 
-def _desa_cache(clau: str, resposta: Traduccio) -> None:
+def _desa(clau: str, valor: str) -> None:
     try:
         RUTA_BD.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(RUTA_BD, timeout=5)) as con:
             con.execute("CREATE TABLE IF NOT EXISTS traduccions (clau TEXT PRIMARY KEY,resposta TEXT NOT NULL)")
-            con.execute("INSERT OR REPLACE INTO traduccions VALUES (?,?)", (clau, resposta.model_dump_json()))
+            con.execute("INSERT OR REPLACE INTO traduccions VALUES (?,?)", (clau, valor))
             con.commit()
     except (sqlite3.Error, OSError):
         registre.warning("No s'ha pogut desar la cache de traduccions.")
+
+
+def _desa_cache(clau: str, resposta: Traduccio) -> None:
+    _desa(clau, resposta.model_dump_json())
 
 
 def trosseja(text: str, maxim: int = MAX_BYTES_TEXT) -> list[str]:
@@ -154,7 +161,7 @@ async def _genera(llico, idioma: str, clau: str) -> Traduccio:
             lot.append(unitat)
             mida += cost
             pos += 1
-        lot_traduit = await _tradueix_bloc([text for _, text in lot], IDIOMES[idioma][1])
+        lot_traduit = await _tradueix_bloc([text for _, text in lot], idiomes.NOMS_SALAMANDRA[idioma])
         for (i, _), text in zip(lot, lot_traduit):
             traduïdes[i].append(text)
     resposta = Traduccio(idioma=idioma, segments=[
@@ -167,8 +174,20 @@ async def _genera(llico, idioma: str, clau: str) -> Traduccio:
     return resposta
 
 
+async def tradueix_text(text: str, idioma: str) -> str:
+    if not idiomes.es_suportat(idioma):
+        raise ErrorTraduccio("Aquest idioma de traducció no està disponible.", "IDIOMA_NO_ADMES")
+    clau = hashlib.sha256(json.dumps([VERSIO_TEXT, idioma, text], ensure_ascii=False).encode("utf-8")).hexdigest()
+    desada = await asyncio.to_thread(_llegeix, clau)
+    if desada is not None:
+        return desada
+    traduccio = " ".join(await _tradueix_bloc(trosseja(text), idiomes.NOMS_SALAMANDRA[idioma]))
+    await asyncio.to_thread(_desa, clau, traduccio)
+    return traduccio
+
+
 async def obte_traduccio(id_llico: str, idioma: str) -> Traduccio:
-    if idioma not in IDIOMES:
+    if not idiomes.es_suportat(idioma):
         raise ErrorTraduccio("Aquest idioma de traducció no està disponible.", "IDIOMA_NO_ADMES")
     llico = await asyncio.to_thread(_carrega_llico, id_llico)
     if llico is None:

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { Configuracio } from "@/components/Configuracio";
 import { useSessio } from "@/lib/sessio";
 
 interface Props {
@@ -11,11 +12,12 @@ interface Props {
 }
 
 export function Capcalera({ enrere, videoPropi = true }: Props) {
-  const { usuari, resum, carregant, surt } = useSessio();
+  const { usuari, resum, carregant } = useSessio();
 
   return (
     <header className="capcalera">
       <div className="contenidor capcalera__interior">
+        <Configuracio />
         <Link href="/" className="marca">
           <span className="marca__punt" aria-hidden="true" />
           <span className="marca__text">Aprèn català amb vídeos</span>
@@ -47,9 +49,6 @@ export function Capcalera({ enrere, videoPropi = true }: Props) {
             <Link href="/perfil" className="enllac-discret">
               Perfil
             </Link>
-            <button type="button" className="enllac-discret capcalera__surt" onClick={() => void surt()}>
-              Surt
-            </button>
           </div>
         ) : (
           <Link href="/entra" className="enllac-discret">

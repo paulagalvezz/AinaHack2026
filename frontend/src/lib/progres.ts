@@ -1,5 +1,5 @@
 import { desaProgres, ErrorApi, estatDesDelBackend, type EstatLlico } from "./api";
-import { canviaSessio, estatSessio, refrescaResum } from "./sessioEstat";
+import { ambReintent, avisa, avisaFallada, canviaSessio, estatSessio, refrescaResum } from "./sessioEstat";
 
 const CLAU = "progres";
 
@@ -40,7 +40,8 @@ export function segonGuardat(id: string): number {
 }
 
 async function envia(id: string, segon: number, completat: boolean): Promise<void> {
-  const { segon: desat, completat: final, punts } = await desaProgres(id, segon, completat);
+  const valid = Number.isFinite(segon) && segon > 0 ? segon : 0;
+  const { segon: desat, completat: final, punts } = await ambReintent(() => desaProgres(id, valid, completat));
   const { resum } = estatSessio();
   if (resum) {
     canviaSessio({
@@ -50,7 +51,10 @@ async function envia(id: string, segon: number, completat: boolean): Promise<voi
       },
     });
   }
-  if (punts.xp || punts.espurnes) await refrescaResum();
+  if (punts.xp || punts.espurnes) {
+    avisa(`+${punts.xp} XP · +${punts.espurnes} ✨`);
+    await refrescaResum();
+  }
 }
 
 function desaConvidat(id: string, segon: number, completat: boolean): void {
@@ -61,12 +65,12 @@ function desaConvidat(id: string, segon: number, completat: boolean): void {
 }
 
 export function desaSegon(id: string, segon: number): void {
-  if (estatSessio().usuari) void envia(id, segon, false).catch(() => undefined);
+  if (estatSessio().usuari) void envia(id, segon, false).catch(avisaFallada);
   else desaConvidat(id, segon, false);
 }
 
 export function marcaCompletat(id: string, segon = 0): void {
-  if (estatSessio().usuari) void envia(id, segon, true).catch(() => undefined);
+  if (estatSessio().usuari) void envia(id, segon, true).catch(avisaFallada);
   else desaConvidat(id, segon, true);
 }
 

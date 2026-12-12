@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import botiga, cataleg, explicacio, feines, perfil, questionari, usuaris
+from app.routers import botiga, cataleg, explicacio, feines, perfil, questionari, traduccio, usuaris
 
 ARREL_REPO = Path(__file__).resolve().parents[2]
 CARPETA_MITJANS = ARREL_REPO / "media"
@@ -21,6 +21,7 @@ aplicacio.include_router(questionari.encaminador)
 aplicacio.include_router(usuaris.encaminador)
 aplicacio.include_router(perfil.encaminador)
 aplicacio.include_router(botiga.encaminador)
+aplicacio.include_router(traduccio.encaminador)
 
 
 @aplicacio.get("/api/salut")

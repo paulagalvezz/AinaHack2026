@@ -60,7 +60,7 @@
   border-radius: 8px;
   background: var(--vel-fosc);
   color: #fff;
-  font-size: clamp(14px, 2.1vw, 21px);
+  font-size: calc(clamp(14px, 2.1vw, 21px) * var(--mida-subtitols, 1));
   font-weight: 400;
   line-height: 1.4;
   text-align: center;
@@ -76,7 +76,7 @@
 
   .traduccio {
     padding: 3px 8px;
-    font-size: 14px;
+    font-size: calc(14px * var(--mida-subtitols, 1));
   }
 }
 

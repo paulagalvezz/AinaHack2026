@@ -124,6 +124,7 @@ MENA_OPCIONS = "opcions"
 MENA_OBERTA = "oberta"
 
 NOMBRE_OPCIONS = 3
+NOMBRE_PREGUNTES = 3
 
 
 class PreguntaCrua(BaseModel):
@@ -491,7 +492,6 @@ def plantilla_per_defecte(llico: Llico) -> tuple[Questionari, _ContextOberta]:
 _MIDA_CACHE = 200
 _memoria: "OrderedDict[str, tuple[Questionari, _ContextOberta]]" = OrderedDict()
 _en_curs: dict[str, asyncio.Task[tuple[Questionari, _ContextOberta]]] = {}
-_servits: dict[str, int] = {}
 VERSIO_FORMAT_QUESTIONARI = "3-opcions-v2"
 
 
@@ -521,7 +521,6 @@ def buida_cache() -> None:
     """Només per a les proves."""
     _memoria.clear()
     _en_curs.clear()
-    _servits.clear()
 
 
 def hi_ha_a_la_cache(llico: Llico) -> bool:
@@ -638,12 +637,12 @@ async def obte_questionari(id_llico: str) -> Questionari:
         )
 
     questionari, _ = await _amb_cache(llico)
-    _servits[id_llico] = len(questionari.preguntes)
     return questionari
 
 
-def total_servit(id_llico: str) -> int | None:
-    return _servits.get(id_llico)
+def totals_valids(id_llico: str) -> set[int]:
+    cerca_llico(id_llico)
+    return {NOMBRE_PREGUNTES}
 
 
 # ---------------------------------------------------------------------------

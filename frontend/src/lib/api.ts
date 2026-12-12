@@ -76,7 +76,7 @@ export class ErrorApi extends Error {
 }
 
 interface OpcionsPeticio {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "PATCH";
   cos?: unknown;
   signal?: AbortSignal;
 }
@@ -130,7 +130,10 @@ export interface Usuari {
   id: number;
   nom: string;
   email: string;
+  idioma: string;
 }
+
+
 
 export interface Punts {
   xp: number;
@@ -162,9 +165,15 @@ export function estatDesDelBackend(estat: "començat" | "completat" | undefined)
   return estat === "començat" ? "comencat" : "sense-comencar";
 }
 
-export function registra(nom: string, email: string, contrasenya: string): Promise<Usuari> {
-  return demana<Usuari>("/api/auth/registre", { method: "POST", cos: { nom, email, contrasenya } });
+export function registra(nom: string, email: string, contrasenya: string, idioma: string): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/registre", { method: "POST", cos: { nom, email, contrasenya, idioma } });
 }
+
+export function actualitzaJo(canvis: { nom?: string; idioma?: string }): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/jo", { method: "PATCH", cos: canvis });
+}
+
+
 
 export function entra(email: string, contrasenya: string): Promise<Usuari> {
   return demana<Usuari>("/api/auth/login", { method: "POST", cos: { email, contrasenya } });

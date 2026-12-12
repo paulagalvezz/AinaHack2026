@@ -219,13 +219,14 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   }, [vistSencer, id, durada]);
 
   const alExplicarParaula = useCallback(
-    (explicacio: Explicacio) => {
+    (explicacio: Explicacio, traduccio?: string) => {
       if (seleccio?.mena !== "paraula") return;
       void desaParaulaConsultada({
         id_llico: id,
         segment: Number.parseInt(seleccio.clau, 10) || 0,
         paraula: seleccio.terme,
         explicacio,
+        traduccio,
       });
     },
     [seleccio, id],

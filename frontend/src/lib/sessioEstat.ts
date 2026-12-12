@@ -35,7 +35,31 @@ export async function refrescaResum(): Promise<void> {
     canviaSessio({ resum: await obteResum() });
   } catch (error) {
     if (error instanceof ErrorApi && error.codi === 401) canviaSessio({ usuari: null, resum: null });
+    else avisaDesenvolupament(error);
   }
+}
+
+function avisaDesenvolupament(error: unknown): void {
+  if (process.env.NODE_ENV !== "production") console.warn(error);
+}
+
+export async function ambReintent<T>(peticio: () => Promise<T>): Promise<T> {
+  try {
+    return await peticio();
+  } catch (error) {
+    if (!(error instanceof ErrorApi && (error.codi === 0 || error.codi >= 500))) throw error;
+    await new Promise((resol) => setTimeout(resol, 1000));
+    return peticio();
+  }
+}
+
+export function avisaFallada(error: unknown): void {
+  avisaDesenvolupament(error);
+  if (error instanceof ErrorApi && error.codi === 401) {
+    canviaSessio({ usuari: null, resum: null });
+    return;
+  }
+  if (estat.usuari) avisa("No s'han pogut desar els punts");
 }
 
 export function avisa(text: string): void {

@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS usuaris (
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     hash TEXT NOT NULL,
     sal TEXT NOT NULL,
-    creat TEXT NOT NULL
+    creat TEXT NOT NULL,
+    idioma TEXT NOT NULL DEFAULT 'es'
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
@@ -94,6 +95,13 @@ def ara_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _migra(con: sqlite3.Connection) -> None:
+    columnes = {fila[1] for fila in con.execute("PRAGMA table_info(usuaris)")}
+    if "idioma" not in columnes:
+        con.execute("ALTER TABLE usuaris ADD COLUMN idioma TEXT NOT NULL DEFAULT 'es'")
+        con.commit()
+
+
 @contextmanager
 def obre() -> Iterator[sqlite3.Connection]:
     _ruta_bd.parent.mkdir(parents=True, exist_ok=True)
@@ -102,6 +110,7 @@ def obre() -> Iterator[sqlite3.Connection]:
     try:
         if str(_ruta_bd) not in _preparades:
             con.executescript(_ESQUEMA)
+            _migra(con)
             _preparades.add(str(_ruta_bd))
         with con:
             yield con
@@ -110,19 +119,29 @@ def obre() -> Iterator[sqlite3.Connection]:
 
 
 def publica(fila: sqlite3.Row) -> dict[str, Any]:
-    return {"id": fila["id"], "nom": fila["nom"], "email": fila["email"]}
+    return {"id": fila["id"], "nom": fila["nom"], "email": fila["email"], "idioma": fila["idioma"]}
 
 
-def crea_usuari(nom: str, email: str, hash_: str, sal: str) -> dict[str, Any] | None:
+def crea_usuari(
+    nom: str, email: str, hash_: str, sal: str, idioma: str = "es"
+) -> dict[str, Any] | None:
     with obre() as con:
         try:
             cursor = con.execute(
-                "INSERT INTO usuaris (nom, email, hash, sal, creat) VALUES (?, ?, ?, ?, ?)",
-                (nom, email, hash_, sal, ara_local()),
+                "INSERT INTO usuaris (nom, email, hash, sal, creat, idioma) VALUES (?, ?, ?, ?, ?, ?)",
+                (nom, email, hash_, sal, ara_local(), idioma),
             )
         except sqlite3.IntegrityError:
             return None
-        return {"id": cursor.lastrowid, "nom": nom, "email": email}
+        return {"id": cursor.lastrowid, "nom": nom, "email": email, "idioma": idioma}
+
+
+def actualitza_usuari(usuari_id: int, canvis: dict[str, str]) -> dict[str, Any]:
+    with obre() as con:
+        for camp in ("nom", "idioma"):
+            if camp in canvis:
+                con.execute(f"UPDATE usuaris SET {camp} = ? WHERE id = ?", (canvis[camp], usuari_id))
+        return publica(con.execute("SELECT * FROM usuaris WHERE id = ?", (usuari_id,)).fetchone())
 
 
 def per_email(email: str) -> sqlite3.Row | None:
@@ -141,7 +160,7 @@ def desa_sessio(token: str, usuari_id: int, caduca: datetime) -> None:
 def usuari_de_sessio(token: str) -> dict[str, Any] | None:
     with obre() as con:
         fila = con.execute(
-            "SELECT s.caduca, u.id, u.nom, u.email FROM sessions s"
+            "SELECT s.caduca, u.id, u.nom, u.email, u.idioma FROM sessions s"
             " JOIN usuaris u ON u.id = s.usuari_id WHERE s.token = ?",
             (token,),
         ).fetchone()
@@ -210,7 +229,15 @@ def desa_paraula(con: sqlite3.Connection, usuari_id: int, dades: dict[str, Any])
             dades.get("data") or ara_local(),
         ),
     )
-    return cursor.rowcount == 1
+    if cursor.rowcount == 1:
+        return True
+    if dades.get("traduccio"):
+        con.execute(
+            "UPDATE paraules_usuari SET traduccio = ?"
+            " WHERE usuari_id = ? AND id_llico = ? AND paraula = ?",
+            (dades["traduccio"], usuari_id, dades["id_llico"], dades["paraula"]),
+        )
+    return False
 
 
 def progres_videos(usuari_id: int) -> dict[str, dict[str, Any]]:

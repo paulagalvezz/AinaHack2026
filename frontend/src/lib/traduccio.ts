@@ -9,9 +9,7 @@ export interface Traduccio {
   codi: "ok";
 }
 
-const CLAU_IDIOMA = "idioma-traduccio";
-
-async function demana(ruta: string, cos?: { id_llico: string; idioma: string }): Promise<unknown> {
+async function demana(ruta: string, cos?: Record<string, string>): Promise<unknown> {
   let resposta: Response;
   try {
     resposta = await fetch(ruta, cos ? {
@@ -50,18 +48,22 @@ export async function obteTraduccio(idLlico: string, idioma: string): Promise<Tr
   return dades as Traduccio;
 }
 
-export function idiomaPreferit(idiomes: IdiomaTraduccio[]): string {
-  let desat: string | null = null;
-  try { desat = localStorage.getItem(CLAU_IDIOMA); } catch { /* La preferència és opcional. */ }
-  const disponibles = new Set(idiomes.map(({ codi }) => codi));
-  if (desat && disponibles.has(desat)) return desat;
-  for (const llengua of typeof navigator === "undefined" ? [] : navigator.languages) {
-    const codi = llengua.toLowerCase().split("-")[0];
-    if (disponibles.has(codi)) return codi;
-  }
-  return disponibles.has("es") ? "es" : idiomes[0].codi;
+let ordenats: Promise<IdiomaTraduccio[]> | null = null;
+
+export function obteIdiomesOrdenats(): Promise<IdiomaTraduccio[]> {
+  ordenats ??= obteIdiomes()
+    .then((idiomes) => [...idiomes].sort((a, b) => a.nom.localeCompare(b.nom, "ca")))
+    .catch((error: unknown) => {
+      ordenats = null;
+      throw error;
+    });
+  return ordenats;
 }
 
-export function desaIdioma(idioma: string): void {
-  try { localStorage.setItem(CLAU_IDIOMA, idioma); } catch { /* Es manté durant aquesta visita. */ }
+export async function tradueixText(text: string, idioma: string): Promise<{ traduccio: string; idioma: string }> {
+  const dades = await demana("/api/traduccio/text", { text, idioma }) as { traduccio?: unknown; idioma?: unknown } | null;
+  if (typeof dades?.traduccio !== "string" || dades.idioma !== idioma) {
+    throw new Error("No s'ha pogut llegir la traducció del servidor.");
+  }
+  return { traduccio: dades.traduccio, idioma };
 }

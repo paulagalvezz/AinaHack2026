@@ -432,7 +432,7 @@ button {
   text-align: center;
   background: var(--vel-fosc);
   color: var(--text-damunt-imatge);
-  font-size: clamp(15px, 2.4vw, 24px);
+  font-size: calc(clamp(15px, 2.4vw, 24px) * var(--mida-subtitols, 1));
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -534,7 +534,7 @@ button {
   }
   .subtitols__text {
     padding: 3px 8px;
-    font-size: 14px;
+    font-size: calc(14px * var(--mida-subtitols, 1));
   }
 }
 
@@ -1044,8 +1044,14 @@ button {
 }
 
 .targeta-explicacio__peu {
+  display: grid;
+  gap: 8px;
   border-top: 1px solid var(--vora);
   padding: 12px 18px;
+}
+
+.targeta-explicacio__traduccio {
+  margin-top: 12px;
 }
 
 .targeta-explicacio__peu .boto {
@@ -1677,11 +1683,112 @@ a.boto {
   color: var(--text-suau);
 }
 
-.capcalera__surt {
-  background: none;
-  font: inherit;
-  font-size: 0.9rem;
+.configuracio {
+  position: relative;
+}
+
+.configuracio__boto {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--vora);
+  border-radius: 50%;
+  background: var(--superficie);
+  font-size: 1.1rem;
   cursor: pointer;
+}
+
+.configuracio__boto:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.configuracio__plafo {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  width: 360px;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  box-shadow: var(--ombra);
+}
+
+.configuracio__grup {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.configuracio__fila {
+  display: flex;
+  gap: 8px;
+}
+
+.configuracio__fila .camp {
+  flex: 1;
+  min-width: 0;
+}
+
+.configuracio__opcions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.configuracio__opcio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi-petit);
+  cursor: pointer;
+}
+
+.configuracio__opcio:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-fosc);
+}
+
+.configuracio__nota {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-suau);
+}
+
+.configuracio__peu {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  /* Amb backdrop-filter la capçalera seria el bloc contenidor del full fix. */
+  .capcalera:has(.configuracio__plafo) {
+    backdrop-filter: none;
+    background: var(--fons);
+  }
+
+  .configuracio__plafo {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-radius: var(--radi) var(--radi) 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
 }
 
 .pagina-acces {

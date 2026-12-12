@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
+import { SelectorIdioma, useIdiomes } from "@/components/SelectorIdioma";
+import { preferencies, suggereixIdioma } from "@/lib/preferencies";
 import { useSessio } from "@/lib/sessio";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -23,8 +25,15 @@ export function FormulariAcces({ mode }: { mode: "entra" | "registre" }) {
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
   const [contrasenya, setContrasenya] = useState("");
+  const [idiomaTriat, setIdioma] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviant, setEnviant] = useState(false);
+  const { idiomes, error: errorIdiomes } = useIdiomes();
+  const idioma =
+    idiomaTriat ??
+    (idiomes
+      ? suggereixIdioma(preferencies().idioma, navigator.languages, idiomes.map((i) => i.codi))
+      : null);
   const seguent = useSyncExternalStore(subscripcioBuida, seguentSegur, () => "/");
   const cerca = seguent === "/" ? "" : `?seguent=${encodeURIComponent(seguent)}`;
 
@@ -35,6 +44,7 @@ export function FormulariAcces({ mode }: { mode: "entra" | "registre" }) {
     if (!EMAIL.test(email.trim())) return "Escriu un correu vàlid, com ara nom@exemple.cat.";
     if (contrasenya.length < MINIM_CONTRASENYA)
       return `La contrasenya ha de tenir almenys ${MINIM_CONTRASENYA} caràcters.`;
+    if (registre && !idioma) return errorIdiomes ?? "Tria en quin idioma vols les traduccions.";
     return null;
   }
 
@@ -45,7 +55,7 @@ export function FormulariAcces({ mode }: { mode: "entra" | "registre" }) {
     if (invalid) return;
     setEnviant(true);
     try {
-      if (registre) await registra(nom.trim(), email.trim(), contrasenya);
+      if (registre) await registra(nom.trim(), email.trim(), contrasenya, idioma ?? "");
       else await entra(email.trim(), contrasenya);
       router.replace(seguent);
     } catch (e) {
@@ -108,6 +118,14 @@ export function FormulariAcces({ mode }: { mode: "entra" | "registre" }) {
               onChange={(e) => setContrasenya(e.target.value)}
             />
           </div>
+          {registre ? (
+            <div className="formulari__grup">
+              <label className="formulari__etiqueta" htmlFor="camp-idioma">
+                En quin idioma vols les traduccions?
+              </label>
+              <SelectorIdioma id="camp-idioma" idiomes={idiomes} valor={idioma} alCanviar={setIdioma} />
+            </div>
+          ) : null}
 
           {error ? (
             <p className="formulari__avis" role="alert">
