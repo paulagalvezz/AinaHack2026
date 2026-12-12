@@ -3,8 +3,8 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
-import { ControlsDeProva } from "@/components/ControlsDeProva";
 import { Reproductor } from "@/components/Reproductor";
+import { Subtitols } from "@/components/Subtitols";
 import { TargetaExplicacio, type MenaExplicacio } from "@/components/TargetaExplicacio";
 import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
@@ -18,6 +18,15 @@ interface Resultat {
   llico?: Llico;
   error?: string;
 }
+
+/**
+ * Quin dels dos plafons de sota el vídeo és obert.
+ *
+ * **Només un alhora, i cap per defecte.** La pantalla ha de ser el vídeo amb el seu
+ * subtítol; si els dos es poguessin obrir a la vegada, el vídeo quedaria enterrat sota
+ * dos blocs i deixaria de ser-ho.
+ */
+type PlafoObert = "transcripcio" | "fitxa" | null;
 
 /**
  * El que té la targeta oberta: una paraula (A-5) o una frase sencera (A-7).
@@ -43,7 +52,7 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   // Un sol estat amb l'id a dins: mentre el resultat sigui d'una altra lliçó, la
   // pantalla està carregant. Així no cal reiniciar l'estat dins de l'efecte.
   const [resultat, setResultat] = useState<Resultat | null>(null);
-  const [alcadaReproductor, setAlcadaReproductor] = useState<number | undefined>(undefined);
+  const [plafoObert, setPlafoObert] = useState<PlafoObert>(null);
   const [seleccioCrua, setSeleccio] = useState<Seleccio | null>(null);
   const seleccio = seleccioCrua?.idLlico === id ? seleccioCrua : null;
   const refComptadorSeleccio = useRef(0);
@@ -93,14 +102,10 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     reprodueix();
   }, [reprodueix]);
 
-  // A escriptori la transcripció ha de fer la mateixa alçada que el vídeo. Com que
-  // l'alçada del vídeo depèn de l'amplada de la columna, la mesurem en lloc de fixar-la.
-  const refCaixaReproductor = useCallback((node: HTMLDivElement | null) => {
-    if (!node) return;
-    const observador = new ResizeObserver(([entrada]) => setAlcadaReproductor(entrada.contentRect.height));
-    observador.observe(node);
-    return () => observador.disconnect();
-  }, []);
+  const alternaPlafo = useCallback(
+    (quin: Exclude<PlafoObert, null>) => setPlafoObert((actual) => (actual === quin ? null : quin)),
+    [],
+  );
 
   useEffect(() => {
     let viu = true;
@@ -136,12 +141,8 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         <Capcalera enrere />
         <main className="contenidor pagina">
           <div className="llico" aria-busy="true" aria-label="Carregant la lliçó">
-            <div className="llico__columna">
-              <div className="esquelet" style={{ aspectRatio: "16 / 9" }} />
-            </div>
-            <div className="llico__columna">
-              <div className="esquelet" style={{ height: 420 }} />
-            </div>
+            <div className="esquelet" style={{ aspectRatio: "16 / 9" }} />
+            <div className="esquelet" style={{ height: 42 }} />
           </div>
         </main>
       </>
@@ -159,31 +160,64 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         </div>
 
         <div className="llico">
-          <div className="llico__columna">
-            <div ref={refCaixaReproductor}>
-              <Reproductor control={control} fontMitja={llico.mitja_url} nomesAudio={llico.nomes_audio} />
-            </div>
-            <ControlsDeProva control={control} />
-            {esBastida ? (
-              <p className="avis-bastida">
-                Aquesta lliçó és bastida de desenvolupament: els segments són text provisional, no
-                una transcripció real. Se substituiran quan la canonada funcioni.
-              </p>
-            ) : null}
-          </div>
-
-          <div className="llico__columna">
-            <Transcripcio
+          <Reproductor control={control} fontMitja={llico.mitja_url} nomesAudio={llico.nomes_audio}>
+            <Subtitols
               segments={llico.segments}
-              tempsActual={control.tempsActual}
-              alSaltar={control.saltaA}
+              control={control}
               alClicarParaula={alClicarParaula}
               alExplicarFrase={alExplicarFrase}
               clauParaulaActiva={seleccio?.mena === "paraula" ? seleccio.clau : null}
               clauFraseActiva={seleccio?.mena === "frase" ? seleccio.clau : null}
-              alcada={alcadaReproductor}
             />
+          </Reproductor>
 
+          {esBastida ? (
+            <p className="avis-bastida">
+              Aquesta lliçó és bastida de desenvolupament: els segments són text provisional, no
+              una transcripció real. Se substituiran quan la canonada funcioni.
+            </p>
+          ) : null}
+
+          <div className="accions-llico">
+            <button
+              type="button"
+              className="boto boto--secundari"
+              aria-expanded={plafoObert === "transcripcio"}
+              aria-controls="plafo-transcripcio"
+              onClick={() => alternaPlafo("transcripcio")}
+            >
+              {plafoObert === "transcripcio" ? "Amaga la transcripció" : "Mostra la transcripció"}
+            </button>
+            <button
+              type="button"
+              className="boto boto--secundari"
+              aria-expanded={plafoObert === "fitxa"}
+              aria-controls="plafo-fitxa"
+              onClick={() => alternaPlafo("fitxa")}
+            >
+              {plafoObert === "fitxa" ? "Amaga la fitxa" : "Mostra la fitxa"}
+            </button>
+          </div>
+
+          {/* El contenidor hi és sempre perquè `aria-controls` apunti a alguna cosa;
+              la transcripció, en canvi, es desmunta en tancar-se. En tornar-la a obrir
+              es munta de nou amb el seguiment encès i A-3 la porta sola a la frase que
+              sona ara, en comptes de quedar-se al principi. */}
+          <div id="plafo-transcripcio" hidden={plafoObert !== "transcripcio"}>
+            {plafoObert === "transcripcio" ? (
+              <Transcripcio
+                segments={llico.segments}
+                tempsActual={control.tempsActual}
+                alSaltar={control.saltaA}
+                alClicarParaula={alClicarParaula}
+                alExplicarFrase={alExplicarFrase}
+                clauParaulaActiva={seleccio?.mena === "paraula" ? seleccio.clau : null}
+                clauFraseActiva={seleccio?.mena === "frase" ? seleccio.clau : null}
+              />
+            ) : null}
+          </div>
+
+          <div id="plafo-fitxa" hidden={plafoObert !== "fitxa"}>
             <section className="plafo">
               <p className="plafo__titol">Fitxa</p>
               <div className="fitxa">

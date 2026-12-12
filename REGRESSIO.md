@@ -76,6 +76,12 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R65 | B-12 | Enviar una URL que no existeix | Estat **`fallada`** amb missatge **en català** que ofereix **pujar el fitxer** com a sortida | B-12 ✅ |
 | R66 | B-12 | Arrencar amb el registre de feines **caigut** (ruta impossible o BD retinguda) | El servidor **arrenca**; `/api/salut` i `/api/cataleg` **200**, `/api/feines` **503 en català**. La xarxa de seguretat del catàleg no cau mai | B-12 ✅ |
 | R67 | B-12 | Reiniciar el servidor amb una feina a mitges | La feina queda **`fallada`** amb «La preparació s'ha interromput perquè el servidor s'ha reiniciat. Torna-ho a enviar i continuem.» | B-12 ✅ |
+| R68 | Redisseny | Obrir una lliçó i mirar la pantalla | **Una sola columna**: el vídeo a tot l'ample amb el subtítol a dins i la paraula actual en or. La transcripció **no surt duplicada** a fora | Redisseny ✅ |
+| R69 | Redisseny | Clicar una paraula del subtítol **amb el vídeo reproduint-se** | Targeta `PARAULA` **als 49 ms** i pausa **als 95 ms**, amb la paraula correcta i les tres seccions reals d'ALIA | Redisseny ✅ |
+| R70 | Redisseny | Prémer «Explica la frase» al rètol del subtítol | Obre **la mateixa** targeta que «Explica-la» del plafó: mateixa classe, mateixos botons i **mateix text** (`mateixText: true`), amb els dos àudios d'A-10 | Redisseny ✅ |
+| R71 | Redisseny | Arrossegar la barra nativa del vídeo | **16,5 s → 94,4 s**; el subtítol i la frase activa del plafó salten i **coincideixen** | Redisseny ✅ |
+| R72 | Redisseny | Desplaçar el plafó a mà i prémer «Torna a seguir el vídeo» | La pastilla desapareix i **no torna** en 6 mostres; el seguiment avança (2:05 → 2:13) i `window.scrollY` no es mou | Redisseny ✅ |
+| R73 | Redisseny | Prémer «Mostra la fitxa» | S'obre amb durada, temàtica, nivell, origen i llicència, i **tanca la transcripció**: mai les dues alhora | Redisseny ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -493,6 +499,40 @@ Amb **dos servidors d'usar i llençar** (ports 8014 i 8015), mai el del 8000, i 
 - El registre de la consola **només cobreix el recorregut de B-12**: l'eina comença a
   registrar quan se la crida, i la vaig posar en marxa just abans d'aquell tram. Als trams
   anteriors no hi va haver cap error visible, però **no en tinc registre**.
+
+## Ronda «redisseny» (12/12)
+
+La pantalla de la lliçó passa a **una sola columna** amb la transcripció **dins del vídeo**,
+i els dos plafons (transcripció i fitxa) comencen **amagats**, cadascun amb el seu botó.
+S'adopta la paleta del frontend de la Paula i es retiren els controls de prova.
+
+**El que s'ha comprovat a Chrome** (R68–R73, i a sobre R12 i R14 de passada):
+
+- Les **dues targetes són la mateixa**. Aquesta era la queixa de l'usuari: des del vídeo
+  s'obtenien funcions diferents que des del plafó. Mesurat per als dos camins sobre la
+  mateixa frase: `mateixText: true`, `mateixosBotons: true`, i tots dos **pausen el vídeo**.
+  El que faltava no era la targeta de paraula —ja era idèntica— sinó **arribar a la frase**:
+  des del vídeo no hi havia cap «Explica-la», així que A-7 i A-10 quedaven fora d'abast per
+  a qui es quedés a la pantalla neta. Ara hi ha una pastilla «Explica la frase» al rètol.
+- La pastilla queda **71 px per sobre de la vora inferior del vídeo**, o sia que no es posa
+  mai damunt dels controls natius, i `elementFromPoint` sobre la barra segueix tornant
+  `VIDEO`: **l'arrossegament no s'ha perdut** (R71).
+- **Cap error a la consola** en tot el recorregut.
+
+**El karaoke per paraula és una estimació, no una mesura.** `lib/karaoke.ts` reparteix la
+durada de la frase entre les paraules en proporció a les lletres. Serveix per pintar, **no**
+per retallar àudio ni per saltar. Els temps reals per paraula existeixen: són a la taula
+`paraules` de `data/transcripcions.db`, que la canonada d'en Raúl ja omple. Enganxar-los
+voldria dir tocar el contracte `Lliçó`, que està congelat.
+
+**El que NO s'ha comprovat en aquesta ronda:**
+
+- La llista **sencera** R1–R67. S'han repassat els recorreguts que el redisseny podia
+  trencar (el clic a la paraula, la pastilla, el salt, els plafons, la portada) i prou:
+  l'usuari va demanar el `push` mentre validava i vaig escurçar la ronda. **R16–R50 i tot
+  el bloc B (R53–R67) no s'han tornat a passar.**
+- Cap lliçó `nomes_audio` amb el rètol nou.
+- Mòbil real.
 
 ## Encara no validat
 

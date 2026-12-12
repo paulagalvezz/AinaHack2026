@@ -1,28 +1,48 @@
-/* Sistema visual. Mode fosc únic: la interfície viu al costat d'un vídeo i un fons
-   clar competeix amb la imatge. */
+/* Sistema visual. Paleta presa de la branca `paula`: paper clar, tinta fosca i ambre.
+   Les úniques superfícies que es queden fosques són les que van damunt d'imatge —el
+   marc del vídeo, el rètol del subtítol i les portades del catàleg—, on el text clar
+   és el que es llegeix. */
 
 :root {
-  --fons: #0a0c10;
-  --fons-degradat: radial-gradient(1200px 600px at 15% -10%, #16202b 0%, transparent 60%),
-    radial-gradient(900px 500px at 95% 0%, #141c26 0%, transparent 55%);
-  --superficie: #12161c;
-  --superficie-alta: #181e26;
-  --vora: #242c37;
-  --vora-forta: #35404e;
+  --fons: #fbfaf7;
+  /* Sobre paper els degradats radials només embruten: fons pla, com el seu. */
+  --fons-degradat: none;
+  --superficie: #ffffff;
+  /* Un to per sobre del paper. És el fons dels hovers i de les superfícies elevades. */
+  --superficie-alta: #f4f2ed;
+  --vora: #e6e3dc;
+  --vora-forta: #d6d2c8;
 
-  --text: #e9eef4;
-  --text-suau: #9aa8b8;
-  --text-tenue: #697787;
+  --text: #17171c;
+  --text-suau: #3a3a44;
+  --text-tenue: #7a7a86;
 
-  --accent: #4fd6a8;
-  --accent-fosc: #163b31;
-  --accent-text: #06231b;
-  --calid: #f0b43f;
-  --calid-fosc: #3a2d10;
+  --accent: #b45309;
+  /* ATENCIÓ al nom: amb el tema fosc era un fons **fosc** darrere de text clar; ara és
+     el `--accent-soft` d'ella, un fons **clar** darrere de text fosc. El nom es manté
+     perquè el comparteixen moltes regles, però el que hi va a sobre ha de ser fosc. */
+  --accent-fosc: #fef3c7;
+  /* Text damunt de l'accent: sobre l'ambre d'ella, blanc. */
+  --accent-text: #ffffff;
+  --calid: #a16207;
+  /* Igual que `--accent-fosc`: ara és un groc pàl·lid de fons, no un marró fosc. */
+  --calid-fosc: #fef9c3;
+
+  /* Família d'error. Abans anava a pèl a cada regla amb colors de tema fosc. */
+  --error: #b91c1c;
+  --error-fons: #fee2e2;
+  --error-vora: #fca5a5;
+
+  /* Superfícies damunt d'imatge: no segueixen la paleta, i han de seguir sent fosques. */
+  --vel-fosc: rgba(10, 12, 16, 0.72);
+  --text-damunt-imatge: rgba(255, 255, 255, 0.78);
+  /* L'or del karaoke d'ella. No és `--calid`: damunt del rètol fosc, l'ambre de la
+     paleta de paper queda més apagat que les paraules ja dites, que són blanques. */
+  --subtitol-actual: #fcd34d;
 
   --radi: 14px;
   --radi-petit: 9px;
-  --ombra: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --ombra: 0 1px 2px rgba(20, 18, 12, 0.05), 0 8px 24px -12px rgba(20, 18, 12, 0.12);
 
   --amplada-maxima: 1180px;
 }
@@ -85,7 +105,7 @@ button {
 
 .capcalera {
   border-bottom: 1px solid var(--vora);
-  background: rgba(10, 12, 16, 0.75);
+  background: rgba(251, 250, 247, 0.82);
   backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
@@ -131,6 +151,13 @@ button {
 .enllac-discret:hover {
   color: var(--text);
   border-color: var(--vora-forta);
+}
+
+.accions-cataleg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .pagina {
@@ -258,10 +285,11 @@ button {
 
 .etiqueta--flotant {
   position: relative;
-  background: rgba(10, 12, 16, 0.72);
+  /* Va damunt de la portada, que és fosca: aquí el text clar és el que es llegeix. */
+  background: var(--vel-fosc);
   backdrop-filter: blur(4px);
   border-color: rgba(255, 255, 255, 0.1);
-  color: var(--text);
+  color: #fff;
 }
 
 /* ---------- estats ---------- */
@@ -276,9 +304,9 @@ button {
 }
 
 .estat--error {
-  border-color: #5a2a2a;
-  background: #1b1113;
-  color: #f0b9b9;
+  border-color: var(--error-vora);
+  background: var(--error-fons);
+  color: var(--error);
 }
 
 .estat h2 {
@@ -288,7 +316,7 @@ button {
 }
 
 .estat--error h2 {
-  color: #ffc9c9;
+  color: var(--error);
 }
 
 .esquelet {
@@ -320,24 +348,21 @@ button {
 
 /* ---------- pantalla de la lliçó ---------- */
 
+/* Una sola columna: el vídeo amb el subtítol a sobre és la pantalla, i tot el que
+   l'acompanya va a sota i a petició. Els plafons tancats porten `hidden`, que els treu
+   de la caixa flexible i no hi deixa cap buit. */
 .llico {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-@media (max-width: 920px) {
-  .llico {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.llico__columna {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Els dos controls de sota el vídeo són una sola família: mateixa fila, mateix estil. */
+.accions-llico {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .reproductor {
@@ -348,10 +373,14 @@ button {
   overflow: hidden;
 }
 
+/* A tota l'amplada, un 16/9 passa dels 600 px d'alt i deixa els controls fora de la
+   pantalla. El topall els hi torna sense retallar la imatge: el que sobra és marc negre. */
 .reproductor video {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
+  max-height: max(280px, calc(100vh - 300px));
+  object-fit: contain;
   background: #000;
 }
 
@@ -362,22 +391,143 @@ button {
 
 .reproductor__error {
   padding: 24px;
-  color: #f0b9b9;
+  color: var(--error);
   text-align: center;
 }
 
-.barra-temps {
-  height: 3px;
-  background: var(--vora);
-  position: relative;
-  overflow: hidden;
+/* ---------- subtítols sobre el vídeo ---------- */
+
+/* `bottom` deixa lliure la barra de controls nativa, que a Chrome fa uns 48 px. */
+.subtitols {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  display: flex;
+  justify-content: center;
+  padding: 0 5%;
+  /* El marc deixa passar el clic cap al vídeo; només les paraules el recullen. */
+  pointer-events: none;
 }
 
-.barra-temps__progres {
-  position: absolute;
-  inset: 0 auto 0 0;
+.subtitols__text {
+  margin: 0;
+  max-width: 100%;
+  padding: 6px 14px;
+  border-radius: 8px;
+  text-align: center;
+  background: var(--vel-fosc);
+  color: var(--text-damunt-imatge);
+  font-size: clamp(15px, 2.4vw, 24px);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Sense canvi de caixa ni de pes: el text no es pot moure mentre avança el resaltat,
+   o el clic següent cauria on abans hi havia el mot que l'usuari volia. */
+.subtitols__paraula {
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.subtitols__paraula--dita {
+  color: #fff;
+}
+
+.subtitols__paraula--actual {
+  color: var(--subtitol-actual);
+}
+
+.subtitols__paraula:hover {
+  color: #fff;
+  background: rgba(180, 83, 9, 0.55);
+}
+
+.subtitols__paraula:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.subtitols__paraula--activa,
+.subtitols__paraula--activa:hover {
   background: var(--accent);
-  transition: width 0.2s linear;
+  color: var(--accent-text);
+}
+
+/* Porta a la **mateixa** targeta de frase que «Explica-la» del plafó (A-7 i A-10).
+   Discret a propòsit: la pantalla neta ha de ser el vídeo, no el control. Va en línia
+   amb el text del rètol, de manera que no sura damunt de la barra nativa. */
+.subtitols__explica {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  border-radius: 99px;
+  padding: 1px 10px;
+  font: inherit;
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.subtitols__explica:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+
+.subtitols__explica:focus-visible {
+  outline: 2px solid var(--subtitol-actual);
+  outline-offset: 2px;
+}
+
+.subtitols__explica[aria-pressed="true"] {
+  background: var(--subtitol-actual);
+  border-color: var(--subtitol-actual);
+  color: #17171c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtitols__explica {
+    transition: none;
+  }
+}
+
+/* Lliçons de només àudio: no hi ha imatge on superposar res i el marc fa 54 px, així
+   que el subtítol va a sota de la barra de so, dins del mateix marc. */
+.reproductor--audio .subtitols {
+  position: static;
+  padding: 10px 14px 12px;
+}
+
+.reproductor--audio .subtitols__text {
+  font-size: 1rem;
+}
+
+@media (max-width: 600px) {
+  .subtitols {
+    bottom: 56px;
+    padding: 0 3%;
+  }
+  .subtitols__text {
+    padding: 3px 8px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtitols__paraula {
+    transition: none;
+  }
 }
 
 /* ---------- controls de prova (provisionals) ---------- */
@@ -409,25 +559,50 @@ button {
   gap: 10px;
 }
 
+/* Forma presa de la branca `paula`: mateixa mida, mateix radi i mateix pes a tota
+   l'aplicació, perquè els controls es llegeixin com una sola família. */
 .boto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px solid var(--vora-forta);
   background: var(--superficie-alta);
   color: var(--text);
-  border-radius: var(--radi-petit);
-  padding: 8px 14px;
-  font-size: 0.9rem;
-  font-weight: 550;
-  transition: background 0.14s, border-color 0.14s;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 
 .boto:hover:not(:disabled) {
-  background: #222a34;
-  border-color: #46525f;
+  background: var(--superficie-alta);
+  border-color: var(--vora-forta);
 }
 
 .boto:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* El secundari d'ella: fons de targeta, vora suau i el text en accent. És el que toca
+   per als dos controls de sota el vídeo, on el protagonista és el vídeo, no el control. */
+.boto--secundari {
+  background: var(--superficie);
+  border-color: var(--vora-forta);
+  color: var(--accent);
+}
+
+.boto--secundari:hover:not(:disabled) {
+  background: var(--superficie-alta);
+  border-color: var(--accent);
+}
+
+.boto--secundari[aria-expanded="true"] {
+  background: var(--accent-fosc);
+  border-color: var(--accent);
 }
 
 .boto--principal {
@@ -438,8 +613,7 @@ button {
 }
 
 .boto--principal:hover:not(:disabled) {
-  background: #63e4b8;
-  border-color: #63e4b8;
+  filter: brightness(1.08);
 }
 
 .marcador-temps {
@@ -530,9 +704,11 @@ button {
   margin: 0;
   padding: 0 8px 0 0;
   overflow-y: auto;
+  /* Alçada pròpia i fixa, i scroll propi. A-3 depèn d'això: el plafó es desplaça per
+     dins mentre la finestra no es mou. Si el deixéssim créixer amb el contingut, el
+     seguiment passaria a arrossegar la pàgina sencera i saltaria sola amb el vídeo. */
   overscroll-behavior: contain;
-  height: var(--alcada-reproductor, 400px);
-  min-height: 260px;
+  height: clamp(260px, 44vh, 460px);
   scrollbar-width: thin;
   scrollbar-color: var(--vora-forta) transparent;
 }
@@ -546,11 +722,6 @@ button {
   border-radius: 99px;
 }
 
-@media (max-width: 920px) {
-  .transcripcio__llista {
-    height: 340px;
-  }
-}
 
 .segment {
   display: grid;
@@ -633,7 +804,7 @@ button {
 .segment__explica:hover {
   color: var(--accent);
   border-color: var(--accent);
-  background: rgba(79, 214, 168, 0.12);
+  background: var(--accent-fosc);
 }
 
 .segment__explica:focus-visible {
@@ -708,7 +879,7 @@ button {
 .avis-bastida {
   border: 1px solid var(--calid-fosc);
   background: var(--calid-fosc);
-  color: #f6d99b;
+  color: var(--calid);
   border-radius: var(--radi-petit);
   padding: 10px 14px;
   font-size: 0.85rem;
@@ -729,7 +900,7 @@ button {
 
 .paraula:hover {
   color: var(--text);
-  background: rgba(79, 214, 168, 0.12);
+  background: var(--accent-fosc);
   text-decoration-color: var(--accent);
 }
 
@@ -761,7 +932,7 @@ button {
   background: var(--superficie-alta);
   border: 1px solid var(--vora-forta);
   border-radius: var(--radi);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 18px 50px rgba(20, 18, 12, 0.18);
   animation: targeta-entra 0.16s ease-out;
 }
 
@@ -872,15 +1043,15 @@ button {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  border: 1px solid #5a2a2a;
-  background: #1b1113;
+  border: 1px solid var(--error-vora);
+  background: var(--error-fons);
   border-radius: var(--radi-petit);
   padding: 14px;
-  color: #f0b9b9;
+  color: var(--error);
 }
 
 .targeta-explicacio__fallada strong {
-  color: #ffc9c9;
+  color: var(--error);
   font-weight: 600;
 }
 
@@ -983,7 +1154,7 @@ button {
 
 .so-paraula__boto:hover:not(:disabled),
 .so-paraula__reintenta:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--superficie-alta);
 }
 
 .so-paraula__boto:focus-visible,
@@ -998,7 +1169,7 @@ button {
 }
 
 .so-paraula__boto--sonant {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--accent-fosc);
   border-color: currentColor;
 }
 
@@ -1191,7 +1362,7 @@ a.boto {
 }
 
 .camp:hover:not(:disabled) {
-  border-color: #46525f;
+  border-color: var(--vora-forta);
 }
 
 .camp:focus-visible {
@@ -1206,7 +1377,7 @@ a.boto {
 }
 
 .camp[aria-invalid="true"] {
-  border-color: #7a3a3a;
+  border-color: var(--error);
 }
 
 /* El selector de fitxer, vestit de nou.
@@ -1250,8 +1421,8 @@ a.boto {
 }
 
 .camp-fitxer__boto:hover {
-  background: #222a34;
-  border-color: #46525f;
+  background: var(--superficie-alta);
+  border-color: var(--vora-forta);
 }
 
 /* L'anell de focus de l'input amagat l'ha de dibuixar l'etiqueta: si no, es pot
@@ -1263,7 +1434,7 @@ a.boto {
 }
 
 .camp-fitxer__entrada[aria-invalid="true"] + .camp-fitxer__boto {
-  border-color: #7a3a3a;
+  border-color: var(--error);
 }
 
 .camp-fitxer__entrada:disabled + .camp-fitxer__boto {
@@ -1334,9 +1505,9 @@ a.boto {
 
 .formulari__avis {
   margin: 0;
-  border: 1px solid #5a2a2a;
-  background: #1b1113;
-  color: #f0b9b9;
+  border: 1px solid var(--error-vora);
+  background: var(--error-fons);
+  color: var(--error);
   border-radius: var(--radi-petit);
   padding: 10px 14px;
   font-size: 0.85rem;

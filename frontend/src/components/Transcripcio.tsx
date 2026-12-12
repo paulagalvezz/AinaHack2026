@@ -9,20 +9,21 @@ import { indexSegmentActiu } from "@/lib/segments";
 import { formataTemps } from "@/lib/temps";
 
 /**
- * Píxels de marge per donar per arribada l'animació de desplaçament.
- *
- * `scrollTop` és fraccionari quan la pàgina té zoom o la pantalla no és a 1x, així que
- * la igualtat exacta amb el destí no es pot fer servir.
- */
-const TOLERANCIA_DESTI = 2;
-
-/**
  * Frames seguits sense que `scrollTop` es mogui que donen l'animació per acabada.
  *
- * Xarxa de seguretat per si no arriba mai al destí (la llista s'escurça a mig camí, el
- * navegador la retalla): sense això el vigilant no s'aturaria.
+ * És l'**única** condició d'acabament: vegeu `vigilaDesplacament`.
  */
 const FRAMES_QUIETS = 3;
+
+/**
+ * Topall dur de frames que el vigilant pot estar actiu.
+ *
+ * Si l'animació no arrenca mai (el destí ja era el lloc on som, el navegador la
+ * descarta), `quiets` no s'ompliria mai perquè `haMogut` es quedaria fals. Sense aquest
+ * topall la bandera quedaria encesa per sempre i els desplaçaments **de debò** manuals
+ * deixarien de tallar el seguiment, que és el contrari del que volem.
+ */
+const FRAMES_MAXIM = 150;
 
 interface Props {
   segments: Segment[];
@@ -37,8 +38,6 @@ interface Props {
   clauParaulaActiva?: string | null;
   /** Clau de la frase que té la targeta oberta, per marcar-ne el botó. */
   clauFraseActiva?: string | null;
-  /** Alçada del reproductor, per alinear-hi la columna a escriptori. */
-  alcada?: number;
 }
 
 /**
@@ -58,7 +57,6 @@ export function Transcripcio({
   alExplicarFrase,
   clauParaulaActiva = null,
   clauFraseActiva = null,
-  alcada,
 }: Props) {
   const indexActiu = indexSegmentActiu(segments, tempsActual);
 
@@ -79,30 +77,39 @@ export function Transcripcio({
   }, []);
 
   /**
-   * Vigila l'animació fins que arriba al destí, en comptes de confiar en un termini.
+   * Vigila l'animació fins que la llista **deixa de moure's**, no fins que toca el destí.
    *
-   * Sabem exactament on volem anar, així que l'arribada es pot comprovar: no cal
-   * endevinar quant triga l'animació, que depèn de la distància i de la màquina. Un
-   * termini fix sempre acaba sent massa curt per a una llista llarga, i llavors el
-   * panell pren el seu propi desplaçament per un de manual i es talla el seguiment.
+   * Abans s'acabava en tocar el destí, i d'aquí sortia un defecte intermitent: el
+   * navegador encua l'últim event `scroll` *després* dels `requestAnimationFrame` del
+   * mateix frame, i quan va just el reparteix al frame següent. El vigilant ja s'havia
+   * apagat, `alDesplacar` prenia aquell event per un desplaçament manual i el seguiment
+   * s'aturava tot sol just després que l'usuari el reprengués amb la pastilla —que per
+   * això es quedava posada— o fins i tot sense tocar res. Qualsevol feina de més per
+   * frame (el bucle dels subtítols, per exemple) feia caure l'event fora de l'únic
+   * frame de marge que hi havia.
+   *
+   * Que la llista porti uns quants frames quieta, en canvi, no depèn de cap marge: si
+   * encara arriba un event de l'animació, és que `scrollTop` s'ha mogut i el comptador
+   * torna a zero.
    */
-  const vigilaDesplacament = useCallback((llista: HTMLElement, desti: number) => {
+  const vigilaDesplacament = useCallback((llista: HTMLElement) => {
     if (refFrame.current !== null) cancelAnimationFrame(refFrame.current);
     refDesplacemNosaltres.current = true;
 
     let anterior = llista.scrollTop;
     let haMogut = false;
     let quiets = 0;
+    let frames = 0;
 
     const pas = () => {
       const ara = llista.scrollTop;
       if (ara !== anterior) haMogut = true;
       quiets = ara === anterior ? quiets + 1 : 0;
       anterior = ara;
+      frames += 1;
 
-      if (Math.abs(ara - desti) <= TOLERANCIA_DESTI || (haMogut && quiets >= FRAMES_QUIETS)) {
-        // Un frame més abans de tornar a escoltar: l'últim event `scroll` de l'animació
-        // encara pot estar en camí i el prendríem per manual.
+      if ((haMogut && quiets >= FRAMES_QUIETS) || frames >= FRAMES_MAXIM) {
+        // Un frame més abans de tornar a escoltar: marge per a l'últim event encuat.
         refFrame.current = requestAnimationFrame(() => {
           refFrame.current = null;
           refDesplacemNosaltres.current = false;
@@ -147,7 +154,7 @@ export function Transcripcio({
     const desti = Math.max(0, Math.min(centrat, llista.scrollHeight - llista.clientHeight));
     if (Math.abs(llista.scrollTop - desti) < 4) return;
 
-    vigilaDesplacament(llista, desti);
+    vigilaDesplacament(llista);
     llista.scrollTo({ top: desti, behavior: "smooth" });
   }, [indexActiu, segueix, vigilaDesplacament]);
 
@@ -200,7 +207,6 @@ export function Transcripcio({
       <ol
         ref={refLlista}
         className="transcripcio__llista"
-        style={alcada ? ({ "--alcada-reproductor": `${alcada}px` } as React.CSSProperties) : undefined}
         onScroll={alDesplacar}
         onWheel={alInterferir}
         onTouchMove={alInterferir}
