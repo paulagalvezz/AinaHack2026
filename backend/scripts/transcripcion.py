@@ -13,7 +13,8 @@ from silero_vad_lite import SileroVAD
 
 from cliente import get_client
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+# backend/scripts/transcripcion.py -> raiz del repositorio -> data/
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 SR = 16000
 FRAME_MOSTRES = 512

@@ -5,10 +5,23 @@ Repte 1
 ### Instal·lació
 
 ```bash
-pip install openai imageio-ffmpeg python-dotenv numpy silero-vad-lite
+python -m venv .venv
+.venv/Scripts/pip install -r backend/requirements.txt    # Windows
+.venv/bin/pip install -r backend/requirements.txt        # macOS / Linux
 ```
 
+També cal `ffmpeg` i `ffprobe` al PATH; no s'instal·len amb `pip`.
+
 La clau de l'API es llegeix de `AINA_API_KEY` al fitxer `.env` de l'arrel del repositori. Els vídeos es posen a `data/` i han de durar com a màxim 10 minuts.
+
+Per baixar i transcriure els vint vídeos del catàleg d'una tirada:
+
+```bash
+.venv/Scripts/python backend/scripts/seed.py
+```
+
+Cap vídeo es puja al repositori: cadascú se'ls baixa amb aquesta ordre. Vegeu
+`backend/README.md` per al detall.
 
 ### Flux complet
 
@@ -18,7 +31,8 @@ from definition import defineix
 from translate import tradueix_transcripcio
 from questions import genera_preguntes, corregeix
 
-video_id = processa_video("video.mp4", titol="Llicències obertes", url="https://...")  # transcriu i desa a la BD
+video_id = processa_video("video.mp4", titol="Llicències obertes", url="https://...",
+                          categoria="Història, ciència i llengua")                     # transcriu i desa a la BD
 transcripcio = carrega_transcripcio(video_id)                                          # segments curts amb temps
 
 traduccio = tradueix_transcripcio(transcripcio, "es")
@@ -33,7 +47,7 @@ resultat = corregeix(quiz, [0, 2, 1])
 Totes les transcripcions tenen el mateix format, de manera que es poden passar a qualsevol funció:
 
 ```python
-{"video_id", "titol", "durada", "segments": [{"id", "start", "end", "text", "words": [{"w", "start", "end"}]}]}
+{"video_id", "titol", "url", "categoria", "durada", "segments": [{"id", "start", "end", "text", "words": [{"w", "start", "end"}]}]}
 ```
 
 ---
@@ -77,13 +91,19 @@ La relació es fa paraula per paraula: cada paraula sap a quina finestra, a quin
 
 | Funció | Què fa |
 |---|---|
-| `processa_video(video, titol, url, force=False)` | Transcriu, relaciona i desa. Si el vídeo ja hi és, no fa res (amb `force=True` el torna a processar). Si es passa una `url` d'un vídeo ja desat, l'actualitza. |
+| `processa_video(video, titol, url, categoria, force=False)` | Transcriu, relaciona i desa. Si el vídeo ja hi és, no fa res (amb `force=True` el torna a processar). Si es passa una `url` o una `categoria` d'un vídeo ja desat, les actualitza sense tornar a transcriure. |
 | `carrega_transcripcio(video_id, tipus="segments")` | Recupera una transcripció. `tipus`: `"segments"` (curts), `"finestres"` o `"sencera"`. |
 | `context_paraula(video_id, segment_id, posicio)` | Per a una paraula clicada, retorna la paraula, els seus segons i la frase completa. |
 | `carrega_frases(video_id)` | Frases de la transcripció sencera. |
-| `llista_videos()` | Vídeos desats amb `id`, `titol`, `url` i `durada`. |
+| `llista_videos(categoria=None)` | Vídeos desats amb `id`, `titol`, `url`, `categoria` i `durada`. Amb `categoria`, només els d'aquella categoria (sense distingir majúscules). |
+| `llista_categories()` | Les categories que hi ha a la BD i quants vídeos té cadascuna. |
 
 Taules: `videos`, `finestres`, `segments`, `frases` i `paraules`. La taula `paraules` és la que relaciona les altres.
+
+La columna `videos.categoria` és la que filtra el catàleg, amb índex propi. Les bases de dades
+fetes abans que existís s'actualitzen soles en obrir-les: no cal esborrar res ni migrar a mà.
+Només hi surten els vídeos **ja transcrits**; la llista sencera que veu l'usuari és
+`catalog/videos.json`.
 
 ### `translate.py`
 

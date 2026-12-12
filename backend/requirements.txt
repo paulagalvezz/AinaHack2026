@@ -1,6 +1,13 @@
 # Bloc B — fonts de vídeo (enllaç i fitxer pujat)
 yt-dlp>=2026.1.1
 
+# Transcripcio, traduccio, definicions i preguntes (scripts/)
+openai>=1.60
+python-dotenv>=1.0
+numpy>=2.0
+silero-vad-lite>=0.2
+imageio-ffmpeg>=0.5
+
 # Per al quadern de proves (tests/proves.ipynb)
 ipykernel>=7.0
 nbformat>=5.11

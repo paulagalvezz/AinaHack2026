@@ -1,0 +1,182 @@
+[
+  {
+    "id": "CAT-001",
+    "categoria": "Notícies i actualitat",
+    "tipus_contingut": "Noticia temps",
+    "titol": "Castanyada amb núvols baixos| El temps a Catalunya – 3CatInfo matí - 31/10/2026",
+    "video_id": "LOqa0vEzXq8",
+    "url": "https://www.youtube.com/watch?v=LOqa0vEzXq8",
+    "durada": 166
+  },
+  {
+    "id": "CAT-002",
+    "categoria": "Notícies i actualitat",
+    "tipus_contingut": "Noticia geopolítica",
+    "titol": "Eisenkot presenta un govern per reconciliar Israel i reconstruir les aliances amb Occident",
+    "video_id": "rSpp4jqh7ss",
+    "url": "https://www.youtube.com/watch?v=rSpp4jqh7ss",
+    "durada": 110
+  },
+  {
+    "id": "CAT-003",
+    "categoria": "Notícies i actualitat",
+    "tipus_contingut": "Noticia tabac",
+    "titol": "El tabac s'encarirà més",
+    "video_id": "MSFKjNZJddU",
+    "url": "https://www.youtube.com/watch?v=MSFKjNZJddU",
+    "durada": 77
+  },
+  {
+    "id": "CAT-004",
+    "categoria": "Notícies i actualitat",
+    "tipus_contingut": "Noticia política",
+    "titol": "PP i Vox diuen que les negociacions per formar govern van per bon camí",
+    "video_id": "G6tKSYDImmI",
+    "url": "https://www.youtube.com/watch?v=G6tKSYDImmI",
+    "durada": 98
+  },
+  {
+    "id": "CAT-005",
+    "categoria": "Creadors i entreteniment",
+    "tipus_contingut": "Trailer show",
+    "titol": "Pila de Pendents amb Ania Posada | Tràiler",
+    "video_id": "4FENs3jgw28",
+    "url": "https://www.youtube.com/watch?v=4FENs3jgw28",
+    "durada": 48
+  },
+  {
+    "id": "CAT-006",
+    "categoria": "Creadors i entreteniment",
+    "tipus_contingut": "Discurs",
+    "titol": "El discurs punyent de Juliana Canet als Premis Ondas: “Catalunya és un país ocupat des de fa segles”",
+    "video_id": "gonghwXje8w",
+    "url": "https://www.youtube.com/watch?v=gonghwXje8w",
+    "durada": 49
+  },
+  {
+    "id": "CAT-007",
+    "categoria": "Creadors i entreteniment",
+    "tipus_contingut": "Unboxing de xuxes",
+    "titol": "TikTok video #7716317089560136982",
+    "video_id": "tt_7716317089560136982",
+    "url": "https://vm.tiktok.com/ZGd44bdHy/",
+    "durada": 92
+  },
+  {
+    "id": "CAT-008",
+    "categoria": "Creadors i entreteniment",
+    "tipus_contingut": "Reflexió",
+    "titol": "chit-chat ara és xit-xat🧏🏻‍♀️ entre amigues🧏🏻‍♀️",
+    "video_id": "tt_7667652999564610838",
+    "url": "https://vm.tiktok.com/ZGd444Emf/",
+    "durada": 142
+  },
+  {
+    "id": "CAT-009",
+    "categoria": "Història, ciència i llengua",
+    "tipus_contingut": "Curiositat llengua",
+    "titol": "El déu-n’hi-do té molta més història del que et penses. Abans no voli...",
+    "video_id": "tt_7715161168586837281",
+    "url": "https://vm.tiktok.com/ZGd44p1D2/",
+    "durada": 40
+  },
+  {
+    "id": "CAT-010",
+    "categoria": "Història, ciència i llengua",
+    "tipus_contingut": "Ciencia",
+    "titol": "Caram amb en Fahrenheit!",
+    "video_id": "Qz-zbcemBh0",
+    "url": "https://www.youtube.com/watch?v=Qz-zbcemBh0",
+    "durada": 283
+  },
+  {
+    "id": "CAT-011",
+    "categoria": "Història, ciència i llengua",
+    "tipus_contingut": "Historia de catalunya",
+    "titol": "HIstòria de Catalunya en 3 minuts",
+    "video_id": "_sXtZAw3oAA",
+    "url": "https://www.youtube.com/watch?v=_sXtZAw3oAA",
+    "durada": 236
+  },
+  {
+    "id": "CAT-012",
+    "categoria": "Història, ciència i llengua",
+    "tipus_contingut": "Defensa català",
+    "titol": "En Jaume Alonso-Cuevillas i Sayrol ens ha fet un vídeo per animar els...",
+    "video_id": "tt_7427168782369492256",
+    "url": "https://vm.tiktok.com/ZGd44XPDF/",
+    "durada": 62
+  },
+  {
+    "id": "CAT-013",
+    "categoria": "Esports",
+    "tipus_contingut": "Resum jornada futbol",
+    "titol": "El resum de la jornada 11 deTercera",
+    "video_id": "S6b09W1lMHQ",
+    "url": "https://www.youtube.com/watch?v=S6b09W1lMHQ",
+    "durada": 165
+  },
+  {
+    "id": "CAT-014",
+    "categoria": "Esports",
+    "tipus_contingut": "Paraules futbolista",
+    "titol": "ÀLEX CAMPOS CAM 🎥 | ANOTHER DREAM DEBUT IN THE CHAMPIONS LEAGUE ✨ | FC Barcelona 🔵🔴",
+    "video_id": "7wUer08NdWE",
+    "url": "https://www.youtube.com/watch?v=7wUer08NdWE",
+    "durada": 143
+  },
+  {
+    "id": "CAT-015",
+    "categoria": "Esports",
+    "tipus_contingut": "Retransmissió",
+    "titol": "Ansu Fati passa a la història de la Champions: \"Gol del nen\"",
+    "video_id": "Wp4PQeveuOQ",
+    "url": "https://www.youtube.com/watch?v=Wp4PQeveuOQ",
+    "durada": 119
+  },
+  {
+    "id": "CAT-016",
+    "categoria": "Esports",
+    "tipus_contingut": "Pilates en català",
+    "titol": "Presentació",
+    "video_id": "LXM9sJZvqgc",
+    "url": "https://www.youtube.com/watch?v=LXM9sJZvqgc",
+    "durada": 283
+  },
+  {
+    "id": "CAT-017",
+    "categoria": "Humor i sàtira",
+    "tipus_contingut": "Buenafuente",
+    "titol": "Si ets fan de \"Star Trek\", t'encantarà la versió de Buenafuente | Arxiu 3CatHumor",
+    "video_id": "zcLVCNHJTy4",
+    "url": "https://www.youtube.com/watch?v=zcLVCNHJTy4",
+    "durada": 163
+  },
+  {
+    "id": "CAT-018",
+    "categoria": "Humor i sàtira",
+    "tipus_contingut": "APM",
+    "titol": "La Nerea visita la PILONA de REUS 🛑 – ON FALLA!",
+    "video_id": "Jcpe1jBSvhc",
+    "url": "https://www.youtube.com/watch?v=Jcpe1jBSvhc",
+    "durada": 208
+  },
+  {
+    "id": "CAT-019",
+    "categoria": "Humor i sàtira",
+    "tipus_contingut": "Marc Giró",
+    "titol": "Marc Giró analitza la rutina matinera d’Ashton Hall a l’“Està passant”",
+    "video_id": "nzsBPoZMMjI",
+    "url": "https://www.youtube.com/watch?v=nzsBPoZMMjI",
+    "durada": 245
+  },
+  {
+    "id": "CAT-020",
+    "categoria": "Humor i sàtira",
+    "tipus_contingut": "APM esport",
+    "titol": "La MÒNICA viu el BM GRANOLLERS - BARÇA d’HANDBOL 🏐  - MÒNICASPORTS",
+    "video_id": "tCDcFeZW0g4",
+    "url": "https://www.youtube.com/watch?v=tCDcFeZW0g4",
+    "durada": 122
+  }
+]
