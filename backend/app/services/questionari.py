@@ -517,7 +517,6 @@ def plantilla_per_defecte(llico: Llico) -> tuple[Questionari, _ContextOberta]:
 _MIDA_CACHE = 200
 _memoria: "OrderedDict[str, tuple[Questionari, _ContextOberta]]" = OrderedDict()
 _en_curs: dict[str, asyncio.Task[tuple[Questionari, _ContextOberta]]] = {}
-_servits: dict[str, int] = {}
 
 
 def clau_cache(llico: Llico) -> str:
@@ -540,7 +539,6 @@ def buida_cache() -> None:
     """Només per a les proves."""
     _memoria.clear()
     _en_curs.clear()
-    _servits.clear()
 
 
 def hi_ha_a_la_cache(llico: Llico) -> bool:
@@ -641,12 +639,14 @@ async def obte_questionari(id_llico: str) -> Questionari:
         )
 
     questionari, _ = await _amb_cache(llico)
-    _servits[id_llico] = len(questionari.preguntes)
     return questionari
 
 
-def total_servit(id_llico: str) -> int | None:
-    return _servits.get(id_llico)
+def totals_valids(id_llico: str) -> set[int]:
+    # Sense estat: ha de valer també després de reiniciar el servidor. ALIA en fa
+    # sempre 3 i la plantilla és determinista per a cada lliçó.
+    llico = cerca_llico(id_llico)
+    return {3, len(plantilla_per_defecte(llico)[0].preguntes)}
 
 
 # ---------------------------------------------------------------------------

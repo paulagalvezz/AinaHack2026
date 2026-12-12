@@ -30,7 +30,7 @@ from app.services.questionari import (
     Questionari,
     avalua_resposta,
     obte_questionari,
-    total_servit,
+    totals_valids,
 )
 
 encaminador = APIRouter(prefix="/api/questionari", tags=["questionari"])
@@ -106,16 +106,11 @@ async def avalua(peticio: PeticioAvaluacio) -> Avaluacio:
 def desa_resultat(
     peticio: PeticioResultat, usuari: dict[str, Any] = Depends(auth.usuari_actual)
 ) -> dict[str, Any]:
-    servit = total_servit(peticio.id_llico)
-    if servit is None:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "codi": "QUESTIONARI_DESCONEGUT",
-                "missatge": "Aquest qüestionari no s'ha preparat al servidor. Torna'l a obrir.",
-            },
-        )
-    if peticio.total != servit or peticio.encerts > peticio.total:
+    try:
+        valids = totals_valids(peticio.id_llico)
+    except ErrorLlico as error:
+        raise _sense_llico(error) from error
+    if peticio.total not in valids or peticio.encerts > peticio.total:
         raise HTTPException(
             status_code=422,
             detail={

@@ -90,7 +90,13 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
 
   // El vídeo ha acabat. Ve com a avís del reproductor i no com a estat, perquè
   // tancar el qüestionari no l'hagi de «desfer» perquè no es torni a obrir.
-  const alAcabarElVideo = useCallback(() => obreQuestionari("final"), [obreQuestionari]);
+  const alAcabarElVideo = useCallback(
+    (event?: React.SyntheticEvent<HTMLVideoElement>) => {
+      marcaCompletat(id, event?.currentTarget.duration ?? 0);
+      obreQuestionari("final");
+    },
+    [id, obreQuestionari],
+  );
   const control = useReproductor({ alAcabar: alAcabarElVideo });
   const { pausa, reprodueix, saltaA, preparat, reproduint, tempsActual, durada, refVideo } = control;
   const { carregant: carregantSessio } = useSessio();
@@ -201,23 +207,15 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     desaSegon(id, tempsActual);
   }, [tempsActual, reproduint, id]);
 
-  const teLlico = Boolean(resultat?.llico);
-  useEffect(() => {
-    const video = refVideo.current;
-    if (!teLlico || !video) return;
-    const alAcabar = () => marcaCompletat(id, video.duration);
-    video.addEventListener("ended", alAcabar);
-    return () => video.removeEventListener("ended", alAcabar);
-  }, [teLlico, id, refVideo]);
-
   const alExplicarParaula = useCallback(
-    (explicacio: Explicacio) => {
+    (explicacio: Explicacio, traduccio?: string) => {
       if (seleccio?.mena !== "paraula") return;
       void desaParaulaConsultada({
         id_llico: id,
         segment: Number.parseInt(seleccio.clau, 10) || 0,
         paraula: seleccio.terme,
         explicacio,
+        traduccio,
       });
     },
     [seleccio, id],

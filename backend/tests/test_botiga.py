@@ -28,7 +28,7 @@ def entorn(tmp_path: Path):
 
 
 def _registra(client: TestClient, email: str = "anna@prova.cat") -> int:
-    resposta = client.post("/api/auth/registre", json={"nom": "Anna", "email": email, "contrasenya": "contrasenya123"})
+    resposta = client.post("/api/auth/registre", json={"nom": "Anna", "email": email, "contrasenya": "contrasenya123", "idioma": "es"})
     assert resposta.status_code == 201
     return resposta.json()["id"]
 

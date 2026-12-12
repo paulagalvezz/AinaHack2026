@@ -76,7 +76,7 @@ export class ErrorApi extends Error {
 }
 
 interface OpcionsPeticio {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "PATCH";
   cos?: unknown;
 }
 
@@ -128,6 +128,12 @@ export interface Usuari {
   id: number;
   nom: string;
   email: string;
+  idioma: string;
+}
+
+export interface Idioma {
+  codi: string;
+  nom: string;
 }
 
 export interface Punts {
@@ -160,8 +166,28 @@ export function estatDesDelBackend(estat: "començat" | "completat" | undefined)
   return estat === "començat" ? "comencat" : "sense-comencar";
 }
 
-export function registra(nom: string, email: string, contrasenya: string): Promise<Usuari> {
-  return demana<Usuari>("/api/auth/registre", { method: "POST", cos: { nom, email, contrasenya } });
+export function registra(nom: string, email: string, contrasenya: string, idioma: string): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/registre", { method: "POST", cos: { nom, email, contrasenya, idioma } });
+}
+
+export function actualitzaJo(canvis: { nom?: string; idioma?: string }): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/jo", { method: "PATCH", cos: canvis });
+}
+
+let idiomes: Promise<Idioma[]> | null = null;
+
+export function obteIdiomes(): Promise<Idioma[]> {
+  idiomes ??= demana<Idioma[]>("/api/idiomes")
+    .then((llista) => [...llista].sort((a, b) => a.nom.localeCompare(b.nom, "ca")))
+    .catch((error: unknown) => {
+      idiomes = null;
+      throw error;
+    });
+  return idiomes;
+}
+
+export function tradueix(text: string, idioma: string): Promise<{ traduccio: string; idioma: string }> {
+  return demana("/api/traduccio", { method: "POST", cos: { text, idioma } });
 }
 
 export function entra(email: string, contrasenya: string): Promise<Usuari> {

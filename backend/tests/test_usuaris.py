@@ -55,7 +55,7 @@ def client() -> TestClient:
 
 def _registra(client: TestClient, email: str = "anna@exemple.cat", nom: str = "Anna"):
     return client.post(
-        "/api/auth/registre", json={"nom": nom, "email": email, "contrasenya": CONTRASENYA}
+        "/api/auth/registre", json={"nom": nom, "email": email, "contrasenya": CONTRASENYA, "idioma": "es"}
     )
 
 
@@ -74,7 +74,7 @@ def _resum(client: TestClient) -> dict:
 def test_registre_jo_logout_i_login(client: TestClient):
     resposta = _registra(client)
     assert resposta.status_code == 201
-    assert resposta.json() == {"id": 1, "nom": "Anna", "email": "anna@exemple.cat"}
+    assert resposta.json() == {"id": 1, "nom": "Anna", "email": "anna@exemple.cat", "idioma": "es"}
     galeta = resposta.headers["set-cookie"].lower()
     assert "sessio=" in galeta and "httponly" in galeta and "samesite=lax" in galeta
     assert "path=/" in galeta and "max-age=2592000" in galeta and "secure" not in galeta
@@ -115,9 +115,9 @@ def test_email_repetit_amb_majuscules(client: TestClient):
 @pytest.mark.parametrize(
     "cos",
     [
-        {"nom": "Anna", "email": "anna@exemple.cat", "contrasenya": "curta"},
-        {"nom": "Anna", "email": "no-es-correu", "contrasenya": CONTRASENYA},
-        {"nom": "   ", "email": "anna@exemple.cat", "contrasenya": CONTRASENYA},
+        {"nom": "Anna", "email": "anna@exemple.cat", "contrasenya": "curta", "idioma": "es"},
+        {"nom": "Anna", "email": "no-es-correu", "contrasenya": CONTRASENYA, "idioma": "es"},
+        {"nom": "   ", "email": "anna@exemple.cat", "contrasenya": CONTRASENYA, "idioma": "es"},
     ],
 )
 def test_registre_invalid(client: TestClient, cos: dict):

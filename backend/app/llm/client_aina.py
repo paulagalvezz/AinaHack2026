@@ -24,6 +24,7 @@ registre = logging.getLogger(__name__)
 URL_BASE = "https://hackathon-api.applied-intelligence.bsc.es/v1"
 
 MODEL_LLM = "alia-40b"
+MODEL_TRADUCCIO = "salamandra-ta-7b"
 
 # Perfil ràpid d'ALIA segons la guia: sense raonament, temperature 0.1.
 TEMPERATURA_RAPIDA = 0.1
@@ -117,17 +118,30 @@ async def demana_alia(
     com ho documenta la guia per a l'SDK d'OpenAI; quan està actiu, el text arriba a
     `message.reasoning_content` i aquí no el volem.
     """
+    return await _completa(
+        model=MODEL_LLM,
+        messages=missatges,
+        temperature=temperatura,
+        max_tokens=max_tokens,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )
+
+
+async def demana_traduccio(prompt: str) -> str:
+    return await _completa(
+        model=MODEL_TRADUCCIO,
+        messages=[{"role": "system", "content": ""}, {"role": "user", "content": prompt}],
+        temperature=0.0,
+        max_tokens=1024,
+    )
+
+
+async def _completa(**parametres: Any) -> str:
     client = _obte_client()
 
     try:
         async with _obte_semafor():
-            resposta = await client.chat.completions.create(
-                model=MODEL_LLM,
-                messages=missatges,  # type: ignore[arg-type]
-                temperature=temperatura,
-                max_tokens=max_tokens,
-                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
-            )
+            resposta = await client.chat.completions.create(**parametres)
     except APITimeoutError as error:
         raise ErrorModel("El servei de models ha trigat massa a respondre.", "TEMPS_EXHAURIT") from error
     except APIConnectionError as error:

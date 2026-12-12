@@ -1,5 +1,5 @@
 import { desaParaula, ErrorApi, type Explicacio, type ParaulaPerDesar } from "./api";
-import { avisa, estatSessio, refrescaResum } from "./sessioEstat";
+import { ambReintent, avisa, avisaFallada, estatSessio, refrescaResum } from "./sessioEstat";
 
 const CLAU = "paraules";
 
@@ -31,35 +31,38 @@ export async function desaParaulaConsultada({
   segment,
   paraula,
   explicacio,
+  traduccio,
 }: {
   id_llico: string;
   segment: number;
   paraula: string;
   explicacio: Explicacio;
+  traduccio?: string;
 }): Promise<void> {
   const entrada: ParaulaPerDesar = {
     id_llico,
     segment,
     paraula,
+    traduccio: traduccio ?? null,
     definicio: explicacio.que_vol_dir,
     sinonim: explicacio.sinonim_facil,
   };
 
   if (!estatSessio().usuari) {
     const dades = llegeix();
-    if (!dades.some((desada) => mateixa(desada, entrada))) {
-      escriu([...dades, { ...entrada, data: new Date().toISOString() }]);
-    }
+    const desada = dades.find((d) => mateixa(d, entrada));
+    if (!desada) escriu([...dades, { ...entrada, data: new Date().toISOString() }]);
+    else if (traduccio) escriu(dades.map((d) => (d === desada ? { ...d, traduccio } : d)));
     return;
   }
 
   try {
-    const { nova, punts } = await desaParaula(entrada);
+    const { nova, punts } = await ambReintent(() => desaParaula(entrada));
     if (!nova) return;
     if (punts.xp) avisa(`+${punts.xp} XP`);
     await refrescaResum();
-  } catch {
-    /* desar la paraula no pot trencar la targeta */
+  } catch (error) {
+    avisaFallada(error);
   }
 }
 

@@ -61,7 +61,7 @@ def entorn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 def client() -> TestClient:
     client = TestClient(aplicacio)
     resposta = client.post(
-        "/api/auth/registre", json={"nom": "Anna", "email": "anna@prova.cat", "contrasenya": "contrasenya123"}
+        "/api/auth/registre", json={"nom": "Anna", "email": "anna@prova.cat", "contrasenya": "contrasenya123", "idioma": "es"}
     )
     assert resposta.status_code == 201
     return client

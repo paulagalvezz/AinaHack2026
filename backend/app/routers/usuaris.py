@@ -8,7 +8,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from app.routers import cataleg
-from app.services import auth, punts, usuaris
+from app.services import auth, idiomes, punts, usuaris
 
 encaminador = APIRouter(prefix="/api", tags=["usuaris"])
 
@@ -21,6 +21,12 @@ class Registre(BaseModel):
     nom: str
     email: str
     contrasenya: str
+    idioma: str
+
+
+class CanvisUsuari(BaseModel):
+    nom: str | None = None
+    idioma: str | None = None
 
 
 class Login(BaseModel):
@@ -32,6 +38,7 @@ class Usuari(BaseModel):
     id: int
     nom: str
     email: str
+    idioma: str
 
 
 class Progres(BaseModel):
@@ -101,6 +108,11 @@ def _durada(id_llico: str) -> float:
     )
 
 
+def _comprova_idioma(idioma: str) -> None:
+    if not idiomes.es_suportat(idioma):
+        raise _error(422, "IDIOMA_NO_SUPORTAT", "Aquest idioma no és a la llista de traduccions.")
+
+
 def normalitza_paraula(paraula: str) -> str:
     return paraula.strip(_VORA).lower()
 
@@ -115,8 +127,11 @@ def registre(dades: Registre, resposta: Response) -> dict[str, Any]:
         raise _invalid("El correu no és vàlid.")
     if len(dades.contrasenya) < MINIM_CONTRASENYA:
         raise _invalid(f"La contrasenya ha de tenir almenys {MINIM_CONTRASENYA} caràcters.")
+    _comprova_idioma(dades.idioma)
     sal = auth.nova_sal()
-    usuari = usuaris.crea_usuari(nom, email, auth.hash_contrasenya(dades.contrasenya, sal), sal)
+    usuari = usuaris.crea_usuari(
+        nom, email, auth.hash_contrasenya(dades.contrasenya, sal), sal, dades.idioma
+    )
     if usuari is None:
         raise _error(status.HTTP_409_CONFLICT, "EMAIL_REPETIT", "Aquest correu ja està registrat.")
     auth.obre_sessio(resposta, usuari["id"])
@@ -146,6 +161,21 @@ def logout(sessio: str | None = Cookie(default=None)) -> Response:
 @encaminador.get("/auth/jo", response_model=Usuari)
 def jo(usuari: dict[str, Any] = Depends(auth.usuari_actual)) -> dict[str, Any]:
     return usuari
+
+
+@encaminador.patch("/auth/jo", response_model=Usuari)
+def actualitza_jo(
+    dades: CanvisUsuari, usuari: dict[str, Any] = Depends(auth.usuari_actual)
+) -> dict[str, Any]:
+    canvis: dict[str, str] = {}
+    if dades.nom is not None:
+        if not dades.nom.strip():
+            raise _invalid("Cal escriure un nom.")
+        canvis["nom"] = dades.nom.strip()
+    if dades.idioma is not None:
+        _comprova_idioma(dades.idioma)
+        canvis["idioma"] = dades.idioma
+    return usuaris.actualitza_usuari(usuari["id"], canvis)
 
 
 @encaminador.put("/progres/{id_llico}", response_model=RespostaProgres)

@@ -2,6 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 
+import { preferencies } from "@/lib/preferencies";
+
 /**
  * Control programàtic del vídeo. És la base d'A-3, A-4 i A-5: clicar una frase crida
  * `saltaA`, clicar una paraula crida `pausa` abans de demanar res, i la tornada al
@@ -74,6 +76,7 @@ export function useReproductor({ alAcabar }: OpcionsReproductor = {}): Reproduct
     onLoadedMetadata: useCallback(() => {
       const video = refVideo.current;
       if (!video) return;
+      video.defaultPlaybackRate = video.playbackRate = preferencies().velocitat;
       setDurada(Number.isFinite(video.duration) ? video.duration : 0);
       setPreparat(true);
       setError(null);

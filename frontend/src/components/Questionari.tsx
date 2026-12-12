@@ -11,7 +11,7 @@ import {
   type Questionari as DadesQuestionari,
 } from "@/lib/questionari";
 import { useSessio } from "@/lib/sessio";
-import { avisa, refrescaResum } from "@/lib/sessioEstat";
+import { ambReintent, avisa, avisaFallada, refrescaResum } from "@/lib/sessioEstat";
 import { formataTemps } from "@/lib/temps";
 
 /**
@@ -475,7 +475,7 @@ function Resultat({
   useEffect(() => {
     if (!usuari || refEnviat.current) return;
     refEnviat.current = true;
-    desaResultatQuiz(idLlico, bones, total)
+    ambReintent(() => desaResultatQuiz(idLlico, bones, total))
       .then(({ primer_intent, punts: guanyat }) => {
         if (!primer_intent) {
           setPunts("Només puntua el primer intent de cada qüestionari.");
@@ -489,7 +489,10 @@ function Resultat({
           setPunts("Aquesta vegada no has guanyat punts.");
         }
       })
-      .catch(() => setPunts("No s'han pogut guardar els punts."));
+      .catch((error: unknown) => {
+        avisaFallada(error);
+        setPunts("No s'han pogut guardar els punts.");
+      });
   }, [usuari, idLlico, bones, total]);
 
   return (

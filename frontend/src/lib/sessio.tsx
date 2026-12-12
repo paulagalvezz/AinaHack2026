@@ -18,7 +18,8 @@ interface ValorSessio {
   resum: api.Resum | null;
   carregant: boolean;
   entra: (email: string, contrasenya: string) => Promise<void>;
-  registra: (nom: string, email: string, contrasenya: string) => Promise<void>;
+  registra: (nom: string, email: string, contrasenya: string, idioma: string) => Promise<void>;
+  actualitza: (canvis: { nom?: string; idioma?: string }) => Promise<void>;
   surt: () => Promise<void>;
   refresca: () => Promise<void>;
 }
@@ -50,6 +51,18 @@ export function SessioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const alTornar = () => {
+      if (document.visibilityState === "visible" && estatSessio().usuari) void refrescaResum();
+    };
+    window.addEventListener("focus", alTornar);
+    document.addEventListener("visibilitychange", alTornar);
+    return () => {
+      window.removeEventListener("focus", alTornar);
+      document.removeEventListener("visibilitychange", alTornar);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!avis) return;
     const temporitzador = setTimeout(() => canviaSessio({ avis: null }), 2500);
     return () => clearTimeout(temporitzador);
@@ -59,8 +72,12 @@ export function SessioProvider({ children }: { children: React.ReactNode }) {
     await obre(await api.entra(email, contrasenya));
   }, []);
 
-  const registra = useCallback(async (nom: string, email: string, contrasenya: string) => {
-    await obre(await api.registra(nom, email, contrasenya));
+  const registra = useCallback(async (nom: string, email: string, contrasenya: string, idioma: string) => {
+    await obre(await api.registra(nom, email, contrasenya, idioma));
+  }, []);
+
+  const actualitza = useCallback(async (canvis: { nom?: string; idioma?: string }) => {
+    canviaSessio({ usuari: await api.actualitzaJo(canvis) });
   }, []);
 
   const surt = useCallback(async () => {
@@ -72,8 +89,8 @@ export function SessioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const valor = useMemo<ValorSessio>(
-    () => ({ usuari, resum, carregant, entra, registra, surt, refresca: refrescaResum }),
-    [usuari, resum, carregant, entra, registra, surt],
+    () => ({ usuari, resum, carregant, entra, registra, actualitza, surt, refresca: refrescaResum }),
+    [usuari, resum, carregant, entra, registra, actualitza, surt],
   );
 
   return (

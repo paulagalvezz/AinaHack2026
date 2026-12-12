@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { Explicacio } from "@/lib/api";
+import { tradueix, type Explicacio } from "@/lib/api";
 import { obteExplicacio, obteExplicacioFrase } from "@/lib/explicacions";
+import { useIdioma } from "@/lib/useIdioma";
+
+import { useIdiomes } from "./SelectorIdioma";
 
 import { SoFrase } from "./SoFrase";
 import { SoParaula } from "./SoParaula";
@@ -24,8 +27,13 @@ interface Props {
   alTancar: () => void;
   /** Tanca i reprèn la reproducció. Només des del botó explícit. */
   alContinuar: () => void;
-  alExplicar?: (explicacio: Explicacio) => void;
+  alExplicar?: (explicacio: Explicacio, traduccio?: string) => void;
 }
+
+type EstatTraduccio =
+  | { fase: "carregant"; idioma: string }
+  | { fase: "llesta"; idioma: string; terme: string | null; text: string }
+  | { fase: "error"; idioma: string; missatge: string };
 
 type Estat =
   | { fase: "carregant" }
@@ -74,6 +82,10 @@ export function TargetaExplicacio({
   const refCaixa = useRef<HTMLDivElement>(null);
   const etiquetes = ETIQUETES[mena];
   const refAlExplicar = useRef(alExplicar);
+  const idioma = useIdioma();
+  const { idiomes } = useIdiomes();
+  const [traduccio, setTraduccio] = useState<EstatTraduccio | null>(null);
+  const nomIdioma = idiomes?.find((i) => i.codi === traduccio?.idioma)?.nom ?? traduccio?.idioma;
 
   useEffect(() => {
     refAlExplicar.current = alExplicar;
@@ -142,6 +154,24 @@ export function TargetaExplicacio({
     setIntent((n) => n + 1);
   }, []);
 
+  const tradueixExplicacio = useCallback(
+    (explicacio: Explicacio) => {
+      const desti = idioma;
+      setTraduccio({ fase: "carregant", idioma: desti });
+      const peticio =
+        mena === "paraula"
+          ? Promise.all([tradueix(terme, desti), tradueix(explicacio.que_vol_dir_aqui, desti)])
+          : Promise.all([null, tradueix(terme, desti)]);
+      peticio
+        .then(([traduitTerme, traduitText]) => {
+          setTraduccio({ fase: "llesta", idioma: desti, terme: traduitTerme?.traduccio ?? null, text: traduitText.traduccio });
+          if (traduitTerme) refAlExplicar.current?.(explicacio, traduitTerme.traduccio);
+        })
+        .catch((e: Error) => setTraduccio({ fase: "error", idioma: desti, missatge: e.message }));
+    },
+    [idioma, mena, terme],
+  );
+
   return (
     <div
       ref={refCaixa}
@@ -189,9 +219,38 @@ export function TargetaExplicacio({
         {estat.fase === "llesta" ? (
           <ContingutExplicacio explicacio={estat.explicacio} titols={etiquetes.blocs} />
         ) : null}
+
+        {traduccio ? (
+          <div className="explicacio__bloc targeta-explicacio__traduccio" aria-live="polite">
+            <p className="explicacio__clau">Traducció ({nomIdioma})</p>
+            {traduccio.fase === "carregant" ? (
+              <div aria-busy="true" aria-label="Traduint">
+                <div className="esquelet esquelet--linia" />
+                <div className="esquelet esquelet--linia esquelet--curta" />
+              </div>
+            ) : null}
+            {traduccio.fase === "llesta" ? (
+              <>
+                {traduccio.terme ? <p className="explicacio__valor explicacio__valor--destacat">{traduccio.terme}</p> : null}
+                <p className="explicacio__valor">{traduccio.text}</p>
+              </>
+            ) : null}
+            {traduccio.fase === "error" ? (
+              <p className="explicacio__valor" role="alert">
+                {traduccio.missatge}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="targeta-explicacio__peu">
+        {estat.fase === "llesta" &&
+        (!traduccio || traduccio.fase === "error" || traduccio.idioma !== idioma) ? (
+          <button type="button" className="boto" onClick={() => tradueixExplicacio(estat.explicacio)}>
+            Tradueix
+          </button>
+        ) : null}
         <button type="button" className="boto boto--principal" onClick={alContinuar}>
           Continua el vídeo
         </button>

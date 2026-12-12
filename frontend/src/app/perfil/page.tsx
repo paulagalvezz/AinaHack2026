@@ -52,7 +52,7 @@ function Perfil() {
     return () => {
       viu = false;
     };
-  }, [intent]);
+  }, [intent, resum]);
 
   const tornaHoAProvar = () => {
     setError(null);
