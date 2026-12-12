@@ -28,11 +28,16 @@ export interface Reproductor {
     onPlay: () => void;
     onPause: () => void;
     onSeeked: () => void;
+    onEnded?: () => void;
     onError: () => void;
   };
 }
 
-export function useReproductor(): Reproductor {
+export interface OpcionsReproductor {
+  alAcabar?: () => void;
+}
+
+export function useReproductor({ alAcabar }: OpcionsReproductor = {}): Reproductor {
   const refVideo = useRef<HTMLVideoElement | null>(null);
   const [tempsActual, setTempsActual] = useState(0);
   const [durada, setDurada] = useState(0);
@@ -76,6 +81,10 @@ export function useReproductor(): Reproductor {
     onPlay: useCallback(() => setReproduint(true), []),
     onPause: useCallback(() => setReproduint(false), []),
     onSeeked: useCallback(() => setTempsActual(refVideo.current?.currentTime ?? 0), []),
+    // C-17: el senyal de fi arriba de l'element, no de comparar temps amb durada.
+    // Amb `timeupdate` l'últim avís pot quedar-se a mig segon del final i el
+    // qüestionari no s'obriria mai.
+    onEnded: alAcabar,
     onError: useCallback(() => {
       setPreparat(false);
       setError("No s'ha pogut carregar el vídeo. Comprova que el fitxer existeixi a la carpeta «media».");

@@ -97,6 +97,44 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R86 | R-1 | `POST /api/resum` dues vegades seguides | 1a ~2,7 s; 2a i 3a **6–9 ms** amb els **mateixos bytes**: la cache del servei | R-1 ✅ |
 | R87 | R-1 | `POST /api/resum` amb una lliçó que no existeix | **404** amb `detail = {codi: SENSE_LLICO, missatge}` **en català** | R-1 ✅ |
 | R88 | R-1 | Tallar la petició del resum i prémer «Torna-ho a provar» | Avís **en català** amb `role="alert"`, i el reintent **recupera** el resum | R-1 ✅ |
+| R89 | C-17 | Sense iniciar el vídeo, prémer «Fes el qüestionari». Repetir-ho mentre es reprodueix | «Posa't a prova» en tots dos casos. El vídeo queda en pausa i el diàleg rep el focus | C-17 ✅ |
+| R90 | C-17 | Recarregar la lliçó, passar de la meitat i deixar que acabi el vídeo | Un sol `POST /api/questionari` abans del final. El diàleg s'obre amb «Has acabat el vídeo» quan arriba `ended` | C-17 ✅ |
+| R91 | C-17 | Fallar la primera i encertar la segona. Mirar la xarxa | La primera marca la tria i la resposta bona, i indica el minut si es coneix. La segona diu «Correcte». Cap petició en respondre | C-17 ✅ |
+| R92 | C-17 | Provar espais en blanc i després escriure una resposta oberta | Amb espais no es pot enviar. Un sol `POST /api/questionari/avalua` en comprovar-la. Si el model dubta, compta com a encert | C-17 ✅ |
+| R93 | C-17 | Acabar, repetir, tancar amb Escape i tornar a obrir | El marcador compta els encerts. Repetir comença de zero amb les mateixes preguntes. Tancar no torna a obrir el diàleg ni reprèn el vídeo | C-17 ✅ |
+| R94 | C-17 | Simular un 503 en generar i en avaluar. Restablir el servei i prémer «Torna-ho a provar» | Avís en català, un únic botó de reintent i recuperació. Es conserva la resposta escrita | C-17 ✅ |
+| R95 | C-17 | Simular `codi: plantilla` i reobrir amb el servei recuperat | Primer avís i una pregunta general. En reobrir es demanen les tres preguntes de nou | C-17 ✅ |
+
+## Ronda C-17 · el qüestionari (12/12)
+
+R89–R95 a Chrome 145 amb `noticies`, a 1568 i 375 px. Amb ALIA i CatDecide reals,
+un error, un encert i una resposta amb dubte han donat **2 de 3**. Una resposta fora
+de tema ha rebut un «no» i la indicació **0:39**. En una reproducció amb precàrrega
+hi ha hagut una petició per obtenir les preguntes i una per avaluar la resposta oberta.
+S'han simulat els 503 i la plantilla a Chrome. Les proves de servei cobreixen el
+reintent, la plantilla i la deduplicació de peticions simultànies. S'han afegit
+proves per a enunciats i cites repetits i per a opcions incorrectes que apareixen
+literalment a la transcripció. El filtre no detecta totes les ambigüitats ni
+corregeix noms mal transcrits. A «noticies», per exemple, un topònim apareix
+escrit de dues maneres diferents i el model les ha tractades com a opcions diferents.
+La compilació de producció amb Webpack i les 76 proves del servei i del client
+de decisió han passat sense els canvis locals del resum.
+
+S'han revisat R1–R88 amb els controls actuals i aquestes equivalències:
+
+- R8, R10, R19 i R44 segueixen el redisseny i A-10. Barra nativa, una columna,
+  dos àudios de frase. Salt fins a 95,2 s amb subtítol i transcripció coincidents.
+  R27 es cobreix amb el 503 de R32 perquè `SIMULA_FALLADA` ja no existeix.
+- R15 ha mantingut el desplaçament manual durant 12 s. A R52, amb una fila visible,
+  el clic ha reprès el seguiment. Forçar el desplaçament fins a una fila fora de
+  pantalla amb l'eina de prova també pot activar el mode manual.
+- R40–R50 i R74–R76 s'han mesurat amb els esdeveniments d'àudio de Chrome,
+  sense escolta humana. Quatre reproduccions completes de «coalició» sense
+  `waiting`. Els errors de xarxa s'han simulat al navegador.
+- R53–R82 en un entorn temporal. Tant YouTube com el fitxer han obert una
+  lliçó reproduïble després de la transcripció (B-15a substitueix la previsualització
+  de R60 i R64). R66, R67 i R81 s'han comprovat per HTTP amb dades de prova.
+  R83–R88 amb els canvis locals del resum. Cap prova en un mòbil físic.
 
 ## Ronda «fusió de main» (12/12, matinada)
 

@@ -1,0 +1,86 @@
+"""Endpoints del qüestionari final (C-17).
+
+Dos endpoints i una regla que els separa:
+
+- `POST /api/questionari` genera (o recupera de la cache) les 3 preguntes. Les dues
+  d'opció múltiple viatgen amb `correcta` posat, perquè la correcció és **al client i
+  instantània, sense cap crida a cap model**.
+- `POST /api/questionari/avalua` és l'únic que crida CatDecide, i només per a la
+  resposta oberta. El que fa falta per avaluar-la no surt mai del servidor.
+
+Cap crida als models surt del navegador (CLAUDE.md §7).
+
+Per enregistrar-lo cal una línia a `app/main.py`, que és COMPARTIT I CONGELAT:
+    aplicacio.include_router(questionari.encaminador)
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from app.services.questionari import (
+    MAXIM_RESPOSTA,
+    Avaluacio,
+    ErrorLlico,
+    ErrorModel,
+    Questionari,
+    avalua_resposta,
+    obte_questionari,
+)
+
+encaminador = APIRouter(prefix="/api/questionari", tags=["questionari"])
+
+
+class PeticioQuestionari(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
+
+
+class PeticioAvaluacio(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
+    enunciat: str = Field(
+        min_length=1,
+        max_length=500,
+        description="L'enunciat de la pregunta oberta que l'usuari té a la pantalla",
+    )
+    resposta: str = Field(min_length=1, max_length=MAXIM_RESPOSTA)
+
+
+def _sense_servei(error: ErrorModel) -> HTTPException:
+    # El missatge ja ve en català i no porta mai la clau.
+    return HTTPException(status_code=503, detail={"codi": error.codi, "missatge": error.missatge})
+
+
+def _sense_llico(error: ErrorLlico) -> HTTPException:
+    return HTTPException(status_code=404, detail={"codi": error.codi, "missatge": error.missatge})
+
+
+@encaminador.post("", response_model=Questionari)
+@encaminador.post("/", response_model=Questionari, include_in_schema=False)
+async def genera_questionari(peticio: PeticioQuestionari) -> Questionari:
+    """Les 3 preguntes de la lliçó. La segona vegada no paga cap crida.
+
+    `codi` val `ok` quan les ha generat ALIA i `plantilla` quan ha fallat dues
+    vegades: llavors només hi ha la pregunta oberta, i la pantalla ho diu.
+    """
+    try:
+        return await obte_questionari(peticio.id_llico)
+    except ErrorLlico as error:
+        raise _sense_llico(error) from error
+    except ErrorModel as error:
+        raise _sense_servei(error) from error
+
+
+@encaminador.post("/avalua", response_model=Avaluacio)
+async def avalua(peticio: PeticioAvaluacio) -> Avaluacio:
+    """La resposta oberta, jutjada per CatDecide.
+
+    Si el model no està segur de la seva decisió, la resposta es dona per bona
+    (CLAUDE.md §7): no es castiga l'usuari pel dubte de la màquina.
+    """
+    try:
+        return await avalua_resposta(peticio.id_llico, peticio.enunciat, peticio.resposta)
+    except ErrorLlico as error:
+        raise _sense_llico(error) from error
+    except ErrorModel as error:
+        raise _sense_servei(error) from error

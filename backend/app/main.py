@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import cataleg, explicacio, feines
+from app.routers import cataleg, explicacio, feines, questionari
 
 ARREL_REPO = Path(__file__).resolve().parents[2]
 CARPETA_MITJANS = ARREL_REPO / "media"
@@ -17,6 +17,7 @@ aplicacio = FastAPI(title="AinaHack 2026 — API", version="0.1.0")
 aplicacio.include_router(cataleg.encaminador)
 aplicacio.include_router(explicacio.encaminador)
 aplicacio.include_router(feines.encaminador)
+aplicacio.include_router(questionari.encaminador)
 
 
 @aplicacio.get("/api/salut")

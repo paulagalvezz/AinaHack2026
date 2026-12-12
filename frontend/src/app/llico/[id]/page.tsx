@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
+import { Questionari, type MotiuQuestionari } from "@/components/Questionari";
 import { Reproductor } from "@/components/Reproductor";
 import { Subtitols } from "@/components/Subtitols";
 import { TargetaExplicacio, type MenaExplicacio } from "@/components/TargetaExplicacio";
@@ -10,6 +11,7 @@ import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
 import { obteLlico, type Llico } from "@/lib/api";
 import type { ParaulaClicada } from "@/lib/paraules";
+import { precarregaQuestionari } from "@/lib/questionari";
 import type { FraseExplicada } from "@/lib/segments";
 import { formataTemps } from "@/lib/temps";
 
@@ -27,6 +29,12 @@ interface Resultat {
  * dos blocs i deixaria de ser-ho.
  */
 type PlafoObert = "transcripcio" | "fitxa" | null;
+
+/** C-17: d'on surt el qüestionari obert. El titular no diu el mateix en els dos casos. */
+interface QuestionariObert {
+  idLlico: string;
+  motiu: MotiuQuestionari;
+}
 
 /**
  * El que té la targeta oberta: una paraula (A-5) o una frase sencera (A-7).
@@ -54,10 +62,33 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [plafoObert, setPlafoObert] = useState<PlafoObert>(null);
   const [seleccioCrua, setSeleccio] = useState<Seleccio | null>(null);
+  // C-17: quin qüestionari és obert. Es desa l'identificador de la lliçó i no un
+  // booleà, com a `seleccio`: així canviar de lliçó el tanca tot sol, sense cap efecte.
+  // I es desa d'on ve, perquè el titular no pot dir que has acabat el vídeo si l'has
+  // obert amb el botó sense mirar-te'l.
+  const [questionari, setQuestionari] = useState<QuestionariObert | null>(null);
+  const questionariObert = questionari?.idLlico === id ? questionari : null;
+  const refPrecarregat = useRef<string | null>(null);
   const seleccio = seleccioCrua?.idLlico === id ? seleccioCrua : null;
   const refComptadorSeleccio = useRef(0);
-  const control = useReproductor();
-  const { pausa, reprodueix } = control;
+
+  // C-17. El qüestionari i la targeta d'explicació no poden conviure: tots dos són
+  // capes flotants.
+  const obreQuestionari = useCallback(
+    (motiu: MotiuQuestionari) => {
+      setSeleccio(null);
+      setQuestionari({ idLlico: id, motiu });
+    },
+    [id],
+  );
+
+  // El vídeo ha acabat. Ve com a avís del reproductor i no com a estat, perquè
+  // tancar el qüestionari no l'hagi de «desfer» perquè no es torni a obrir.
+  const alAcabarElVideo = useCallback(() => obreQuestionari("final"), [obreQuestionari]);
+  const control = useReproductor({ alAcabar: alAcabarElVideo });
+  const { pausa, reprodueix, tempsActual, durada } = control;
+
+  const tancaQuestionari = useCallback(() => setQuestionari(null), []);
 
   // CLAUDE.md §4.2: pausar primer, explicar després. `pausa()` toca l'element <video>
   // directament, així que el vídeo s'atura abans que React torni a dibuixar res.
@@ -106,6 +137,16 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     (quin: Exclude<PlafoObert, null>) => setPlafoObert((actual) => (actual === quin ? null : quin)),
     [],
   );
+
+  // C-17, desitjable: demanar les preguntes quan el vídeo passa de la meitat, perquè
+  // en acabar ja hi siguin (generar-les triga). **Mai bloqueja la reproducció**: no
+  // s'espera, i si falla no es diu res aquí; el qüestionari ho tornarà a provar.
+  useEffect(() => {
+    if (refPrecarregat.current === id) return;
+    if (durada <= 0 || tempsActual < durada / 2) return;
+    refPrecarregat.current = id;
+    precarregaQuestionari(id);
+  }, [id, tempsActual, durada]);
 
   useEffect(() => {
     let viu = true;
@@ -197,6 +238,18 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
             >
               {plafoObert === "fitxa" ? "Amaga la fitxa" : "Mostra la fitxa"}
             </button>
+            {/* C-17. En acabar el vídeo s'obre sol; el botó hi és per poder-hi
+                arribar sense esperar-se, que és el que cal a la demo. */}
+            <button
+              type="button"
+              className="boto boto--secundari"
+              onClick={() => {
+                pausa();
+                obreQuestionari("boto");
+              }}
+            >
+              Fes el qüestionari
+            </button>
           </div>
 
           {/* El contenidor hi és sempre perquè `aria-controls` apunti a alguna cosa;
@@ -258,6 +311,15 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           indexSegment={seleccio.index}
           alTancar={tancaTargeta}
           alContinuar={continuaVideo}
+        />
+      ) : null}
+
+      {/* C-17: les 3 preguntes del final. Capa flotant, com la targeta. */}
+      {questionariObert ? (
+        <Questionari
+          idLlico={llico.id}
+          motiu={questionariObert.motiu}
+          alTancar={tancaQuestionari}
         />
       ) : null}
     </>
