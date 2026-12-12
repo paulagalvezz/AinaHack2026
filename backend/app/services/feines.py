@@ -42,7 +42,7 @@ from typing import Any
 from app.contracte import Llico, Origen
 from app.pipeline.ffmpeg_eines import ErrorFfmpeg
 from app.pipeline.magatzem import desa_llico, llegeix_llico
-from app.services.validation import DATA_DIR, SourceError
+from app.services.validation import DATA_DIR, SourceError, comprova_idioma
 from app.sources import (
     ErrorFont,
     MitjaPreparat,
@@ -670,7 +670,12 @@ def _assegura_llico(
     # seguretat de la demo (CLAUDE.md §4, decisió 3). Mateix reflex que `ad3f7c9`.
     from app.pipeline.muntatge import MetadadesLlico, construeix_llico
 
-    marca_estat(id_feina, EstatFeina.TRANSCRIVINT)
+    marca_estat(id_feina, EstatFeina.TRANSCRIVINT, "Comprovant si es parla en català…")
+
+    def comprova_mostra(mostra: str) -> None:
+        comprova_idioma(mostra)
+        marca_estat(id_feina, EstatFeina.TRANSCRIVINT)
+
     per_enllac = feina.origen is OrigenFeina.ENLLAC
     metadades = MetadadesLlico(
         id=mitja.id,
@@ -692,7 +697,15 @@ def _assegura_llico(
             metadades,
             CARPETA_TREBALL / mitja.id,
             informa=lambda text: _registra(f"[canonada {mitja.id}] {text}"),
+            comprova_mostra=comprova_mostra,
         )
+        if not llico.segments:
+            raise SourceError(
+                "NO_SPEECH",
+                "No hem pogut transcriure cap frase. Prova amb un fragment on la veu se senti millor.",
+            )
+    except (SourceError, ErrorMagatzem):
+        raise
     except Exception:  # noqa: BLE001 — cap fallada de la canonada val el vídeo baixat
         _registra(
             f"[feines] No s'ha pogut muntar la lliçó de {mitja.id}:\n"

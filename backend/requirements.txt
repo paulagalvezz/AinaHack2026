@@ -15,6 +15,8 @@ imageio-ffmpeg>=0.5
 
 # Bloc B — fonts de vídeo (enllaç i fitxer pujat)
 yt-dlp>=2026.1.1
+# B-13: identifica l'idioma de la mostra sense enviar el text a un altre servei.
+lingua-language-detector>=2.2,<3
 # Sense python-multipart, FastAPI no sap llegir el `multipart/form-data` del camp
 # `fitxer` de POST /api/feines: la pujada és el camí alternatiu obligatori (§4.4).
 python-multipart>=0.0.20

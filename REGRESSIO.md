@@ -822,6 +822,24 @@ registrades. Només s'ha simulat el primer 503 de R92.
 270 proves del backend i 17 del frontend superades, TypeScript i ESLint nets.
 En aquesta ronda no s'ha repetit tota la llista manual anterior.
 
+## B-13 · durada i idioma (12/12)
+
+- R96. Pujar un MP3 de més de cinc minuts. Apareix l’avís de durada i no es transcriu.
+- R97. Pujar veu en castellà i anglès. Amb Whisper real i veus sintètiques de Windows,
+  WRONG_LANGUAGE després de 6/9 i 7/9 talls respectivament. Comprovar els talls pendents
+  a estat.json. La primera versió acceptava el castellà pels accents que hi afegia Whisper.
+- R98. Pujar 36 s de notícies en català. Els 9 talls es transcriuen un cop i s’obre la lliçó.
+- R99. Enganxar 4FENs3jgw28 sense memòria cau. Dels 5 talls, primer se’n fan 2 i després 3.
+  Comprovar el clic, el catàleg, la resposta 206 i la mateixa feina amb l’enllaç curt.
+
+Ronda de Chrome amb consola i xarxa, inclosos els recorreguts previs de catàleg,
+reproductor, transcripció, targetes, àudio, formularis, feines, resum, qüestionari i
+anticipació. Els R89–R92 de B-15b es distingeixen dels de C-17 pel títol de la ronda.
+S’han usat bases temporals, un silenci simulat, errors de xarxa induïts i una resposta
+de dubte simulada per al qüestionari. R27 es comprova amb 503 i R8/R19 amb el control
+actual. El so es comprova per reproducció i durada. No se n’ha jutjat la qualitat auditiva.
+286 proves del backend superades.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.

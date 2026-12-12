@@ -44,6 +44,7 @@ from ..services.validation import (
     SourceError,
     VideoInfo,
     check_duration,
+    check_has_audio,
     check_not_live,
     fmt_duration,
 )
@@ -391,6 +392,16 @@ def read_sidecar(video_id: str, dest_dir: Path = DATA_DIR) -> VideoInfo | None:
 # download
 # --------------------------------------------------------------------------
 
+def _valida_baixada(ruta: Path, maxim: int) -> dict[str, Any]:
+    # Un fitxer rebutjat abans de normalitzar-se també pot quedar al disc.
+    # La segona vegada ha de donar el mateix avís encara que sigui a la memòria cau.
+    dades = normalise.ffprobe(ruta, error=DownloadError)
+    check_has_audio((s.get("codec_type") for s in dades.get("streams", [])), error=DownloadError)
+    check_duration(float(dades.get("format", {}).get("duration") or 0),
+                   max_duration=maxim, error=DownloadError)
+    return dades
+
+
 def download(
     url: str,
     *,
@@ -413,6 +424,8 @@ def download(
             hit = cached_path(local_id, dest_dir)
             cached_info = read_sidecar(local_id, dest_dir)
             if hit is not None and cached_info is not None:
+                check_duration(cached_info.duration, max_duration=max_duration, error=DownloadError)
+                _valida_baixada(hit, max_duration)
                 return DownloadResult(info=cached_info, path=hit, from_cache=True,
                                       platform=plat.key if plat else "")
 
@@ -430,6 +443,7 @@ def download(
     if not force:
         hit = cached_path(info.video_id, dest_dir)
         if hit is not None:
+            _valida_baixada(hit, max_duration)
             return DownloadResult(info=info, path=hit, from_cache=True,
                                   platform=plat.key if plat else "")
 
@@ -473,7 +487,7 @@ def download(
     # the same as no file.
     transcoded = False
     try:
-        data = normalise.ffprobe(path, error=DownloadError)
+        data = _valida_baixada(path, max_duration)
         final = path.with_suffix(normalise.output_suffix(data))
         transcoded = normalise.apply(path, final, data, verbose=verbose,
                                      error=DownloadError)

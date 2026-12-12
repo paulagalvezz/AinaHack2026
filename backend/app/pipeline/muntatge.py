@@ -45,6 +45,7 @@ from app.pipeline.transcripcio import (
 
 NOM_AUDIO_COMPLET = "audio.wav"
 CARPETA_TROSSOS = "trossos"
+DURADA_MOSTRA_S = 30
 
 
 @dataclass(slots=True)
@@ -176,6 +177,7 @@ def construeix_llico(
     fusio_maxima: float = DURADA_MAXIMA_FUSIO_S,
     reinicia: bool = False,
     informa: Callable[[str], None] = print,
+    comprova_mostra: Callable[[str], None] | None = None,
 ) -> Llico:
     """Fa tot el camí i retorna la `Lliçó`.
 
@@ -203,6 +205,12 @@ def construeix_llico(
     if sense_transcripcio:
         informa("  Mode sense transcripció: els segments queden amb el text buit.")
     else:
+        if comprova_mostra is not None:
+            # Només talls sencers: no escapcem una frase al segon 30 i aprofitem
+            # tant els textos de la mostra com els que ja s'havien desat.
+            _transcriu(estat, carpeta_treball, simultanies, pausa, informa, fins=DURADA_MOSTRA_S)
+            mostra = " ".join(t.text or "" for t in estat.trossos if t.fi <= DURADA_MOSTRA_S)
+            comprova_mostra(mostra)
         _transcriu(estat, carpeta_treball, simultanies, pausa, informa)
 
     segments = [
@@ -233,10 +241,13 @@ def _transcriu(
     simultanies: int,
     pausa: float,
     informa: Callable[[str], None],
+    *,
+    fins: float | None = None,
 ) -> None:
     carpeta_trossos = carpeta_treball / CARPETA_TROSSOS
     pendents = {
         tros.index: carpeta_trossos / tros.fitxer for tros in estat.pendents()
+        if fins is None or tros.fi <= fins
     }
     if not pendents:
         informa("  Tots els trossos ja estaven transcrits.")
