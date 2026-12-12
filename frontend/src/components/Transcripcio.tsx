@@ -8,9 +8,6 @@ import type { FraseExplicada } from "@/lib/segments";
 import { indexSegmentActiu } from "@/lib/segments";
 import { formataTemps } from "@/lib/temps";
 
-/** Temps que l'scroll automàtic deixa en pau l'usuari després que hagi desplaçat a mà. */
-const PAUSA_SEGUIMENT_MS = 4000;
-
 /**
  * Píxels de marge per donar per arribada l'animació de desplaçament.
  *
@@ -44,6 +41,15 @@ interface Props {
   alcada?: number;
 }
 
+/**
+ * La transcripció sincronitzada (A-3), amb les paraules clicables d'A-5 i el botó
+ * d'explicar la frase d'A-7.
+ *
+ * Regla del seguiment: mentre `segueix` és cert, el panell acompanya el vídeo i centra
+ * la frase activa. **Qualsevol desplaçament manual l'atura i l'atura per sempre**; es
+ * torna a seguir només per dos camins explícits, la pastilla «Torna a seguir el vídeo»
+ * i clicar una frase per saltar-hi, que criden tots dos `reprenSeguiment`.
+ */
 export function Transcripcio({
   segments,
   tempsActual,
@@ -61,7 +67,6 @@ export function Transcripcio({
 
   const refLlista = useRef<HTMLOListElement>(null);
   const refFiles = useRef<(HTMLLIElement | null)[]>([]);
-  const refRellotge = useRef<number | null>(null);
   /** Cert mentre l'animació de desplaçament que hem llançat nosaltres encara corre. */
   const refDesplacemNosaltres = useRef(false);
   const refFrame = useRef<number | null>(null);
@@ -111,24 +116,21 @@ export function Transcripcio({
     refFrame.current = requestAnimationFrame(pas);
   }, []);
 
-  const reprenSeguiment = useCallback(() => {
-    if (refRellotge.current !== null) window.clearTimeout(refRellotge.current);
-    refRellotge.current = null;
-    setSegueix(true);
-  }, []);
+  const reprenSeguiment = useCallback(() => setSegueix(true), []);
 
-  const marcaDesplacamentManual = useCallback(() => {
-    if (refRellotge.current !== null) window.clearTimeout(refRellotge.current);
-    refRellotge.current = window.setTimeout(() => {
-      refRellotge.current = null;
-      setSegueix(true);
-    }, PAUSA_SEGUIMENT_MS);
-    setSegueix(false);
-  }, []);
+  /**
+   * Qui desplaça a mà mana fins que digui el contrari: aquí no hi ha cap rellotge que
+   * torni a engegar el seguiment sol.
+   *
+   * Abans se'n tornava als 4 segons, i el resultat era el pitjor dels dos mons: el
+   * panell t'arrencava d'on llegies i, com que l'estirada automàtica es comptava com un
+   * desplaçament més, tot seguit tornava a aturar-se. Qui aprèn una llengua llegeix
+   * endarrere a propòsit. Es torna a seguir només per la pastilla o clicant una frase.
+   */
+  const marcaDesplacamentManual = useCallback(() => setSegueix(false), []);
 
   useEffect(
     () => () => {
-      if (refRellotge.current !== null) window.clearTimeout(refRellotge.current);
       if (refFrame.current !== null) cancelAnimationFrame(refFrame.current);
     },
     [],

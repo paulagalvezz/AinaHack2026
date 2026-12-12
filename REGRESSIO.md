@@ -23,7 +23,7 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R12 | A-3 | Aturar-se en un **forat de silenci** entre dues frases | Es manté resaltada l'última frase; **no parpelleja** ni es queda sense cap | fusió main ✅ |
 | R13 | A-3 | Deixar córrer el vídeo amb el panell obert | El panell segueix la frase en curs, i **`window.scrollY` no es mou** | fusió main ✅ |
 | R14 | A-3 | Fer scroll a mà dins del panell mentre es reprodueix | El seguiment s'atura i apareix **«Torna a seguir el vídeo»** | fusió main ✅ |
-| R15 | A-3 | Esperar uns segons sense tocar res | El seguiment es reprèn sol **i es queda reprès**: mirar l'indicador als 5 s **i als 12 s** | A-5a ✅ |
+| R15 | A-3 | Després del scroll a mà, esperar **12 s** sense tocar res, amb el vídeo reproduint-se i canviant de frase | El seguiment **es queda aturat**: la pastilla no canvia ni un cop i el panell **no es mou sol** | A-3b ✅ |
 | R16 | A-4 | **Amb el vídeo en pausa**, clicar una frase llunyana | Salta al seu segon i **segueix en pausa** | fusió main ✅ |
 | R17 | A-4 | **Amb el vídeo reproduint**, clicar una frase | Salta al seu segon i **segueix reproduint** | fusió main ✅ |
 | R18 | A-4 | Tabular fins a una frase i prémer Enter | Salta al seu segon; anell de focus visible | fusió main ✅ |
@@ -59,6 +59,8 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R48 | A-10 | Tornar a obrir la mateixa frase | **Els mateixos fitxers**, ~10 ms: ni ffmpeg ni Matxa | A-10 ✅ |
 | R49 | A-10 | Tallar el servei de so amb les dues versions | **Un sol avís** en català amb **un sol** «Torna a provar el so», que recupera | A-10 ✅ |
 | R50 | A-10 | Tallar només la veu clara | «Com ho diu ell» segueix **actiu amb el seu àudio**; només la clara avisa i queda desactivada | A-10 ✅ |
+| R51 | A-3 | Prémer **«Torna a seguir el vídeo»** | Torna a seguir, porta el panell a la frase actual i **s'hi queda**: l'estirada nostra no compta com a manual | A-3b ✅ |
+| R52 | A-3 | Amb el seguiment aturat, clicar una frase | Salta al vídeo **i torna a seguir**, sense obrir cap targeta | A-3b ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -308,6 +310,36 @@ A-3 torna a **`encurs`**. Si s'arregla o es deixa, ho decideix l'usuari.
   que `currentTime` avança i que el fitxer existeix i té la durada esperada.
 - Frases per sobre del límit de 320 caràcters de Matxa: la més llarga del catàleg en fa
   209, així que el truncament només s'ha provat amb test unitari.
+
+## Ronda «A-3b» (12/12)
+
+Es treu el retorn automàtic del seguiment. Decisió de l'usuari després de trobar el deute
+a la ronda d'A-10.
+
+**Abans:** `PAUSA_SEGUIMENT_MS = 4000` tornava a activar el seguiment sol als 4 s d'un
+scroll a mà, estirava el panell cap avall (scroll 1332 → 2211) i tot seguit la pastilla
+tornava a dir «Torna a seguir el vídeo». Et treia d'on llegies **i** es quedava sense
+seguir. Qui aprèn una llengua llegeix endarrere a propòsit.
+
+**Ara:** el scroll a mà atura el seguiment **fins que l'usuari digui el contrari**. Es
+torna a seguir només per la pastilla o clicant una frase, que ja hi eren.
+
+| | |
+|---|---|
+| Després del scroll a mà | **30 mostres en 11,9 s**: la pastilla sempre «Torna a seguir el vídeo» i el scroll clavat a 1482, amb el vídeo de 124,7 s a 136,6 s creuant frases |
+| Prémer la pastilla | torna a seguir, porta el panell de 1482 a 2211 i **s'hi queda** les 24 mostres |
+| Seguint | 14 mostres en 12,6 s: sempre «Segueix el vídeo», scroll de 1328 a 1937 |
+| Clicar una frase amb el seguiment parat | salta de 115 s a 99,5 s, torna a seguir i s'hi queda; cap targeta |
+
+### No validat
+
+- **L'animació del desplaçament suau.** La finestra de Chrome estava tapada per
+  l'aplicació i `requestAnimationFrame` hi va escanyat: **2 fotogrames en 2 segons**. Es
+  pot afirmar que el panell **arriba** al destí i que el seguiment s'hi queda; **no** es
+  pot afirmar res sobre si l'animació es veu fluida. Cal mirar-ho amb la finestra al
+  davant.
+- Tàctil (`onTouchMove`) i mòbil de debò.
+- Fer scroll amb la targeta d'explicació oberta.
 
 ## Encara no validat
 
