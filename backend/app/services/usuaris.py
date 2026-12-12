@@ -56,6 +56,13 @@ CREATE TABLE IF NOT EXISTS moviments (
     data TEXT NOT NULL,
     UNIQUE (usuari_id, moneda, ref)
 );
+CREATE TABLE IF NOT EXISTS bescanvis (
+    id INTEGER PRIMARY KEY,
+    usuari_id INTEGER NOT NULL,
+    recompensa_id TEXT NOT NULL,
+    cost INTEGER NOT NULL,
+    data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS quiz_resultats (
     id INTEGER PRIMARY KEY,
     usuari_id INTEGER NOT NULL,

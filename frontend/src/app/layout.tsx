@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -16,7 +17,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ca" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <SessioProvider>{children}</SessioProvider>
+        <SessioProvider>
+          {children}
+          <footer className="peu">
+            <div className="contenidor peu__interior">
+              <span>Aprèn català amb vídeos · AINA Hack 2026</span>
+              <Link href="/credits">Crèdits</Link>
+            </div>
+          </footer>
+        </SessioProvider>
       </body>
     </html>
   );

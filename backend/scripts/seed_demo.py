@@ -16,6 +16,7 @@ from app.services import auth, estadistiques, llicons, punts, usuaris  # noqa: E
 EMAIL_PER_DEFECTE = "demo@aprencatala.cat"
 NOM = "Demo"
 MAXIM_PARAULES = 47
+BENVINGUDA = 150
 
 # Escrites a mà, sense ALIA: traducció a l'espanyol, definició i, en alguns casos, sinònim.
 DICCIONARI: list[tuple[str, str, str, str, str | None]] = [
@@ -118,6 +119,8 @@ def sembra(email: str, contrasenya: str) -> dict[str, int]:
                         " VALUES (?, ?, ?, ?, 1, ?)",
                         (usuari_id, llico.id, 4 - i, 5, _moment(6 - 2 * i, 19)),
                     )
+
+        punts.afegeix_moviment(con, usuari_id, "espurnes", BENVINGUDA, "benvinguda", "demo:benvinguda", _moment(6, 9))
 
         on_surt = [(llico, index, _mots(segment.text)) for llico in triades for index, segment in enumerate(llico.segments)]
         afegides = 0

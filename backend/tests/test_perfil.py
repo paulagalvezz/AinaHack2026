@@ -168,13 +168,13 @@ def test_seed_demo_idempotent():
     assert primer == segon
     assert primer["ratxa"] >= 5
     assert primer["paraules"] == 14
-    assert primer["xp"] == 2 * 14 + 2 * 20 and primer["espurnes"] == 10
+    assert primer["xp"] == 2 * 14 + 2 * 20 and primer["espurnes"] == 10 + seed_demo.BENVINGUDA
     with usuaris.obre() as con:
         comptes = {
             taula: con.execute(f"SELECT COUNT(*) FROM {taula}").fetchone()[0]
             for taula in ("usuaris", "progres_video", "paraules_usuari", "moviments", "quiz_resultats")
         }
-    assert comptes == {"usuaris": 1, "progres_video": 4, "paraules_usuari": 14, "moviments": 18, "quiz_resultats": 2}
+    assert comptes == {"usuaris": 1, "progres_video": 4, "paraules_usuari": 14, "moviments": 19, "quiz_resultats": 2}
 
     client = TestClient(aplicacio)
     client.post("/api/auth/login", json={"email": "demo@prova.cat", "contrasenya": "contrasenya123"})

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
@@ -187,6 +188,14 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           <div className="estat estat--error" role="alert">
             <h2>No s&apos;ha pogut obrir la lliçó</h2>
             <p>{error}</p>
+            <div className="estat__accions">
+              <button type="button" className="boto" onClick={() => window.location.reload()}>
+                Torna-ho a provar
+              </button>
+              <Link href="/" className="boto boto--principal">
+                Torna al catàleg
+              </Link>
+            </div>
           </div>
         </main>
       </>

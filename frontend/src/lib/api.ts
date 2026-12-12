@@ -252,6 +252,50 @@ export function obteMevesLlicons(): Promise<MevesLlicons> {
   return demana<MevesLlicons>("/api/jo/llicons");
 }
 
+export interface Recompensa {
+  id: string;
+  titol: string;
+  descripcio: string;
+  cost: number;
+  categoria: string;
+  icona: string;
+  pot_bescanviar: boolean;
+}
+
+export interface Bescanvi {
+  id: number;
+  recompensa_id: string;
+  titol: string;
+  icona: string;
+  cost: number;
+  data: string;
+}
+
+export interface Credit {
+  id: string;
+  titol: string;
+  autor: string | null;
+  llicencia: string;
+  font_url: string | null;
+  origen: Origen;
+}
+
+export function obteBotiga(): Promise<{ recompenses: Recompensa[]; espurnes: number | null }> {
+  return demana("/api/botiga");
+}
+
+export function bescanvia(id: string): Promise<{ missatge: string; espurnes: number }> {
+  return demana(`/api/botiga/${encodeURIComponent(id)}/bescanvia`, { method: "POST" });
+}
+
+export function obteBescanvis(): Promise<Bescanvi[]> {
+  return demana<Bescanvi[]>("/api/botiga/bescanvis");
+}
+
+export function obteCredits(): Promise<Credit[]> {
+  return demana<Credit[]>("/api/credits");
+}
+
 /* ============================================================================
  * B-11 i B-12 · portar un vídeo propi.
  *

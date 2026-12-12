@@ -26,6 +26,9 @@ export function Capcalera({ enrere, videoPropi = true }: Props) {
             El teu vídeo
           </Link>
         ) : null}
+        <Link href="/botiga" className="enllac-discret capcalera__botiga">
+          La Botiga
+        </Link>
         {enrere ? (
           <Link href="/" className="enllac-discret capcalera__enrere">
             Tornar al catàleg
@@ -37,9 +40,9 @@ export function Capcalera({ enrere, videoPropi = true }: Props) {
             <span title="Ratxa de dies" aria-label={`Ratxa de ${resum?.ratxa ?? 0} dies`}>
               🔥 {resum?.ratxa ?? 0}
             </span>
-            <span title="Espurnes" aria-label={`${resum?.espurnes ?? 0} espurnes`}>
+            <Link href="/botiga" className="capcalera__espurnes" title="Espurnes: gasta-les a La Botiga" aria-label={`${resum?.espurnes ?? 0} espurnes`}>
               ✨ {resum?.espurnes ?? 0}
-            </span>
+            </Link>
             <span className="capcalera__nivell">Nivell {resum?.nivell ?? 1}</span>
             <Link href="/perfil" className="enllac-discret">
               Perfil

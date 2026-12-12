@@ -52,6 +52,9 @@ function PaginaCataleg() {
           <div className="estat estat--error" role="alert">
             <h2>No s&apos;ha pogut carregar el catàleg</h2>
             <p>{error}</p>
+            <button type="button" className="boto boto--principal" onClick={() => window.location.reload()}>
+              Torna-ho a provar
+            </button>
           </div>
         ) : llicons === null ? (
           <div className="graella" aria-busy="true" aria-label="Carregant el catàleg">
