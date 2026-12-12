@@ -75,7 +75,7 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const [seleccioCrua, setSeleccio] = useState<Seleccio | null>(null);
   // C-17: quin qüestionari és obert. Es desa l'identificador de la lliçó i no un
   // booleà, com a `seleccio`: així canviar de lliçó el tanca tot sol, sense cap efecte.
-  // El botó permet repetir-lo després d'haver vist tota la lliçó.
+  // S'obre sol en acabar el vídeo; no hi ha botó per obrir-lo a mà.
   const [questionari, setQuestionari] = useState<QuestionariObert | null>(null);
   const questionariObert = questionari?.idLlico === id ? questionari : null;
   const refPrecarregat = useRef<string | null>(null);
@@ -341,16 +341,6 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
             >
               {traduccioActiva ? "Desactiva la traducció" : "Activa la traducció"}
             </button>
-            {vistSencer ? <button
-              type="button"
-              className="boto boto--secundari"
-              onClick={() => {
-                pausa();
-                obreQuestionari("boto");
-              }}
-            >
-              Fes el qüestionari
-            </button> : null}
             <button
               type="button"
               className="boto boto--secundari"

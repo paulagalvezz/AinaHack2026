@@ -18,7 +18,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ca" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         <SessioProvider>
-          {children}
+          {/* Ocupa l'alçada que sobra perquè el peu quedi sempre a baix de tot. */}
+          <div className="pagina">{children}</div>
           <footer className="peu">
             <div className="contenidor peu__interior">
               <span>Aprèn català amb vídeos · AINA Hack 2026</span>
