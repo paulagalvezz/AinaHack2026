@@ -33,9 +33,14 @@ export default function PaginaCataleg() {
               entenguis i t&apos;explicarem què vol dir just aquí.
             </p>
           </div>
-          <Link href="/el-teu-video" className="boto boto--principal">
-            Porta el teu vídeo
-          </Link>
+          <div className="accions-cataleg">
+            <Link href="/mapa" className="boto" prefetch={false}>
+              Mapa del projecte
+            </Link>
+            <Link href="/el-teu-video" className="boto boto--principal">
+              Porta el teu vídeo
+            </Link>
+          </div>
         </div>
 
         {error ? (

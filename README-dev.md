@@ -26,6 +26,12 @@ cd C:\LMPET\AinaHack\frontend; npm run dev
 ```
 
 - Aplicació: <http://localhost:3000/>
+- [Mapa interactiu del projecte](http://localhost:3000/mapa). La simulació funciona
+  només amb el frontend i no consumeix quota d'AinaKIT. Els recomptes pressuposen
+  consultes diferents i cap reintent. Els exemples de `src/app/mapa/flow.ts` fan
+  servir el nombre de talls de `media/_treball/<id>/estat.json` abans de la fusió.
+  Per comprovar els càlculs, des de `frontend/` amb Node 22.18 o posterior, executa
+  `node --test tests/mapa.test.mjs`.
 
 Si encara no tens les dependències: `cd C:\LMPET\AinaHack\frontend; npm install`
 
