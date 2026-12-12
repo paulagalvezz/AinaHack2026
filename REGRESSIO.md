@@ -9,25 +9,35 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 
 | # | Apartat | Recorregut | Què ha de passar | Última ronda |
 |---|---|---|---|---|
-| R1 | A-0 | `GET http://127.0.0.1:8000/api/cataleg` | 200 amb la llista de lliçons, accents correctes | A-2 ✅ |
-| R2 | A-0 | `GET /api/cataleg/no-existeix` | 404 amb missatge **en català** | A-2 ✅ |
-| R3 | A-0 | `curl -H "Range: bytes=1000000-1100000" /media/<fitxer>.mp4` | **206 Partial Content** amb `content-range`. Si torna 200, el salt està trencat | A-2 ✅ |
-| R4 | A-1 | Obrir `localhost:3000/` | Graella del catàleg amb portada, durada, temàtica, nivell i estat | A-2 ✅ |
-| R5 | A-1 | Clicar una targeta | Navega a `/llico/<id>` | A-2 ✅ |
-| R6 | A-1 | Obrir `/llico/no-existeix` | Pantalla d'error en català, no pàgina en blanc ni excepció | A-2 ✅ |
-| R7 | A-2 | A la pàgina de la lliçó, prémer *Reprodueix* | El vídeo avança i el botó passa a *Pausa* | A-2 ✅ |
-| R8 | A-2 | Prémer *Salta a 0:30* mentre es reprodueix | Salta a ~0:32 i **continua reproduint**; a la xarxa, `206` sobre el mitjà | A-2 ✅ |
-| R9 | A-2 | Mirar la consola després del recorregut | **Cap error ni excepció**. Només avisos de dev de Next | A-2 ✅ |
-| R10 | A-2 | Mirar la pàgina a 1568 px i a 375 px | Dues columnes a escriptori; una sola columna a mòbil, sense desbordaments | A-4 ⚠️ mòbil no vist |
-| R11 | A-3 | Reproduir i mirar el panell de transcripció | La frase en curs es resalta sola i avança amb el vídeo | A-4 ✅ |
-| R12 | A-3 | Aturar-se en un **forat de silenci** entre dues frases | Es manté resaltada l'última frase; **no parpelleja** ni es queda sense cap | A-4 ✅ |
-| R13 | A-3 | Deixar córrer el vídeo amb el panell obert | El panell segueix la frase en curs, i **`window.scrollY` no es mou** | A-4 ✅ |
-| R14 | A-3 | Fer scroll a mà dins del panell mentre es reprodueix | El seguiment s'atura i apareix **«Torna a seguir el vídeo»** | A-4 ✅ |
-| R15 | A-3 | Esperar uns segons sense tocar res | El seguiment es reprèn sol i torna a la frase en curs | A-4 ✅ |
-| R16 | A-4 | **Amb el vídeo en pausa**, clicar una frase llunyana | Salta al seu segon i **segueix en pausa** | A-4 ✅ |
-| R17 | A-4 | **Amb el vídeo reproduint**, clicar una frase | Salta al seu segon i **segueix reproduint** | A-4 ✅ |
-| R18 | A-4 | Tabular fins a una frase i prémer Enter | Salta al seu segon; anell de focus visible | A-4 ✅ |
-| R19 | A-2+A-3 | Prémer *Salta a 0:30* amb el panell obert | El vídeo salta **i el panell hi va darrere**, resaltant la frase d'aquell segon | A-4 ✅ |
+| R1 | A-0 | `GET http://127.0.0.1:8000/api/cataleg` | 200 amb la llista de lliçons, accents correctes | fusió main ✅ |
+| R2 | A-0 | `GET /api/cataleg/no-existeix` | 404 amb missatge **en català** | fusió main ✅ |
+| R3 | A-0 | `curl -H "Range: bytes=1000000-1100000" /media/<fitxer>.mp4` | **206 Partial Content** amb `content-range`. Si torna 200, el salt està trencat | fusió main ✅ |
+| R4 | A-1 | Obrir `localhost:3000/` | Graella del catàleg amb portada, durada, temàtica, nivell i estat | fusió main ✅ |
+| R5 | A-1 | Clicar una targeta | Navega a `/llico/<id>` | fusió main ✅ |
+| R6 | A-1 | Obrir `/llico/no-existeix` | Pantalla d'error en català, no pàgina en blanc ni excepció | fusió main ✅ |
+| R7 | A-2 | A la pàgina de la lliçó, prémer *Reprodueix* | El vídeo avança i el botó passa a *Pausa* | fusió main ✅ |
+| R8 | A-2 | Prémer *Salta a 0:30* mentre es reprodueix | Salta a ~0:32 i **continua reproduint**; a la xarxa, `206` sobre el mitjà | fusió main ✅ |
+| R9 | A-2 | Mirar la consola després del recorregut | **Cap error ni excepció**. Només avisos de dev de Next | fusió main ✅ |
+| R10 | A-2 | Mirar la pàgina a 1568 px i a 375 px | Dues columnes a escriptori; una sola columna a mòbil, sense desbordaments | fusió main ⚠️ mòbil no vist |
+| R11 | A-3 | Reproduir i mirar el panell de transcripció | La frase en curs es resalta sola i avança amb el vídeo | fusió main ✅ |
+| R12 | A-3 | Aturar-se en un **forat de silenci** entre dues frases | Es manté resaltada l'última frase; **no parpelleja** ni es queda sense cap | fusió main ✅ |
+| R13 | A-3 | Deixar córrer el vídeo amb el panell obert | El panell segueix la frase en curs, i **`window.scrollY` no es mou** | fusió main ✅ |
+| R14 | A-3 | Fer scroll a mà dins del panell mentre es reprodueix | El seguiment s'atura i apareix **«Torna a seguir el vídeo»** | fusió main ✅ |
+| R15 | A-3 | Esperar uns segons sense tocar res | El seguiment es reprèn sol i torna a la frase en curs | fusió main ✅ |
+| R16 | A-4 | **Amb el vídeo en pausa**, clicar una frase llunyana | Salta al seu segon i **segueix en pausa** | fusió main ✅ |
+| R17 | A-4 | **Amb el vídeo reproduint**, clicar una frase | Salta al seu segon i **segueix reproduint** | fusió main ✅ |
+| R18 | A-4 | Tabular fins a una frase i prémer Enter | Salta al seu segon; anell de focus visible | fusió main ✅ |
+| R19 | A-2+A-3 | Prémer *Salta a 0:30* amb el panell obert | El vídeo salta **i el panell hi va darrere**, resaltant la frase d'aquell segon | fusió main ✅ |
+
+## Ronda «fusió de main» (12/12, matinada)
+
+Passada sencera de R1 a R19 **amb la lliçó real** `noticies` (26 segments de Whisper
+d'Aina), no amb la bastida. Tot verd. A més:
+
+- `main` fusionada a `canonada` sense trencar res: `contracte.py` i `main.py` intactes.
+- 16 tests passen.
+- El segment fusionat de 10,4 s es resalta correctament mentre avança el vídeo.
+- Mòbil: **segueix sense validar**. És l'únic punt pendent de tota la llista.
 
 ## Encara no validat
 
