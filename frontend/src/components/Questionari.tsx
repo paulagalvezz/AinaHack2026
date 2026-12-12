@@ -142,10 +142,10 @@ export function Questionari({ idLlico, motiu, alTancar }: Props) {
             </div>
           ) : null}
 
-          {estat.fase === "llest" && estat.dades.codi === "plantilla" && !acabat ? (
+          {estat.fase === "llest" && estat.dades.codi === "plantilla" && total === 1 && !acabat ? (
             <p className="questionari__avis" role="status">
-              No s&apos;han pogut generar les tres preguntes d&apos;aquest vídeo. Aquí en tens
-              una de general; la resposta l&apos;avalua igualment el model.
+              La transcripció és massa curta per preparar dues preguntes d&apos;opció múltiple.
+              Pots respondre la pregunta oberta.
             </p>
           ) : null}
 

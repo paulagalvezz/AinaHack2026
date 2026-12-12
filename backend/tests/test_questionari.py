@@ -303,13 +303,35 @@ def test_la_pregunta_oberta_es_la_que_no_porta_opcions():
 
 
 def test_la_plantilla_no_inventa_cap_opcio():
-    questionari, context = Q.plantilla_per_defecte(llico_de_prova())
+    llico = llico_de_prova()
+    questionari, context = Q.plantilla_per_defecte(llico)
     assert questionari.codi == Q.CODI_PLANTILLA
-    assert len(questionari.preguntes) == 1
-    assert questionari.preguntes[0].opcions == []
-    assert questionari.preguntes[0].enunciat == Q.ENUNCIAT_PLANTILLA
+    assert questionari == Q.plantilla_per_defecte(llico)[0]
+    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 0]
+    assert questionari.preguntes[0].segon_resposta != questionari.preguntes[1].segon_resposta
+    for pregunta in questionari.preguntes[:2]:
+        assert len({o.text.casefold() for o in pregunta.opcions}) == 3
+        assert all(o.text in context.context for o in pregunta.opcions)
+        bona, = [o.text for o in pregunta.opcions if o.correcta]
+        segment = next(s for s in llico.segments if s.inici == pregunta.segon_resposta)
+        fragment = pregunta.enunciat.split("«")[1].removesuffix("»").strip("…")
+        assert fragment.replace("___", bona) in segment.text
+    assert questionari.preguntes[-1].enunciat == Q.ENUNCIAT_PLANTILLA
+    assert questionari.preguntes[-1].segon_resposta is None
     # El context de l'avaluació surt de la transcripció de debò, no d'enlloc més.
     assert "seixanta parades" in context.context
+
+
+def test_una_sola_frase_pot_donar_dos_buits_diferents():
+    questionari, _ = Q.plantilla_per_defecte(llico_de_prova([SEGMENTS[0]]))
+    assert len(questionari.preguntes) == 3
+    assert len({p.enunciat for p in questionari.preguntes}) == 3
+
+
+def test_si_falten_paraules_diferents_no_inventa_alternatives():
+    llico = llico_de_prova([Segment(inici=0, fi=2, text="Hola, hola!")])
+    questionari, _ = Q.plantilla_per_defecte(llico)
+    assert [p.enunciat for p in questionari.preguntes] == [Q.ENUNCIAT_PLANTILLA]
 
 
 # ---------------------------------------------------------------------------
@@ -358,6 +380,7 @@ def test_dos_jsons_trencats_donen_la_plantilla(monkeypatch):
     enviats = munta_alia(monkeypatch, ["res", "tampoc"])
     questionari = asyncio.run(Q.obte_questionari("prova"))
     assert questionari.codi == Q.CODI_PLANTILLA
+    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 0]
     assert len(enviats) == 2
 
 
@@ -397,6 +420,7 @@ def test_dues_formes_dolentes_donen_la_plantilla(monkeypatch):
     munta_alia(monkeypatch, [nomes_obertes, nomes_obertes])
     questionari = asyncio.run(Q.obte_questionari("prova"))
     assert questionari.codi == Q.CODI_PLANTILLA
+    assert len(questionari.preguntes) == 3
 
 
 def test_una_opcio_bona_que_no_quadra_tomba_la_pregunta(monkeypatch):
@@ -498,8 +522,9 @@ def test_una_llico_que_no_existeix_es_un_errorllico(monkeypatch):
         asyncio.run(Q.obte_questionari("no-hi-es"))
 
 
-def test_sense_transcripcio_no_hi_ha_preguntes(monkeypatch):
-    munta_cataleg(monkeypatch, llico_de_prova([]))
+@pytest.mark.parametrize("segments", [[], [Segment(inici=0, fi=2, text="   ")]])
+def test_sense_transcripcio_no_hi_ha_preguntes(monkeypatch, segments):
+    munta_cataleg(monkeypatch, llico_de_prova(segments))
     with pytest.raises(Q.ErrorLlico) as error:
         asyncio.run(Q.obte_questionari("prova"))
     assert error.value.codi == "SENSE_TRANSCRIPCIO"
@@ -690,7 +715,7 @@ def test_avaluar_la_plantilla_no_torna_a_generar_preguntes(monkeypatch):
     crides = munta_alia(monkeypatch, ["res", "tampoc"])
     enviats = munta_decisio(monkeypatch, {"correcta": decisio("true", decided=True)})
     plantilla = asyncio.run(Q.obte_questionari("prova"))
-    enunciat = plantilla.preguntes[0].enunciat
+    enunciat = plantilla.preguntes[-1].enunciat
     resultat = asyncio.run(Q.avalua_resposta("prova", enunciat, "Parla del mercat de Nadal."))
     assert resultat.bona and len(crides) == 2
     assert enviats[0]["pregunta"] == Q.ENUNCIAT_PLANTILLA

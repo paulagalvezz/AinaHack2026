@@ -120,7 +120,8 @@ export function obteQuestionari(idLlico: string): Promise<Questionari> {
 
   const peticio = demana<Questionari>("/api/questionari", { id_llico: idLlico }).then(
     (dades) => {
-      if (dades.codi === "plantilla") memoria.delete(idLlico);
+      // Si la precàrrega ha preparat els tres exercicis, aprofitem-los també al final.
+      if (dades.preguntes.length !== 3) memoria.delete(idLlico);
       return dades;
     },
     (error: unknown) => {

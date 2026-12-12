@@ -103,7 +103,15 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R92 | C-17 | Provar espais en blanc i després escriure una resposta oberta | Amb espais no es pot enviar. Un sol `POST /api/questionari/avalua` en comprovar-la. Si el model dubta, compta com a encert | C-17 ✅ |
 | R93 | C-17 | Acabar, repetir, tancar amb Escape i tornar a obrir | El marcador compta els encerts. Repetir comença de zero amb les mateixes preguntes. Tancar no torna a obrir el diàleg ni reprèn el vídeo | C-17 ✅ |
 | R94 | C-17 | Simular un 503 en generar i en avaluar. Restablir el servei i prémer «Torna-ho a provar» | Avís en català, un únic botó de reintent i recuperació. Es conserva la resposta escrita | C-17 ✅ |
-| R95 | C-17 | Simular `codi: plantilla` i reobrir amb el servei recuperat | Primer avís i una pregunta general. En reobrir es demanen les tres preguntes de nou | C-17 ✅ |
+| R95 | C-17 | Fer que ALIA retorni dues respostes invàlides a `noticies`. Obrir el qüestionari després de la precàrrega i tornar-lo a obrir | Dues frases del vídeo amb un buit i tres opcions cadascuna, seguides de la pregunta oberta. Marcador sobre tres, sense avís ni nova petició de generació | C-17 ✅ |
+
+### R95 · Recuperació de les tres preguntes (12/12)
+
+Amb una resposta il·legible i una segona d'incompleta simulades a l'API, les cinc lliçons
+locals han retornat tres preguntes. A Chrome s'han provat les quatre lliçons amb vídeo real
+amb aquestes respostes. A `noticies`, la precàrrega, el final del vídeo i la reobertura han
+compartit una petició. CatDecide ha avaluat la resposta oberta i el marcador ha estat de
+2 de 3. Si no hi ha prou paraules diferents per oferir tres opcions, es manté l'oberta sola.
 
 ## Ronda C-17 · el qüestionari (12/12)
 

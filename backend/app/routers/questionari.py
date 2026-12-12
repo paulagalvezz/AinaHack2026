@@ -61,7 +61,8 @@ async def genera_questionari(peticio: PeticioQuestionari) -> Questionari:
     """Les 3 preguntes de la lliçó. La segona vegada no paga cap crida.
 
     `codi` val `ok` quan les ha generat ALIA i `plantilla` quan ha fallat dues
-    vegades: llavors només hi ha la pregunta oberta, i la pantalla ho diu.
+    vegades. En aquest cas es fan dos exercicis amb fragments literals i una
+    pregunta oberta. Si no hi ha prou paraules diferents, només es fa l'oberta.
     """
     try:
         return await obte_questionari(peticio.id_llico)

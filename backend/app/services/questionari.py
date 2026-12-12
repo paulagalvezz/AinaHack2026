@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import random
 import re
 from collections import OrderedDict
 from typing import Any, Literal
@@ -428,31 +429,83 @@ def munta_questionari(
 # ---------------------------------------------------------------------------
 
 ENUNCIAT_PLANTILLA = "Explica amb les teves paraules de què parla aquest vídeo."
+_PARAULA = re.compile(r"[^\W\d_]+(?:[’'·-][^\W\d_]+)*")
+
+
+def _completa_fragments(llico: Llico) -> list[Pregunta]:
+    """Dos buits en fragments literals. Les tres opcions provenen del mateix vídeo."""
+    fragments = []
+    vocabulari: dict[str, str] = {}
+    for segment in llico.segments:
+        for frase in re.split(r"(?<=[.!?])\s+", _neteja(segment.text)):
+            mots = list(_PARAULA.finditer(frase))
+            if len(mots) < 2:
+                continue
+            fragments.append((segment.inici, frase, mots))
+            for mot in mots:
+                vocabulari.setdefault(mot[0].casefold(), mot[0])
+
+    if len(vocabulari) < 3:
+        return []
+
+    # Prioritza paraules amb contingut i reparteix els exercicis al llarg del vídeo.
+    # La llavor fixa manté l'ordre quan es torna a obrir el qüestionari.
+    atzar = random.Random(llico.id)
+    preferides = {clau for clau in vocabulari if len(clau) >= 5}
+    candidates = preferides if len(preferides) >= 3 else set(vocabulari)
+    preguntes: list[Pregunta] = []
+    usades: set[str] = set()
+    for part in range(2):
+        centre = len(fragments) * (1 + 2 * part) // 4
+        anterior = preguntes[0].segon_resposta if preguntes else None
+        ordre = sorted(
+            range(len(fragments)),
+            key=lambda n: (fragments[n][0] == anterior, len(fragments[n][2]) < 5, abs(n - centre)),
+        )
+        for i in ordre:
+            inici, frase, mots = fragments[i]
+            claus = [mot[0].casefold() for mot in mots]
+            possibles = [
+                j for j, clau in enumerate(claus)
+                if clau in candidates and clau not in usades
+            ]
+            if not possibles:
+                continue
+            j = max(possibles, key=lambda n: (len(mots[n][0]), -abs(n - len(mots) // 2)))
+            mot = mots[j]
+            bona = mot[0].casefold()
+            usades.add(bona)
+            esquerra = frase[:mot.start()] if j <= 7 else "…" + frase[mots[j - 7].start():mot.start()]
+            dreta = frase[mot.end():] if j + 8 >= len(mots) else frase[mot.end():mots[j + 7].end()] + "…"
+            altres = sorted(candidates.difference(claus))
+            if len(altres) < 2:
+                altres = sorted(candidates - {bona})
+            opcions = [Opcio(text=vocabulari[c]) for c in atzar.sample(altres, 2)]
+            opcions.append(Opcio(text=mot[0], correcta=True))
+            atzar.shuffle(opcions)
+            preguntes.append(
+                Pregunta(
+                    enunciat=f"Quina paraula falta en aquest fragment del vídeo? «{esquerra}___{dreta}»",
+                    opcions=opcions,
+                    segon_resposta=inici,
+                )
+            )
+            break
+    return preguntes
+
+
+def _context_plantilla(llico: Llico) -> _ContextOberta:
+    return _ContextOberta(
+        enunciat=ENUNCIAT_PLANTILLA,
+        context=context_per_avaluar(llico),
+    )
 
 
 def plantilla_per_defecte(llico: Llico) -> tuple[Questionari, _ContextOberta]:
-    """Què es mostra quan ALIA ha fallat dues vegades.
-
-    **No s'hi inventa cap pregunta.** Les d'opció múltiple necessiten opcions dolentes
-    que algú s'hagi d'empescar, i aquí no hi ha ningú que les pugui escriure sense
-    inventar-se què diu el vídeo (CLAUDE.md §11). Queda la pregunta oberta, que no
-    necessita que ningú sàpiga res: la resposta la jutja CatDecide contra la
-    transcripció de debò, que sí que tenim.
-
-    La pantalla ho diu amb el codi `plantilla`, perquè l'usuari sàpiga que les 3
-    preguntes no s'han pogut generar i no es pensi que el vídeo només en dona una.
-    """
-    context = context_per_avaluar(llico)
-    questionari = Questionari(
-        preguntes=[Pregunta(enunciat=ENUNCIAT_PLANTILLA, opcions=[], segon_resposta=0.0)],
-        codi=CODI_PLANTILLA,
-    )
-    return questionari, _ContextOberta(
-        enunciat=ENUNCIAT_PLANTILLA,
-        resposta_bona=None,
-        context=context,
-        segon_resposta=0.0,
-    )
+    """Si ALIA falla dos cops, completa fragments i resumeix el vídeo amb paraules pròpies."""
+    preguntes = _completa_fragments(llico)
+    preguntes.append(Pregunta(enunciat=ENUNCIAT_PLANTILLA, opcions=[]))
+    return Questionari(preguntes=preguntes, codi=CODI_PLANTILLA), _context_plantilla(llico)
 
 
 # ---------------------------------------------------------------------------
@@ -578,7 +631,7 @@ async def _amb_cache(llico: Llico) -> tuple[Questionari, _ContextOberta]:
 async def obte_questionari(id_llico: str) -> Questionari:
     """Les preguntes d'una lliçó. Llença `ErrorLlico` o `ErrorModel`."""
     llico = cerca_llico(id_llico)
-    if not llico.segments:
+    if not any(s.text.strip() for s in llico.segments):
         raise ErrorLlico(
             "Aquesta lliçó encara no té transcripció, i sense transcripció no es poden "
             "fer preguntes.",
@@ -695,7 +748,7 @@ async def _context_oberta(llico: Llico, enunciat: str) -> _ContextOberta:
     """
     # La plantilla no es desa. Avaluar-la no ha de tornar a demanar preguntes a ALIA.
     if enunciat == ENUNCIAT_PLANTILLA:
-        return plantilla_per_defecte(llico)[1]
+        return _context_plantilla(llico)
     _, context = await _amb_cache(llico)
     if _compacta(context.enunciat) == _compacta(enunciat):
         return context

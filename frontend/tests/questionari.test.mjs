@@ -23,7 +23,16 @@ test("la precàrrega i les obertures comparteixen una sola petició per lliçó"
   assert.equal(crides.mock.callCount(), 2);
 });
 
-test("un error o una plantilla permeten recuperar les tres preguntes en tornar a obrir", async (t) => {
+test("els tres exercicis de la plantilla es conserven després de la precàrrega", async (t) => {
+  const plantilla = { ...dades, codi: "plantilla" };
+  const crides = t.mock.method(globalThis, "fetch", async () => Response.json(plantilla));
+  precarregaQuestionari("fragments");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(await obteQuestionari("fragments"), plantilla);
+  assert.equal(crides.mock.callCount(), 1);
+});
+
+test("un error o una plantilla incompleta permeten recuperar les tres preguntes", async (t) => {
   const respostes = [
     Response.json({ detail: { codi: "SENSE_SERVEI", missatge: "Torna-hi." } }, { status: 503 }),
     Response.json({ codi: "plantilla", preguntes: [oberta] }),
