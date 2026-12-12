@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Explicacio } from "@/lib/api";
 import { obteExplicacio, obteExplicacioFrase } from "@/lib/explicacions";
 
+import { SoParaula } from "./SoParaula";
+
 /** Què s'està explicant: una paraula (A-5) o la frase sencera (A-7). */
 export type MenaExplicacio = "paraula" | "frase";
 
@@ -144,6 +146,9 @@ export function TargetaExplicacio({ mena, terme, frase, idLlico, alTancar, alCon
           ✕
         </button>
       </div>
+
+      {/* El so va fora de l'estat de l'explicació: es demana a part i no l'espera. */}
+      {mena === "paraula" ? <SoParaula paraula={terme} /> : null}
 
       <div className="targeta-explicacio__cos">
         {estat.fase === "carregant" ? <EsqueletExplicacio titols={etiquetes.blocs} /> : null}

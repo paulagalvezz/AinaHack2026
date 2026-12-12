@@ -948,3 +948,77 @@ button {
     animation: none;
   }
 }
+
+/* A-9 · so de la paraula */
+.so-paraula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--vora);
+}
+
+.so-paraula__titol {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-suau);
+}
+
+.so-paraula__boto,
+.so-paraula__reintenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--vora);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.so-paraula__boto:hover:not(:disabled),
+.so-paraula__reintenta:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.so-paraula__boto:focus-visible,
+.so-paraula__reintenta:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.so-paraula__boto:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.so-paraula__boto--sonant {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: currentColor;
+}
+
+.so-paraula[aria-busy="true"] .so-paraula__boto {
+  animation: so-paraula-pols 1.2s ease-in-out infinite;
+}
+
+.so-paraula__missatge {
+  font-size: 0.85rem;
+  color: var(--text-suau);
+}
+
+@keyframes so-paraula-pols {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .so-paraula[aria-busy="true"] .so-paraula__boto {
+    animation: none;
+  }
+}

@@ -47,6 +47,12 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R36 | A-7 | Clicar la **fila** (no el botó) i prémer Enter sobre la fila | **Segueix saltant i no obre cap targeta** (R16-R18 intactes) | A-7 ✅ |
 | R37 | A-7 | Demanar una frase **llarga** | El primer bloc **no pot ser la frase copiada**: o està simplificada, o diu que no s'ha pogut simplificar | A-7 ✅ |
 | R38 | A-7 | Tallar el servei i clicar «Explica-la» | Error **en català** que diu «d'aquesta frase», `role="alert"`, i «Torna-ho a provar» recupera | A-7 ✅ |
+| R39 | A-9 | Clicar una paraula i mirar la targeta | Hi ha **«Escolta»** amb dos controls, **Normal** i **Lenta**, amb `aria-label` en català | A-9 ✅ |
+| R40 | A-9 | Prémer **Normal** i després **Lenta** | Sona, i **mai sonen els dos alhora**: el segon atura el primer | A-9 ✅ |
+| R41 | A-9 | Escoltar amb el vídeo en pausa | El **vídeo no es mou** ni es reprèn; Escape atura el so i el deixa en pausa | A-9 ✅ |
+| R42 | A-9 | Clicar dues vegades la mateixa paraula | **Els mateixos fitxers**: no es torna a cridar Matxa | A-9 ✅ |
+| R43 | A-9 | `curl -H "Range: bytes=0-999"` sobre l'àudio de `/media/audio-paraules/` | **206** amb `content-range`: el serveix `StaticFiles`, no un endpoint propi | A-9 ✅ |
+| R44 | A-9 | Obrir la targeta de **frase** (A-7) | **No hi ha control de so**: l'àudio és només de paraules | A-9 ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -212,6 +218,45 @@ En frases de dues o tres paraules, la paraula clau i la cita poden ser el mateix
 El subagent va quedar-se sense quota a mitja edició i va deixar `registre` fet servir i
 no definit a `services/explicacions.py`, cosa que feia que `/api/explicacio-frase`
 tornés **500**. Una línia: `registre = logging.getLogger(__name__)`.
+
+## Ronda «A-9» (12/12)
+
+So de la paraula amb Matxa. Passada de R1 a R44, tot verd, consola neta, **102 tests**
+(+9). Fet amb un subagent de **Sonnet 5.5**, perquè Opus s'havia quedat sense quota
+(CLAUDE.md §11 ho preveu).
+
+| | |
+|---|---|
+| Àudio normal | 0,98 s |
+| Àudio lent | 1,39 s (**+42%**, igual que a la prova contra l'API) |
+| El vídeo durant el so | **no es mou**: 100,52 s abans, durant i després |
+| Dos controls alhora | **mai**: el segon atura el primer |
+| Segona vegada la mateixa paraula | els mateixos fitxers, cap crida nova |
+| Servei del fitxer | `/media/audio-paraules/*.wav`, **206** amb `content-range` |
+
+### Un ensurt que no ho era
+
+En una primera mesura la targeta va sortir amb els tres blocs **buits** i sense esquelet,
+cosa que hauria estat una regressió de la decisió 2 del CLAUDE.md. **No ho és.** Mesurat
+després amb tres paraules noves i mostreig cada 50 ms (108 mostres en total): **cap mostra
+amb l'esquelet apagat i el text buit**. L'esquelet aguanta els 2,4-3,6 s que triga ALIA i
+salta directament al text complet. La lectura buida va ser un artefacte del meu bucle, que
+sortia al primer instant sense esquelet durant un remuntatge del component.
+
+### Desviació a tenir present
+
+Les URLs de l'àudio surten d'un endpoint propi, `POST /api/audio-paraula`, i **no dels
+camps `audio_normal_url` i `audio_lent_url` del contracte**, que queden a `None`. Es va
+fer així perquè ALIA i Matxa no s'esperin l'un a l'altre: si el so triga o falla, el text
+es veu igual. **Els camps del contracte segueixen sent el lloc natural per al catàleg
+precalculat**, on els dos àudios ja existiran abans d'obrir la lliçó. Qui faci el
+precàlcul els ha d'omplir.
+
+### No validat
+
+- Que **se senti bé** de debò: només s'ha comprovat que `currentTime` avança i que la
+  capçalera `RIFF` és vàlida. **Ningú no ha escoltat l'àudio.**
+- El límit de 20 peticions per minut contra l'API real.
 
 ## Encara no validat
 

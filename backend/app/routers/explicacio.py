@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.contracte import Explicacio
+from app.services.audio_paraules import AudiosParaula, obte_audios
 from app.services.explicacions import ErrorModel, obte_explicacio, obte_explicacio_frase
 
 encaminador = APIRouter(prefix="/api", tags=["explicacio"])
@@ -80,3 +81,20 @@ async def explica_frase(peticio: PeticioFrase) -> RespostaExplicacio:
         raise _sense_servei(error) from error
 
     return RespostaExplicacio(explicacio=explicacio, codi=codi)  # type: ignore[arg-type]
+
+
+class PeticioAudio(BaseModel):
+    paraula: str = Field(min_length=1, max_length=80)
+
+
+@encaminador.post("/audio-paraula", response_model=AudiosParaula)
+async def audio_paraula(peticio: PeticioAudio) -> AudiosParaula:
+    """A-9: les URLs de l'àudio normal i lent d'una paraula.
+
+    És un endpoint a part de `/explicacio` a propòsit: l'explicació d'ALIA i el so de
+    Matxa no s'esperen l'un a l'altre. Retorna **URLs** de `/media`, mai els bytes.
+    """
+    try:
+        return await obte_audios(peticio.paraula)
+    except ErrorModel as error:
+        raise _sense_servei(error) from error
