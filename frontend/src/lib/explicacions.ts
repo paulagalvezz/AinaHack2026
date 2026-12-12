@@ -69,17 +69,13 @@ async function llegeixFallada(resposta: Response): Promise<ErrorExplicacio> {
   return new ErrorExplicacio(generic, "DESCONEGUT");
 }
 
-export async function obteExplicacio(
-  paraula: string,
-  frase: string,
-  idLlico: string,
-): Promise<Explicacio> {
+async function demana(ruta: string, cos: Record<string, string>): Promise<Explicacio> {
   let resposta: Response;
   try {
-    resposta = await fetch("/api/explicacio", {
+    resposta = await fetch(ruta, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ id_llico: idLlico, paraula, frase }),
+      body: JSON.stringify(cos),
     });
   } catch {
     throw new ErrorExplicacio(
@@ -94,4 +90,24 @@ export async function obteExplicacio(
   // `resposta_illegible` no es llença: el backend hi posa la plantilla per defecte,
   // que diu honestament que no s'ha pogut generar l'explicació (CLAUDE.md §7).
   return dades.explicacio;
+}
+
+/** A-5b: què vol dir una paraula dins de la frase on apareix. */
+export function obteExplicacio(
+  paraula: string,
+  frase: string,
+  idLlico: string,
+): Promise<Explicacio> {
+  return demana("/api/explicacio", { id_llico: idLlico, paraula, frase });
+}
+
+/**
+ * A-7: què vol dir la frase sencera.
+ *
+ * Mateix contracte `Explicacio` que la paraula, però els tres blocs volen dir una
+ * altra cosa i la targeta els etiqueta diferent: una frase *és* el context, així que
+ * no té sentit preguntar-li «què vol dir aquí».
+ */
+export function obteExplicacioFrase(frase: string, idLlico: string): Promise<Explicacio> {
+  return demana("/api/explicacio-frase", { id_llico: idLlico, frase });
 }

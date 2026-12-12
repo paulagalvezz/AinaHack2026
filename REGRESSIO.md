@@ -41,6 +41,12 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R30 | A-5b | Clicar una **paraula buida** (`una`, `el`, `de`) | Resposta immediata de vocabulari tancat, **sense gastar cap crida a ALIA** | A-5b ✅ |
 | R31 | A-5b | Comprovar la **cita** contra el text del segment | La cita és un fragment **literal**; si el model no en dona cap de literal, la targeta surt **sense cita**, mai amb una d'inventada | A-5b ✅ |
 | R32 | A-5b | Tallar el servei de models i clicar una paraula | `503` amb codi, targeta d'error **en català**, vídeo en pausa, i **«Torna-ho a provar» recupera** | A-5b ✅ |
+| R33 | A-7 | Passar el ratolí per una fila de la transcripció | Apareix el botó **«Explica-la»**; a la resta de files, no | A-7 ✅ |
+| R34 | A-7 | Clicar «Explica-la» amb el vídeo reproduint | Pausa a l'instant i **no salta**; targeta amb capçalera **«Frase»** i els tres blocs nous | A-7 ✅ |
+| R35 | A-7 | Tabular fins al botó i prémer Enter | El mateix que el clic, **sense saltar** | A-7 ✅ |
+| R36 | A-7 | Clicar la **fila** (no el botó) i prémer Enter sobre la fila | **Segueix saltant i no obre cap targeta** (R16-R18 intactes) | A-7 ✅ |
+| R37 | A-7 | Demanar una frase **llarga** | El primer bloc **no pot ser la frase copiada**: o està simplificada, o diu que no s'ha pogut simplificar | A-7 ✅ |
+| R38 | A-7 | Tallar el servei i clicar «Explica-la» | Error **en català** que diu «d'aquesta frase», `role="alert"`, i «Torna-ho a provar» recupera | A-7 ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -159,6 +165,53 @@ cap altra ruta. **Avisat a l'usuari abans de commitejar.**
   `/api/explicacio`. El backend els dedueix i només en surt **una** crida a ALIA, però
   convé tornar-ho a mirar amb `npm run build`, que tampoc s'ha executat mai.
 - El comportament amb 20 peticions simultànies (el límit de l'equip) **no s'ha provat**.
+
+## Ronda «A-7» (12/12)
+
+Explicació de la frase. Passada de R1 a R38 **contra l'aplicació real**. Tot verd,
+consola sense errors, **93 tests** (+9).
+
+### La interacció: un botó, no el clic
+
+Clicar la frase ja saltava (A-4, validat a R16-R19) i això no es podia tocar, així que
+l'explicació de la frase va a un botó **«Explica-la»** propi de cada fila, ocult fins que
+s'hi passa el ratolí o la fila rep el focus, però **sempre al DOM** perquè s'hi pugui
+arribar amb el tabulador. Comprovat que R16, R17 i R18 segueixen saltant **sense obrir
+cap targeta**, i que el clic a una paraula segueix donant la capçalera «Paraula» amb els
+blocs d'A-6.
+
+### El defecte que va caldre arreglar: ALIA copiava la frase
+
+El primer bloc havia de ser la frase amb paraules més fàcils, i el model **tornava la
+frase sencera, caràcter per caràcter**. Mesurat amb frases que no s'havien demanat mai:
+
+| Frase | Mots | Abans | Ara |
+|---|---|---|---|
+| 0:08 | 38 | còpia literal | **simplificada**: «…bloquejar una carretera o una via de tren amb el propi cos és il·legal allà» |
+| 0:18 | 17 | còpia literal | detectada → text honest, conservant els altres dos blocs |
+| 0:45 | 5 | reescrita bé | reescrita bé |
+
+**Quatre voltes de prompt no ho van resoldre**, així que la comprovació es fa al backend i
+no es confia en la redacció: `SequenceMatcher` sobre la **llista de paraules** (no de
+caràcters), llindar **0,85**, i mínim **8 mots** per mesurar perquè en una frase curta
+canviar-ne un ja dona 0,75. La igualtat exacta mot a mot es caça sempre, sigui quina
+sigui la llargada. Si la segona temptativa torna a copiar, el bloc diu la veritat —*«No
+s'ha pogut simplificar aquesta frase»*— i es mantenen «què la fa difícil» i la paraula
+clau, que solen ser bons igualment.
+
+És el mateix principi que la cita d'A-5b: al model se li demana bé, però no se'l creu
+sense verificar.
+
+### Detall menor, no bloquejant
+
+En frases de dues o tres paraules, la paraula clau i la cita poden ser el mateix mot
+(«israelians» a sota d'«israelians»). Redundant, no incorrecte.
+
+### Arreglat per l'agent revisor
+
+El subagent va quedar-se sense quota a mitja edició i va deixar `registre` fet servir i
+no definit a `services/explicacions.py`, cosa que feia que `/api/explicacio-frase`
+tornés **500**. Una línia: `registre = logging.getLogger(__name__)`.
 
 ## Encara no validat
 

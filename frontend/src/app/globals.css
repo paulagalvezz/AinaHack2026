@@ -554,7 +554,10 @@ button {
 
 .segment {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  /* Tercera columna per al botó d'explicar la frase (A-7). Ocupa lloc sempre, encara
+     que no es vegi: si aparegués i desaparegués del flux, el text es mouria sota el
+     ratolí i el clic següent cauria on abans hi havia la paraula que l'usuari volia. */
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: baseline;
   padding: 9px 12px;
@@ -597,6 +600,60 @@ button {
 
 .segment--actiu .segment__text {
   color: var(--text);
+}
+
+/* ---------- explicar la frase sencera (A-7) ---------- */
+
+/* Discret: només apareix quan el ratolí és a la fila o quan algú hi arriba amb el
+   tabulador. Sempre és al DOM, mai `display: none`, perquè s'hi pugui tabular. */
+.segment__explica {
+  align-self: center;
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--vora);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--text-tenue);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease,
+    background 0.12s ease;
+}
+
+.segment:hover .segment__explica,
+.segment:focus-within .segment__explica,
+.segment__explica:focus-visible {
+  opacity: 1;
+}
+
+.segment__explica:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(79, 214, 168, 0.12);
+}
+
+.segment__explica:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Amb la targeta oberta es queda visible i marcat, per saber de quina frase parla. */
+.segment__explica[aria-pressed="true"] {
+  opacity: 1;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Al mòbil no hi ha ratolí que hi passi per sobre: sempre visible, però apagat. */
+@media (hover: none) {
+  .segment__explica {
+    opacity: 0.75;
+  }
 }
 
 .transcripcio-buida {
@@ -692,7 +749,7 @@ button {
 
 /* ---------- targeta de la paraula (A-5) ---------- */
 
-.targeta-paraula {
+.targeta-explicacio {
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -708,7 +765,7 @@ button {
   animation: targeta-entra 0.16s ease-out;
 }
 
-.targeta-paraula:focus {
+.targeta-explicacio:focus {
   outline: none;
 }
 
@@ -720,7 +777,7 @@ button {
 }
 
 @media (max-width: 920px) {
-  .targeta-paraula {
+  .targeta-explicacio {
     right: 12px;
     left: 12px;
     bottom: 12px;
@@ -729,7 +786,7 @@ button {
   }
 }
 
-.targeta-paraula__capcalera {
+.targeta-explicacio__capcalera {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -737,7 +794,7 @@ button {
   border-bottom: 1px solid var(--vora);
 }
 
-.targeta-paraula__titol {
+.targeta-explicacio__titol {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -745,7 +802,7 @@ button {
   flex: 1;
 }
 
-.targeta-paraula__titol strong {
+.targeta-explicacio__titol strong {
   font-size: 1.25rem;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -753,7 +810,21 @@ button {
   overflow-wrap: anywhere;
 }
 
-.targeta-paraula__etiqueta {
+/* Una frase sencera no cap a 1,25 rem sense menjar-se mitja targeta. Es retalla a
+   tres línies: la frase ja és sencera al panell de la transcripció, aquí només cal
+   saber de quina parlem. */
+.targeta-explicacio__terme--llarg {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.targeta-explicacio__etiqueta {
   font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -761,7 +832,7 @@ button {
   font-weight: 650;
 }
 
-.targeta-paraula__tanca {
+.targeta-explicacio__tanca {
   flex: none;
   width: 30px;
   height: 30px;
@@ -775,28 +846,28 @@ button {
   line-height: 1;
 }
 
-.targeta-paraula__tanca:hover {
+.targeta-explicacio__tanca:hover {
   color: var(--text);
   border-color: var(--vora-forta);
 }
 
-.targeta-paraula__cos {
+.targeta-explicacio__cos {
   padding: 16px 18px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--vora-forta) transparent;
 }
 
-.targeta-paraula__peu {
+.targeta-explicacio__peu {
   border-top: 1px solid var(--vora);
   padding: 12px 18px;
 }
 
-.targeta-paraula__peu .boto {
+.targeta-explicacio__peu .boto {
   width: 100%;
 }
 
-.targeta-paraula__fallada {
+.targeta-explicacio__fallada {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -808,12 +879,12 @@ button {
   color: #f0b9b9;
 }
 
-.targeta-paraula__fallada strong {
+.targeta-explicacio__fallada strong {
   color: #ffc9c9;
   font-weight: 600;
 }
 
-.targeta-paraula__fallada p {
+.targeta-explicacio__fallada p {
   margin: 0;
   font-size: 0.85rem;
   color: var(--text-suau);
@@ -873,7 +944,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .targeta-paraula {
+  .targeta-explicacio {
     animation: none;
   }
 }

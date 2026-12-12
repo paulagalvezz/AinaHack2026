@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 
 import type { Segment } from "@/lib/api";
 import { trossejaFrase, type ParaulaClicada } from "@/lib/paraules";
+import type { FraseExplicada } from "@/lib/segments";
 import { indexSegmentActiu } from "@/lib/segments";
 import { formataTemps } from "@/lib/temps";
 
@@ -33,8 +34,12 @@ interface Props {
   alSaltar: (segons: number) => void;
   /** Clic a una paraula (A-5). Qui ho rep ha de pausar el vídeo **abans** de res més. */
   alClicarParaula: (dades: ParaulaClicada) => void;
+  /** Clic a «Explica-la» (A-7). També ha de pausar el vídeo abans de res més. */
+  alExplicarFrase: (dades: FraseExplicada) => void;
   /** Clau de la paraula que té la targeta oberta, per resaltar-la. */
   clauParaulaActiva?: string | null;
+  /** Clau de la frase que té la targeta oberta, per marcar-ne el botó. */
+  clauFraseActiva?: string | null;
   /** Alçada del reproductor, per alinear-hi la columna a escriptori. */
   alcada?: number;
 }
@@ -44,7 +49,9 @@ export function Transcripcio({
   tempsActual,
   alSaltar,
   alClicarParaula,
+  alExplicarFrase,
   clauParaulaActiva = null,
+  clauFraseActiva = null,
   alcada,
 }: Props) {
   const indexActiu = indexSegmentActiu(segments, tempsActual);
@@ -259,6 +266,29 @@ export function Transcripcio({
                   );
                 })}
               </span>
+              <button
+                type="button"
+                data-explica-frase=""
+                className="segment__explica"
+                aria-label={`Explica la frase del segon ${formataTemps(segment.inici)}`}
+                aria-pressed={`frase:${index}` === clauFraseActiva ? true : undefined}
+                // Com les paraules: `preventDefault()` atura el salt de la fila, que
+                // comprova `defaultPrevented`. `stopPropagation()` perquè el <li> no
+                // vegi ni tan sols el clic.
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  alExplicarFrase({ frase: segment.text, clau: `frase:${index}` });
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  alExplicarFrase({ frase: segment.text, clau: `frase:${index}` });
+                }}
+              >
+                Explica-la
+              </button>
             </li>
           );
         })}

@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.contracte import Explicacio
-from app.services.explicacions import ErrorModel, obte_explicacio
+from app.services.explicacions import ErrorModel, obte_explicacio, obte_explicacio_frase
 
 encaminador = APIRouter(prefix="/api", tags=["explicacio"])
 
@@ -23,6 +23,11 @@ encaminador = APIRouter(prefix="/api", tags=["explicacio"])
 class PeticioExplicacio(BaseModel):
     id_llico: str = Field(min_length=1, max_length=200)
     paraula: str = Field(min_length=1, max_length=80)
+    frase: str = Field(min_length=1, max_length=2000, description="La frase sencera del segment")
+
+
+class PeticioFrase(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
     frase: str = Field(min_length=1, max_length=2000, description="La frase sencera del segment")
 
 
@@ -35,13 +40,21 @@ class RespostaExplicacio(BaseModel):
     - `resposta_illegible`: ALIA ha respost dues vegades i cap resposta s'ha pogut
       llegir. El cos porta la plantilla per defecte, que diu honestament que no s'ha
       pogut generar l'explicació.
+    - `frase_copiada`: explicant una frase, ALIA l'ha tornada copiada al primer bloc
+      les dues vegades. El bloc diu que no s'ha pogut simplificar; la resta de
+      l'explicació, que sol ser bona, es manté.
 
     Que **no hi hagi servei** no és un codi d'aquí: és un 503 amb
     `detail.codi = "SENSE_SERVEI"`.
     """
 
     explicacio: Explicacio
-    codi: Literal["ok", "paraula_buida", "resposta_illegible"]
+    codi: Literal["ok", "paraula_buida", "resposta_illegible", "frase_copiada"]
+
+
+def _sense_servei(error: ErrorModel) -> HTTPException:
+    # El missatge ja ve en català i no porta mai la clau.
+    return HTTPException(status_code=503, detail={"codi": error.codi, "missatge": error.missatge})
 
 
 @encaminador.post("/explicacio", response_model=RespostaExplicacio)
@@ -53,10 +66,17 @@ async def explica_paraula(peticio: PeticioExplicacio) -> RespostaExplicacio:
             peticio.frase,
         )
     except ErrorModel as error:
-        # El missatge ja ve en català i no porta mai la clau.
-        raise HTTPException(
-            status_code=503,
-            detail={"codi": error.codi, "missatge": error.missatge},
-        ) from error
+        raise _sense_servei(error) from error
+
+    return RespostaExplicacio(explicacio=explicacio, codi=codi)  # type: ignore[arg-type]
+
+
+@encaminador.post("/explicacio-frase", response_model=RespostaExplicacio)
+async def explica_frase(peticio: PeticioFrase) -> RespostaExplicacio:
+    """A-7: la frase sencera. Mateixa resposta i mateixos codis que la paraula."""
+    try:
+        explicacio, codi = await obte_explicacio_frase(peticio.id_llico, peticio.frase)
+    except ErrorModel as error:
+        raise _sense_servei(error) from error
 
     return RespostaExplicacio(explicacio=explicacio, codi=codi)  # type: ignore[arg-type]

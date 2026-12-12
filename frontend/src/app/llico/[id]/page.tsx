@@ -5,11 +5,12 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Capcalera } from "@/components/Capcalera";
 import { ControlsDeProva } from "@/components/ControlsDeProva";
 import { Reproductor } from "@/components/Reproductor";
-import { TargetaParaula } from "@/components/TargetaParaula";
+import { TargetaExplicacio, type MenaExplicacio } from "@/components/TargetaExplicacio";
 import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
 import { obteLlico, type Llico } from "@/lib/api";
 import type { ParaulaClicada } from "@/lib/paraules";
+import type { FraseExplicada } from "@/lib/segments";
 import { formataTemps } from "@/lib/temps";
 
 interface Resultat {
@@ -18,10 +19,20 @@ interface Resultat {
   error?: string;
 }
 
-/** La paraula que té la targeta oberta. El `numero` força una targeta nova cada cop. */
-interface Seleccio extends ParaulaClicada {
+/**
+ * El que té la targeta oberta: una paraula (A-5) o una frase sencera (A-7).
+ *
+ * El `numero` força una targeta nova cada cop, i `idLlico` evita que canviar de lliçó
+ * deixi oberta la targeta de l'anterior.
+ */
+interface Seleccio {
+  mena: MenaExplicacio;
+  /** La paraula clicada, o la frase sencera quan `mena` és «frase». */
+  terme: string;
+  frase: string;
+  /** Identifica l'element clicat de la transcripció, per marcar-lo. */
+  clau: string;
   numero: number;
-  /** De quina lliçó és: canviar de lliçó no ha de deixar oberta la targeta de l'anterior. */
   idLlico: string;
 }
 
@@ -43,7 +54,31 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     (dades: ParaulaClicada) => {
       pausa();
       refComptadorSeleccio.current += 1;
-      setSeleccio({ ...dades, numero: refComptadorSeleccio.current, idLlico: id });
+      setSeleccio({
+        mena: "paraula",
+        terme: dades.paraula,
+        frase: dades.frase,
+        clau: dades.clau,
+        numero: refComptadorSeleccio.current,
+        idLlico: id,
+      });
+    },
+    [pausa, id],
+  );
+
+  // A-7. Mateixa regla que la paraula: pausar primer, explicar després.
+  const alExplicarFrase = useCallback(
+    (dades: FraseExplicada) => {
+      pausa();
+      refComptadorSeleccio.current += 1;
+      setSeleccio({
+        mena: "frase",
+        terme: dades.frase,
+        frase: dades.frase,
+        clau: dades.clau,
+        numero: refComptadorSeleccio.current,
+        idLlico: id,
+      });
     },
     [pausa, id],
   );
@@ -140,7 +175,9 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
               tempsActual={control.tempsActual}
               alSaltar={control.saltaA}
               alClicarParaula={alClicarParaula}
-              clauParaulaActiva={seleccio?.clau ?? null}
+              alExplicarFrase={alExplicarFrase}
+              clauParaulaActiva={seleccio?.mena === "paraula" ? seleccio.clau : null}
+              clauFraseActiva={seleccio?.mena === "frase" ? seleccio.clau : null}
               alcada={alcadaReproductor}
             />
 
@@ -175,9 +212,10 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
 
       {/* Capa flotant: la targeta no pot desplaçar ni el vídeo ni la transcripció. */}
       {seleccio ? (
-        <TargetaParaula
+        <TargetaExplicacio
           key={seleccio.numero}
-          paraula={seleccio.paraula}
+          mena={seleccio.mena}
+          terme={seleccio.terme}
           frase={seleccio.frase}
           idLlico={llico.id}
           alTancar={tancaTargeta}

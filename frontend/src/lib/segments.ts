@@ -1,5 +1,13 @@
 import type { Segment } from "./api";
 
+/** Dades que viatgen des del botó «Explica-la» fins a la targeta (A-7). */
+export interface FraseExplicada {
+  /** La frase sencera del segment, que és alhora el terme i el seu propi context. */
+  frase: string;
+  /** Identifica **aquest** segment, per marcar-ne el botó mentre la targeta és oberta. */
+  clau: string;
+}
+
 /**
  * Índex del segment que s'ha de veure resaltat, o -1 si encara no n'hi ha cap.
  *
