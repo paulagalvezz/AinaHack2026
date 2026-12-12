@@ -9,7 +9,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Aprèn català amb vídeos",
+  title: "playIApren",
   description: "Mira vídeos en català amb la transcripció al costat i entén cada paraula.",
 };
 
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="pagina">{children}</div>
           <footer className="peu">
             <div className="contenidor peu__interior">
-              <span>Aprèn català amb vídeos · AINA Hack 2026</span>
+              <span>playIApren · AINA Hack 2026</span>
               <Link href="/credits">Crèdits</Link>
             </div>
           </footer>
