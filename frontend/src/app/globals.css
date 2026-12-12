@@ -1017,8 +1017,51 @@ button {
   }
 }
 
+/* A-10 · so de la frase: mateix control, dues versions que es comparen.
+
+   A diferència d'A-9, aquí les dues etiquetes són llargues i la targeta fa 390 px: si
+   els botons compartissin línia amb el títol, es partirien desalineats i deixarien de
+   semblar una parella. Per això el títol té línia pròpia i els botons, una fila seva
+   on es reparteixen l'amplada a parts iguals. */
+.so-paraula--frase .so-paraula__titol {
+  flex-basis: 100%;
+}
+
+.so-paraula--frase .so-paraula__parella {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+}
+
+.so-paraula--frase .so-paraula__parella .so-paraula__boto {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Les dues versions no arriben alhora —el retall del vídeo és immediat i Matxa
+   triga—, així que només bateja el botó que encara s'està preparant. */
+.so-paraula--frase[aria-busy="true"] .so-paraula__boto {
+  animation: none;
+}
+
+.so-paraula--frase .so-paraula__boto--preparant {
+  animation: so-paraula-pols 1.2s ease-in-out infinite;
+}
+
+/* Els avisos van a la seva pròpia línia: dos botons llargs ja omplen l'amplada. */
+.so-paraula__fila {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .so-paraula[aria-busy="true"] .so-paraula__boto {
+  .so-paraula[aria-busy="true"] .so-paraula__boto,
+  .so-paraula--frase .so-paraula__boto--preparant {
     animation: none;
   }
 }

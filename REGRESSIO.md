@@ -53,6 +53,12 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R42 | A-9 | Clicar dues vegades la mateixa paraula | **Els mateixos fitxers**: no es torna a cridar Matxa | A-9 ✅ |
 | R43 | A-9 | `curl -H "Range: bytes=0-999"` sobre l'àudio de `/media/audio-paraules/` | **206** amb `content-range`: el serveix `StaticFiles`, no un endpoint propi | A-9 ✅ |
 | R44 | A-9 | Obrir la targeta de **frase** (A-7) | **No hi ha control de so**: l'àudio és només de paraules | A-9 ✅ |
+| R45 | A-10 | Obrir la targeta de frase | Hi ha **«Escolta la frase»** amb **«Com ho diu ell»** i **«Com sona clar»**, els dos **a la mateixa fila i de la mateixa amplada** | A-10 ✅ |
+| R46 | A-10 | Prémer els dos controls un darrere l'altre | Sonen, **mai alhora**, i el **vídeo no es mou** ni un fotograma | A-10 ✅ |
+| R47 | A-10 | Comparar la durada del retall amb el segment | Dura el segment **+ 0,24 s**, i als extrems el marge es **retalla** (segment 0 i últim) | A-10 ✅ |
+| R48 | A-10 | Tornar a obrir la mateixa frase | **Els mateixos fitxers**, ~10 ms: ni ffmpeg ni Matxa | A-10 ✅ |
+| R49 | A-10 | Tallar el servei de so amb les dues versions | **Un sol avís** en català amb **un sol** «Torna a provar el so», que recupera | A-10 ✅ |
+| R50 | A-10 | Tallar només la veu clara | «Com ho diu ell» segueix **actiu amb el seu àudio**; només la clara avisa i queda desactivada | A-10 ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -257,6 +263,51 @@ precàlcul els ha d'omplir.
 - Que **se senti bé** de debò: només s'ha comprovat que `currentTime` avança i que la
   capçalera `RIFF` és vàlida. **Ningú no ha escoltat l'àudio.**
 - El límit de 20 peticions per minut contra l'API real.
+
+## Ronda «A-10» (12/12)
+
+El retall de la veu original i la veu clara de Matxa, junts a la targeta de frase. Passada
+de R1 a R50, **118 tests** (+16), `tsc` i `lint` nets, consola neta. Dues rondes: la
+primera va tornar al subagent.
+
+| | |
+|---|---|
+| Retall de `noticies` 0:23 | 6,11 s per a un segment de 5,867 s (**+0,24**) |
+| Veu clara de la mateixa frase | 7,48 s |
+| Extrems | segment 0 → 5,85 s per a 5,728; últim → 7,68 s per a 7,558 (el marge es retalla) |
+| Primera vegada | **147 ms** el retall, **875 ms** Matxa |
+| Segona vegada | **10 ms** els dos, els mateixos fitxers |
+| Servei del fitxer | `/media/retalls-segments/` i `/media/audio-frases/`, **206** amb `content-range`, pel 8000 i pel proxy del 3000 |
+| El vídeo mentre sona | **quiet**: 45,63 s abans, durant i després |
+
+### El que va tornar al subagent
+
+1. **Els dos botons no quedaven junts.** La targeta fa 390 px i l'etiqueta «ESCOLTA LA
+   FRASE» més els dos botons no hi cabien: «Com sona clar» queia a la línia de sota i
+   desalineat (y=369 contra y=417). Tot el sentit d'A-10 és comparar les dues veus d'un
+   cop d'ull. Ara l'etiqueta té línia pròpia i els dos botons van en una fila seva, els
+   dos de 172 px i la mateixa `y`; a 387 px d'ample, els dos de 149 px i sense desbordar.
+2. **L'avís d'error sortia dues vegades**, idèntic, un per versió. Ara, si les dues cauen
+   amb el mateix missatge, surt **un** avís i **un** botó de reintent.
+
+### Deute previ trobat aquí, que **no** és d'A-10
+
+En fer scroll manual al panell, el seguiment **es torna a activar sol als 4 segons** i
+estira el panell cap avall (scroll 1332 → 2211); tot seguit la pastilla torna a dir «Torna
+a seguir el vídeo». Resultat: et treu d'on llegies **i** es queda sense seguir. És la
+constant `PAUSA_SEGUIMENT_MS = 4000` d'A-3.
+
+**Comprovat que és previ**, no una regressió d'A-10: amb els canvis d'A-10 desats a un
+stash i el codi tal com està commitejat, passa exactament igual i amb els mateixos temps
+(TORNA fins a 3,2 s, SEGUEIX i estirada a 3,6–4,8 s, TORNA un altre cop a 5,2 s). Per això
+A-3 torna a **`encurs`**. Si s'arregla o es deixa, ho decideix l'usuari.
+
+### No validat
+
+- Que **se senti bé** cap dels dos àudios: ningú no els ha escoltat. Només s'ha comprovat
+  que `currentTime` avança i que el fitxer existeix i té la durada esperada.
+- Frases per sobre del límit de 320 caràcters de Matxa: la més llarga del catàleg en fa
+  209, així que el truncament només s'ha provat amb test unitari.
 
 ## Encara no validat
 

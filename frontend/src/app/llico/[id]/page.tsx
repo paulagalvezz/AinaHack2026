@@ -32,6 +32,8 @@ interface Seleccio {
   frase: string;
   /** Identifica l'element clicat de la transcripció, per marcar-lo. */
   clau: string;
+  /** Posició del segment: només per a les frases, que és qui en retalla l'àudio (A-10). */
+  index?: number;
   numero: number;
   idLlico: string;
 }
@@ -76,6 +78,7 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         terme: dades.frase,
         frase: dades.frase,
         clau: dades.clau,
+        index: dades.index,
         numero: refComptadorSeleccio.current,
         idLlico: id,
       });
@@ -218,6 +221,7 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           terme={seleccio.terme}
           frase={seleccio.frase}
           idLlico={llico.id}
+          indexSegment={seleccio.index}
           alTancar={tancaTargeta}
           alContinuar={continuaVideo}
         />

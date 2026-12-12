@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.contracte import Explicacio
+from app.services.audio_frases import AudioFrase, ErrorSegment, Versio, obte_audio_frase
 from app.services.audio_paraules import AudiosParaula, obte_audios
 from app.services.explicacions import ErrorModel, obte_explicacio, obte_explicacio_frase
 
@@ -96,5 +97,29 @@ async def audio_paraula(peticio: PeticioAudio) -> AudiosParaula:
     """
     try:
         return await obte_audios(peticio.paraula)
+    except ErrorModel as error:
+        raise _sense_servei(error) from error
+
+
+class PeticioAudioFrase(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
+    index_segment: int = Field(ge=0, description="Posició del segment dins de la lliçó")
+    versio: Versio = Field(description="«original» és el retall del vídeo; «clar», Matxa")
+
+
+@encaminador.post("/audio-frase", response_model=AudioFrase)
+async def audio_frase(peticio: PeticioAudioFrase) -> AudioFrase:
+    """A-10: la URL d'una de les dues versions de la frase.
+
+    Una versió per petició a propòsit: el retall és immediat i Matxa pot trigar, i qui
+    escolta «com ho diu ell» no ha d'esperar la veu sintètica (ni al revés). Els temps
+    i el text surten del catàleg, no de la petició.
+    """
+    try:
+        return await obte_audio_frase(peticio.id_llico, peticio.index_segment, peticio.versio)
+    except ErrorSegment as error:
+        raise HTTPException(
+            status_code=404, detail={"codi": error.codi, "missatge": error.missatge}
+        ) from error
     except ErrorModel as error:
         raise _sense_servei(error) from error

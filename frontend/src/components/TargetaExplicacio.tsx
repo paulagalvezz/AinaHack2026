@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Explicacio } from "@/lib/api";
 import { obteExplicacio, obteExplicacioFrase } from "@/lib/explicacions";
 
+import { SoFrase } from "./SoFrase";
 import { SoParaula } from "./SoParaula";
 
 /** Què s'està explicant: una paraula (A-5) o la frase sencera (A-7). */
@@ -17,6 +18,8 @@ interface Props {
   /** Frase sencera del segment: l'explicació s'hi ha de sustentar. */
   frase: string;
   idLlico: string;
+  /** Posició del segment dins de la lliçó. Només hi és quan `mena` és «frase» (A-10). */
+  indexSegment?: number;
   /** Tanca la targeta **sense** tocar el vídeo. */
   alTancar: () => void;
   /** Tanca i reprèn la reproducció. Només des del botó explícit. */
@@ -55,7 +58,15 @@ const ETIQUETES: Record<MenaExplicacio, { capcalera: string; blocs: [string, str
  * petició vella no pot sobreescriure'n una de nova: quan arriba, el component que la
  * va demanar ja no existeix.
  */
-export function TargetaExplicacio({ mena, terme, frase, idLlico, alTancar, alContinuar }: Props) {
+export function TargetaExplicacio({
+  mena,
+  terme,
+  frase,
+  idLlico,
+  indexSegment,
+  alTancar,
+  alContinuar,
+}: Props) {
   const [estat, setEstat] = useState<Estat>({ fase: "carregant" });
   const [intent, setIntent] = useState(0);
   const refCaixa = useRef<HTMLDivElement>(null);
@@ -149,6 +160,9 @@ export function TargetaExplicacio({ mena, terme, frase, idLlico, alTancar, alCon
 
       {/* El so va fora de l'estat de l'explicació: es demana a part i no l'espera. */}
       {mena === "paraula" ? <SoParaula paraula={terme} /> : null}
+      {mena === "frase" && indexSegment !== undefined ? (
+        <SoFrase idLlico={idLlico} indexSegment={indexSegment} />
+      ) : null}
 
       <div className="targeta-explicacio__cos">
         {estat.fase === "carregant" ? <EsqueletExplicacio titols={etiquetes.blocs} /> : null}

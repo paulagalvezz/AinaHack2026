@@ -278,13 +278,13 @@ export function Transcripcio({
                 onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
-                  alExplicarFrase({ frase: segment.text, clau: `frase:${index}` });
+                  alExplicarFrase({ frase: segment.text, clau: `frase:${index}`, index });
                 }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter" && event.key !== " ") return;
                   event.preventDefault();
                   event.stopPropagation();
-                  alExplicarFrase({ frase: segment.text, clau: `frase:${index}` });
+                  alExplicarFrase({ frase: segment.text, clau: `frase:${index}`, index });
                 }}
               >
                 Explica-la

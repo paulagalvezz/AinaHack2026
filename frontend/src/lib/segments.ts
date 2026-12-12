@@ -6,6 +6,13 @@ export interface FraseExplicada {
   frase: string;
   /** Identifica **aquest** segment, per marcar-ne el botó mentre la targeta és oberta. */
   clau: string;
+  /**
+   * Posició del segment dins de la lliçó.
+   *
+   * A-10 la necessita: el backend en treu els temps per retallar l'àudio del vídeo, i
+   * així el navegador no li pot demanar un tros arbitrari.
+   */
+  index: number;
 }
 
 /**
