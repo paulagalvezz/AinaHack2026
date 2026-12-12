@@ -91,6 +91,12 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R80 | B-15a | Mirar la portada | **5 targetes**: les 3 precalculades i les 2 portades per l'usuari, marcades **«Portat per tu»**, i s'obren igual que qualsevol altra | B-15a ✅ |
 | R81 | B-15a | **Trencar** la carpeta de lliçons generades | Amb un JSON corrupte: **200 amb les 5**. Amb una lliçó incompleta: **200 amb les 5**. Amb **la carpeta fora**: **200 amb les 3 precalculades**. La xarxa de seguretat aguanta | B-15a ✅ |
 | R82 | B-15a | Tornar a enganxar el mateix vídeo, en forma curta i amb `?t=` | Va **directe** a `/llico/<id>`, sense tornar a transcriure: el dedupe per id de plataforma funciona | B-15a ✅ |
+| R83 | R-1 | A la pàgina de la lliçó, prémer **«Mostra el resum»** | Plafó amb **esquelet** primer i després el paràgraf del resum i les **idees clau**, en català | R-1 ✅ |
+| R84 | R-1 | Tancar el plafó del resum i tornar-lo a obrir | El **mateix text a l'instant** i **cap petició nova** a `/api/resum` | R-1 ✅ |
+| R85 | R-1 | Amb el resum obert, prémer «Mostra la fitxa» | El resum **es tanca**: segueix havent-hi un sol plafó alhora | R-1 ✅ |
+| R86 | R-1 | `POST /api/resum` dues vegades seguides | 1a ~2,7 s; 2a i 3a **6–9 ms** amb els **mateixos bytes**: la cache del servei | R-1 ✅ |
+| R87 | R-1 | `POST /api/resum` amb una lliçó que no existeix | **404** amb `detail = {codi: SENSE_LLICO, missatge}` **en català** | R-1 ✅ |
+| R88 | R-1 | Tallar la petició del resum i prémer «Torna-ho a provar» | Avís **en català** amb `role="alert"`, i el reintent **recupera** el resum | R-1 ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -610,24 +616,105 @@ que més m'importava i és el que més fàcil hauria estat trencar.
 **Tornar a enganxar el mateix vídeo** —en forma curta i amb `?t=12`, que és una cadena
 diferent— va **directe** a la lliçó, sense tornar a transcriure. B-16 ve regalat.
 
-### Una regressió que he trobat de passada, i que és meva
+### Una regressió que vaig creure trobar, i que NO existia
 
-La pastilla **«Explica la frase» gairebé no es pot prémer**. Ocupa de `y=573` a `y=596`,
-i amb un clic de ratolí de debò:
+Vaig escriure aquí que la pastilla **«Explica la frase» gairebé no es podia prémer** i que
+se l'empassaven els controls natius del vídeo. **Era fals, i la culpa era de la meva
+mesura.** Ho deixo escrit perquè la propera ronda no hi torni a caure.
 
-- **`y=584`, el centre exacte: no fa res.** Ni targeta, ni cap petició.
-- **`y=578`, sis píxels més amunt: funciona.**
+Els clics que envio **no sempre arriben a la coordenada que demano**. Mesurat amb un
+listener de captura que apunta `event.clientY`:
 
-Se l'empassen **els controls natius del vídeo**, que viuen en un shadow root tancat.
-`document.elementFromPoint` al centre torna `subtitols__explica` i **menteix**: no pot veure
-els controls de Chrome. Per això R70 va passar: vaig clicar a `y=571`, per damunt del
-centre. **Va passar de sort, no perquè estigués bé.** Passa igual a les lliçons del catàleg
-i a les generades, o sigui que **no és cosa del bloc B**. A-7 torna a `encurs` fins que
-estigui resolt.
+| Enviat | Arribat | Desfase |
+|---|---|---|
+| 652 | 665 | **+13** |
+| 630 | 643 | **+13** |
+| 623 | 635 | **+12** |
+| 576 / 584 / 590 | 576 / 584 / 590 | **0** |
+
+La pastilla va de `y=573` a `y=596`. Quan vaig clicar «al centre», 584, aquell dia el clic
+va arribar a 596-597: **just per sota de la vora**. D'aquí el «no fa res».
+
+**El desfase no és constant**: en una pàgina era de 13 px i en una altra de zero, i no sé
+dir per què. Per això la conclusió operativa és aquesta:
+
+> **Mai donis per bo que el clic ha caigut on l'has enviat.** Registra `event.clientY` i
+> `event.target` amb un listener de captura i compara'ls amb el `getBoundingClientRect()` de
+> l'element. Si el `target` no és el que esperaves, el defecte és de la mesura, no del
+> producte.
+
+Comprovat després amb aquest mètode: tres clics a **576, 584 i 590**, tots tres arriben on
+s'envien, tots tres cauen sobre `BUTTON.subtitols__explica` i **tots tres obren la targeta**
+de frase amb els seus quatre botons i el vídeo pausat. **La pastilla sempre va estar bé** i
+torna a ser al rètol del subtítol, que és on l'usuari la vol.
+
+El mateix error em va fer dir que l'arrossegament de la barra nativa fallava: estava
+clicant a `y = baix − 36` quan la barra és a `y = baix − 16`. Amb la y bona, el salt és de
+**57,3 s a 108,8 s** i el subtítol s'hi posa al dia.
+
+Una cosa sí que és certa i es manté: **`document.elementFromPoint` no veu els controls
+natius del vídeo**, perquè viuen en un shadow root tancat. Aquí no era el problema, però
+segueix sent una trampa real.
 
 **El que NO s'ha comprovat en aquesta ronda:** la pujada de fitxer de punta a punta amb la
 lliçó generada, un enllaç de TikTok fins a la lliçó, una lliçó `nomes_audio`, i la llista
 sencera R1–R76.
+
+## Ronda «R-1 · el resum» (12/12)
+
+Funcionalitat **nova**, demanada per l'usuari i **fora de la llista de `mvp.html`**: un tercer
+botó, «Mostra el resum», que obre un plafó amb un resum en text de la lliçó generat per ALIA
+a partir dels `segments[]` de la transcripció.
+
+### El que s'ha mesurat de debò
+
+- **Crida real a ALIA**, no simulada: `4,4 s` el primer resum de `noticies` (26 segments) i
+  `2,7 s` el de `video2`. `codi: "ok"` les dues vegades, JSON llegible **a la primera**.
+- **Cache del servei:** 2,7 s → **6,6 ms** → **8,9 ms**, amb `md5` idèntic als tres.
+- **El resum se sustenta en la transcripció.** Contrastat frase a frase contra el text real:
+  Itàlia (bloquejar una carretera), Eslovàquia (ràdio i TV pública), Israel (condemnes a
+  palestins), Argentina (crims de la dictadura), Xile (penes a exagents) i els Estats Units
+  (deportacions). **No s'hi ha trobat res inventat.**
+- **Esquelet abans del text** (CLAUDE.md §4, decisió 2): `aria-busy="true"` i 3 línies
+  d'esquelet mostrejades als 130, 261, 381, 511, 646 i 778 ms, amb el text encara buit.
+- **Mandrós i només un cop:** amb el seguiment de xarxa engegat, tancar i tornar a obrir el
+  plafó dona **zero** peticions a `/api/resum`.
+
+### Desviació, dita tal com és
+
+El prompt demana **3–5 frases i 3–4 punts**. A `noticies` ALIA n'ha tornat **7 frases i 6
+punts** les dues vegades; a `4fens3jgw28`, 3 i 4, que sí que compleix. El topall
+`MAXIM_PUNTS = 6` del servei és qui evita que la llista creixi. **No és un defecte de
+funcionament** —el text és correcte i sustentat— però el prompt no mana tant com diu.
+
+### On viu l'endpoint, i per què
+
+`POST /api/resum` és dins de `routers/explicacio.py`, no en un router propi: enregistrar-ne
+un de nou obligaria a tocar `app/main.py`, que és **COMPARTIT I CONGELAT** (CLAUDE.md §10).
+
+### El que NO s'ha validat en aquesta ronda
+
+- **La llista sencera R1–R82: no.** S'han passat **R1–R9, R11, R13, R16, R19–R26, R28–R34,
+  R36, R37, R39, R40, R43–R46, R51, R53–R55, R57, R58, R68, R70 i R73** (43 recorreguts).
+  **Queden sense passar:** R10, R12, R14, R15, R17, R18, R27, R35, R38, R41, R42, R47–R50,
+  R52, R56, R59, **R60–R67**, R69, R71, R72, R74–R76 i **R77–R82** (B-15a).
+- **R60–R67 (bloc B) no s'han tornat a passar a propòsit:** algú de l'equip hi està
+  treballant ara mateix (B-15a i el qüestionari), amb fitxers a mig fer al mateix directori.
+  Revalidar feina en vol d'un altre no és d'aquesta ronda.
+- **Mòbil: no.** `resize_window` no ha tingut efecte (`innerWidth` s'ha quedat a 1600), així
+  que el plafó del resum **no s'ha vist mai en ample de mòbil**.
+- **Ningú ha escoltat cap àudio**: com a les rondes anteriors, només s'ha mesurat `duration`
+  i `currentTime`.
+- El **retall per llargada** (16 000 caràcters) i el **422** d'una lliçó sense transcripció
+  no s'han provat contra dades reals: cap lliçó del catàleg s'hi acosta ni està buida.
+
+### Dos falsos positius meus, per si tornen a sortir
+
+1. **R70 «text diferent»:** era que la targeta encara tenia l'esquelet quan la vaig llegir.
+   Amb prou espera, els dos textos són **idèntics**.
+2. **R32 «el reintent no recupera»:** era un `window.fetch` parxejat que m'havia quedat
+   d'una prova anterior i es menjava la petició. En una pestanya neta, **recupera**.
+   *Moralitat: restaura sempre `window.fetch` abans de concloure res.*
 
 ## Encara no validat
 
