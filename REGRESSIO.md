@@ -64,10 +64,18 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R53 | B-11 | Des del catàleg, prémer **«Porta el teu vídeo»** | Va a `/el-teu-video`; la capçalera hi porta la pastilla **«El teu vídeo»** i **«Tornar al catàleg»**, que torna | B-11 ✅ |
 | R54 | B-11 | Mirar els dos camins de la pantalla | **URL i fitxer a la mateixa alçada i la mateixa amplada** (580 px i 580 px, mateix `top`), els dos amb el límit de **5 minuts dit al formulari** | B-11 ✅ |
 | R55 | B-11 | Escriure una cosa que no és un enllaç i **sortir del camp** | Avís **en català** i `aria-invalid`; **mentre s'escriu no surt res** | B-11 ✅ |
-| R56 | B-11 | Enganxar una URL vàlida i prémer Enter | `POST /api/feines` **de debò**; mentre B-12 no hi sigui, 404 → caixa d'error en català amb `role="alert"`, **el valor es conserva** i el botó es recupera | B-11 ✅ |
+| R56 | B-11 | Enganxar una URL vàlida i prémer Enter | `POST /api/feines` **de debò** → **202** i navega a `/espera/<id>`. *(Fins a B-12 l'esperat era un 404 i caixa d'error; canviat a la ronda B-12.)* | B-12 ✅ |
 | R57 | B-11 | Arribar al selector de fitxer **amb el teclat** | Tab hi arriba, **l'anell de focus es veu** sobre «Tria un fitxer», i en triar-ne un surt «Triat: … · …» | B-11 ✅ |
 | R58 | B-11 | Buscar text en castellà a la pantalla | **Cap**: el control de fitxer diu «Tria un fitxer» i «Cap fitxer triat», no «Seleccionar archivo» | B-11 ✅ |
 | R59 | B-11 | Mirar `/el-teu-video` a 375 px | Els dos camins **s'apilen** (`top` 278 i 604), sense desbordament horitzontal | B-11 ✅ |
+| R60 | B-12 | Enganxar una URL de YouTube real i enviar-la | Navega a `/espera/<id>`, acaba a **«Ja el tenim»** amb títol, durada i el vídeo **reproduint-se** | B-12 ✅ |
+| R61 | B-12 | Mirar la cadència del sondeig a la pantalla d'espera | **~2000 ms** entre peticions i **s'atura** en arribar a un estat final | B-12 ✅ |
+| R62 | B-12 | Enviar una URL amb React en mode estricte (doble muntatge) | **Un sol `POST /api/feines`** i **una sola descàrrega**: la feina no es duplica | B-12 ✅ |
+| R63 | B-12 | Demanar un tros del vídeo acabat de baixar | **206 Partial Content** amb `content-range`: el salt dins del vídeo seguirà funcionant | B-12 ✅ |
+| R64 | B-12 | Pujar un fitxer pel formulari de debò | Navega a `/espera/<id>` i acaba a «Ja el tenim» amb el mitjà reproduint-se; **un sol POST** | B-12 ✅ |
+| R65 | B-12 | Enviar una URL que no existeix | Estat **`fallada`** amb missatge **en català** que ofereix **pujar el fitxer** com a sortida | B-12 ✅ |
+| R66 | B-12 | Arrencar amb el registre de feines **caigut** (ruta impossible o BD retinguda) | El servidor **arrenca**; `/api/salut` i `/api/cataleg` **200**, `/api/feines` **503 en català**. La xarxa de seguretat del catàleg no cau mai | B-12 ✅ |
+| R67 | B-12 | Reiniciar el servidor amb una feina a mitges | La feina queda **`fallada`** amb «La preparació s'ha interromput perquè el servidor s'ha reiniciat. Torna-ho a enviar i continuem.» | B-12 ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -418,6 +426,73 @@ sempre.
   ha endpoint, així que no s'ha vist mai.
 - `npm run build` de producció: segueix sense executar-se mai.
 - Mòbil de debò i tàctil: segueixen sense validar; tot el que es diu de 375 px és per iframe.
+
+## Ronda «B-12» (12/12)
+
+Passada sencera de **R1 a R59** més els recorreguts nous **R60–R67**. Tot verd.
+
+### El defecte que va tornar al subagent
+
+La primera entrega **tombava l'API sencera**. `routers/feines.py` tocava la base de dades
+**en importar-se**, i com que `main.py` importa el router, un `database is locked` es
+va endur el catàleg, el reproductor i les explicacions. No era una hipòtesi: hi havia la
+traça al registre. Xoca de ple amb §4 decisió 3 — el catàleg precalculat **és** la xarxa de
+seguretat de la demo.
+
+Arreglat movent la neteja de feines interrompudes a **mandrosa** (primer ús, un sol cop per
+procés) i traduint qualsevol `sqlite3.Error` a `ErrorMagatzem` → **503 en català**. Mateix
+reflex que `ad3f7c9` amb yt-dlp: l'error es fabrica al punt d'ús, no a la importació.
+
+Pel camí van sortir dos problemes més de la mateixa família:
+
+- El `PRAGMA journal_mode=WAL` **no respecta el temps d'espera** de SQLite: amb una altra
+  connexió oberta falla a l'instant. Era el disparador exacte de la traça.
+- `timeout=30` enverinava el sondeig: amb el magatzem encallat, cada petició esperava 30 s
+  i la pantalla d'espera les amuntegava. Ara l'espera és de **5 s**.
+
+### Com ho he comprovat jo
+
+Amb **dos servidors d'usar i llençar** (ports 8014 i 8015), mai el del 8000, i amb una
+**còpia** de la base de dades, no la de debò:
+
+- **Ruta de BD impossible:** el servidor arrenca. `/api/salut` 200, `/api/cataleg` **200 amb
+  les 3 lliçons**, `/api/feines` **503** amb «Ara mateix no podem preparar vídeos nous…».
+- **BD retinguda en exclusiva per un altre procés:** igual, i el catàleg contesta en
+  **0,03 s**. En mode WAL un lector no es bloqueja, així que el **sondeig segueix viu** i
+  només es degrada **crear** feines.
+
+### Mesures de la ronda
+
+- **Clic a la paraula:** targeta als **35,7 ms** amb **5 esquelets**, pausa als **58,3 ms**,
+  contingut real als **2437 ms**. La decisió 2 («pausar primer, explicar després») es
+  compleix amb més de dos segons de marge.
+- **R20:** 26/26 segments idèntics caràcter a caràcter contra `/api/cataleg/noticies`.
+- **Seguiment:** aturat mostrava la pastilla «Torna a seguir el vídeo»; en prémer-la el
+  panell torna (`scrollTop` 292 → 1588 → 1687) i la frase activa queda **sempre dins**.
+- **Salt:** d'un vídeo a 119,95 s a la frase 3 (18,473 s), **seguint reproduint** i sense
+  obrir cap targeta.
+- **B-12:** `/espera/1d385ee82775`, vídeo de **164,42 s**, sondeig a **2005 ms**, `206` amb
+  `content-range: bytes 500000-600000/40309701`.
+
+### Matisos que convé no confondre amb regressions
+
+- **R33** diu «cap “Explica-la” visible sense passar-hi per sobre». Amb el vídeo **en marxa**
+  n'hi ha **un** de visible: el de la **frase activa**, que és la intenció. La mesura de «0 de
+  26» de rondes anteriors es va fer amb el vídeo **sense començar**. No és una regressió.
+- La pantalla d'espera encara **no construeix la lliçó** (`id_llico` queda a `null`): els
+  vídeos baixats **no surten al catàleg**. És correcte per a B-12; això és B-14 i B-16.
+
+### Què no he validat
+
+- **R27** segueix sense poder-se fer: demanava forçar la fallada amb `SIMULA_FALLADA`, que
+  **ja no existeix** enlloc. El que comprovava el cobreix R32 amb un 503 real. **Retirar-la o
+  reescriure-la és decisió de l'usuari.**
+- **La caixa d'error del formulari amb un 503** del magatzem: no l'he sabuda provocar sense
+  trencar la base de dades bona. Pel codi va per la mateixa branca que qualsevol error que no
+  sigui 404/405, ja validada a B-11, però **no l'he vista amb els meus ulls**.
+- El registre de la consola **només cobreix el recorregut de B-12**: l'eina comença a
+  registrar quan se la crida, i la vaig posar en marxa just abans d'aquell tram. Als trams
+  anteriors no hi va haver cap error visible, però **no en tinc registre**.
 
 ## Encara no validat
 

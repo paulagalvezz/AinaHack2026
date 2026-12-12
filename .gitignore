@@ -31,6 +31,12 @@ bibliotecaVideos/
 *.db
 *.sqlite
 *.sqlite3
+# SQLite en mode WAL deixa aquests dos germans al costat del fitxer
+*.sqlite-wal
+*.sqlite-shm
+
+# Cache de les fonts del bloc B: videos baixats i fitxers pujats
+/data/videos/
 
 # Sistema i editor
 .DS_Store

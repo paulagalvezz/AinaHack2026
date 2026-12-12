@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { enviaFitxer } from "@/lib/api";
@@ -32,14 +33,15 @@ type Estat =
   | { fase: "repos" }
   | { fase: "enviant" }
   | { fase: "error"; missatge: string }
-  | { fase: "enviat"; idFeina: string };
+  | { fase: "enviat" };
 
 export function FormulariFitxer() {
+  const encaminador = useRouter();
   const [fitxer, setFitxer] = useState<File | null>(null);
   const [intentat, setIntentat] = useState(false);
   const [estat, setEstat] = useState<Estat>({ fase: "repos" });
 
-  const enviant = estat.fase === "enviant";
+  const enviant = estat.fase === "enviant" || estat.fase === "enviat";
   const mostraAjuda = intentat && fitxer === null;
 
   async function alEnviar(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +52,8 @@ export function FormulariFitxer() {
     setEstat({ fase: "enviant" });
     try {
       const feina = await enviaFitxer(fitxer);
-      setEstat({ fase: "enviat", idFeina: feina.id_feina });
+      setEstat({ fase: "enviat" });
+      encaminador.push(`/espera/${encodeURIComponent(feina.id_feina)}`);
     } catch (error) {
       setEstat({
         fase: "error",
@@ -141,12 +144,6 @@ export function FormulariFitxer() {
         {estat.fase === "error" ? (
           <p className="formulari__avis" role="alert">
             {estat.missatge}
-          </p>
-        ) : null}
-
-        {estat.fase === "enviat" ? (
-          <p className="formulari__exit" role="status">
-            Hem rebut el fitxer i ja s&apos;està preparant (feina <code>{estat.idFeina}</code>).
           </p>
         ) : null}
       </form>

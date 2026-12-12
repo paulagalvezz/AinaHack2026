@@ -108,19 +108,18 @@ export function obteLlico(id: string): Promise<Llico> {
 }
 
 /* ============================================================================
- * B-11 · portar un vídeo propi.
+ * B-11 i B-12 · portar un vídeo propi.
  *
  * Els dos camins (enllaç i fitxer) acaben al mateix lloc: `POST /api/feines`,
- * que respon amb l'identificador de la feina. L'endpoint encara no existeix
- * —el fa B-12—, així que de moment això sempre acaba en error; el camí d'error
- * és real i s'encendrà sol quan el backend el serveixi.
+ * que respon amb l'identificador de la feina. A partir d'aquí la pantalla
+ * d'espera sondeja `GET /api/feines/{id}` cada dos segons.
  * ========================================================================= */
 
 export interface RespostaFeina {
   id_feina: string;
 }
 
-/** Mentre B-12 no hi sigui, FastAPI respon 404/405 amb text en anglès. */
+/** Si l'endpoint desapareix (backend vell), el 404/405 arriba en anglès. */
 const SERVEI_ABSENT =
   "Encara no podem preparar vídeos nous: el servei que els converteix en lliçons no respon. " +
   "Torna-ho a provar d'aquí una estona; mentrestant tens tot el catàleg a punt.";
@@ -166,4 +165,40 @@ export function enviaFitxer(fitxer: File): Promise<RespostaFeina> {
   dades.append("fitxer", fitxer);
   // Sense `Content-Type`: el navegador hi ha de posar la frontera del multipart.
   return enviaFeina(dades);
+}
+
+/**
+ * Els estats que coneix B-12. **No és una llista tancada**: B-14 n'hi afegirà
+ * («escoltant», «entenent») i la pantalla d'espera no es pot trencar per això,
+ * per això el text que es veu surt sempre de `pas`, que el posa el backend.
+ */
+export type FaseFeina = "encuada" | "descarregant" | "preparant" | "enllestida" | "fallada";
+
+export interface ErrorFeina {
+  codi: string;
+  missatge: string;
+}
+
+export interface EstatFeina {
+  id_feina: string;
+  /** Un dels valors de `FaseFeina`, o un de nou que hi afegeixi B-14. */
+  estat: string;
+  pas: string;
+  origen: "enllac" | "fitxer";
+  referencia: string;
+  titol: string | null;
+  /** Identificador del mitjà ja copiat a `media/`. */
+  id_mitja: string | null;
+  /** Buit fins que B-14 munti la lliçó. */
+  id_llico: string | null;
+  mitja_url: string | null;
+  durada: number | null;
+  nomes_audio: boolean | null;
+  error: ErrorFeina | null;
+  creada_el: string;
+  actualitzada_el: string;
+}
+
+export function obteEstatFeina(idFeina: string): Promise<EstatFeina> {
+  return demana<EstatFeina>(`/api/feines/${encodeURIComponent(idFeina)}`);
 }

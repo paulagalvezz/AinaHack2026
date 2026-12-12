@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { enviaUrl } from "@/lib/api";
@@ -23,9 +24,12 @@ type Estat =
   | { fase: "repos" }
   | { fase: "enviant" }
   | { fase: "error"; missatge: string }
-  | { fase: "enviat"; idFeina: string };
+  // B-12: enviat vol dir «ja anem cap a la pantalla d'espera». El formulari es
+  // queda apagat fins que la navegacio es consuma, que no es instantania.
+  | { fase: "enviat" };
 
 export function FormulariUrl() {
+  const encaminador = useRouter();
   const [valor, setValor] = useState("");
   // L'ajuda no surt mentre s'escriu, només quan l'usuari ja ha provat d'enviar
   // (clic al botó apagat) o ha deixat el camp amb alguna cosa que no serveix.
@@ -33,7 +37,7 @@ export function FormulariUrl() {
   const [estat, setEstat] = useState<Estat>({ fase: "repos" });
 
   const valid = semblaUrl(valor);
-  const enviant = estat.fase === "enviant";
+  const enviant = estat.fase === "enviant" || estat.fase === "enviat";
   const mostraAjuda = intentat && !valid;
 
   async function alEnviar(event: FormEvent<HTMLFormElement>) {
@@ -44,7 +48,8 @@ export function FormulariUrl() {
     setEstat({ fase: "enviant" });
     try {
       const feina = await enviaUrl(valor.trim());
-      setEstat({ fase: "enviat", idFeina: feina.id_feina });
+      setEstat({ fase: "enviat" });
+      encaminador.push(`/espera/${encodeURIComponent(feina.id_feina)}`);
     } catch (error) {
       setEstat({
         fase: "error",
@@ -131,13 +136,6 @@ export function FormulariUrl() {
         {estat.fase === "error" ? (
           <p className="formulari__avis" role="alert">
             {estat.missatge}
-          </p>
-        ) : null}
-
-        {estat.fase === "enviat" ? (
-          <p className="formulari__exit" role="status">
-            Hem rebut l&apos;enllaç i ja s&apos;està preparant (feina{" "}
-            <code>{estat.idFeina}</code>).
           </p>
         ) : null}
       </form>

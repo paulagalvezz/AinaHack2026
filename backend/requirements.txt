@@ -15,6 +15,9 @@ imageio-ffmpeg>=0.5
 
 # Bloc B — fonts de vídeo (enllaç i fitxer pujat)
 yt-dlp>=2026.1.1
+# Sense python-multipart, FastAPI no sap llegir el `multipart/form-data` del camp
+# `fitxer` de POST /api/feines: la pujada és el camí alternatiu obligatori (§4.4).
+python-multipart>=0.0.20
 
 # Per al quadern de proves (tests/proves.ipynb)
 ipykernel>=7.0

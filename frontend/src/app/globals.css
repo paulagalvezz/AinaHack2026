@@ -1365,3 +1365,113 @@ a.boto {
   color: var(--text-tenue);
   font-size: 0.85rem;
 }
+
+/* ---------- pantalla d'espera (B-12) ----------
+
+   Mínima a propòsit: la pantalla d'espera com a producte —els estats il·lustrats i
+   la transcripció apareixent línia a línia— és B-14. */
+.espera {
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  border-radius: var(--radi);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.espera--llesta {
+  border-color: var(--accent-fosc);
+}
+
+.espera__pas {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.espera__pas--llest {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* El punt que batega és l'única senyal que allò segueix viu entre sondeig i
+   sondeig. Amb moviment reduït es queda quiet, però no desapareix. */
+.espera__punt {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bategar 1.4s ease-in-out infinite;
+}
+
+@keyframes bategar {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .espera__punt {
+    animation: none;
+  }
+}
+
+.espera__detall {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-suau);
+  overflow-wrap: anywhere;
+}
+
+.espera__detall strong {
+  color: var(--text);
+}
+
+.espera__nota {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-tenue);
+  max-width: 62ch;
+}
+
+.espera__mitja {
+  width: 100%;
+  max-height: 360px;
+  border-radius: var(--radi-petit);
+  background: #000;
+}
+
+.espera__accions {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Dins de la caixa d'error els botons són enllaços: el `.boto` ja els dona la forma,
+   però el color el mana la caixa i aquí ha de tornar al del text normal. */
+.estat .espera__accions .boto {
+  color: var(--text);
+}
+
+.estat .espera__accions .boto--principal {
+  color: var(--accent-text);
+}
+
+/* La caixa d'error centra el text; els botons, que són elements flexibles, no
+   l'hereten i quedarien a l'esquerra d'una caixa centrada. */
+.estat .espera__accions {
+  justify-content: center;
+}
