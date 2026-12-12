@@ -3,6 +3,7 @@
 import { Capcalera } from "@/components/Capcalera";
 import { FormulariFitxer } from "@/components/FormulariFitxer";
 import { FormulariUrl } from "@/components/FormulariUrl";
+import { RequereixSessio } from "@/components/RequereixSessio";
 
 /**
  * B-11 · la pantalla per portar un vídeo propi.
@@ -11,7 +12,7 @@ import { FormulariUrl } from "@/components/FormulariUrl";
  * (CLAUDE.md §4, decisió 4): la pujada de fitxer no és el pla B amagat, és
  * l'altra meitat de la pantalla.
  */
-export default function PaginaElTeuVideo() {
+function PaginaElTeuVideo() {
   return (
     <>
       <Capcalera enrere videoPropi={false} />
@@ -36,5 +37,13 @@ export default function PaginaElTeuVideo() {
         </p>
       </main>
     </>
+  );
+}
+
+export default function Pagina() {
+  return (
+    <RequereixSessio>
+      <PaginaElTeuVideo />
+    </RequereixSessio>
   );
 }

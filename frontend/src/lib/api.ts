@@ -57,7 +57,6 @@ export interface ResumLlico {
   nomes_audio: boolean;
 }
 
-/** Progrés de l'usuari. De moment sempre «sense començar»: l'estat real és del bloc D. */
 export type EstatLlico = "sense-comencar" | "comencat" | "completat";
 
 export const ETIQUETA_ESTAT: Record<EstatLlico, string> = {
@@ -76,26 +75,44 @@ export class ErrorApi extends Error {
   }
 }
 
-async function demana<T>(ruta: string): Promise<T> {
+interface OpcionsPeticio {
+  method?: "GET" | "POST" | "PUT";
+  cos?: unknown;
+}
+
+function missatgeDelDetall(cos: unknown): string | null {
+  const detall = (cos as { detail?: unknown } | null)?.detail;
+  if (typeof detall === "string") return detall;
+  const missatge = (detall as { missatge?: unknown } | null)?.missatge;
+  return typeof missatge === "string" ? missatge : null;
+}
+
+async function demana<T>(ruta: string, { method = "GET", cos }: OpcionsPeticio = {}): Promise<T> {
   let resposta: Response;
   try {
-    resposta = await fetch(ruta, { headers: { Accept: "application/json" } });
+    resposta = await fetch(ruta, {
+      method,
+      headers:
+        cos === undefined
+          ? { Accept: "application/json" }
+          : { Accept: "application/json", "Content-Type": "application/json" },
+      body: cos === undefined ? undefined : JSON.stringify(cos),
+    });
   } catch {
     throw new ErrorApi("No s'ha pogut contactar amb el servidor. Comprova que el backend estigui engegat.", 0);
   }
 
   if (!resposta.ok) {
-    // FastAPI retorna {detail: "..."}; si no hi arriba, posem un text genèric en català.
     let detall = `El servidor ha respost amb un error (${resposta.status}).`;
     try {
-      const cos = await resposta.json();
-      if (typeof cos?.detail === "string") detall = cos.detail;
+      detall = missatgeDelDetall(await resposta.json()) ?? detall;
     } catch {
       /* resposta sense JSON: ens quedem amb el text genèric */
     }
     throw new ErrorApi(detall, resposta.status);
   }
 
+  if (resposta.status === 204) return undefined as T;
   return (await resposta.json()) as T;
 }
 
@@ -105,6 +122,77 @@ export function obteCataleg(): Promise<ResumLlico[]> {
 
 export function obteLlico(id: string): Promise<Llico> {
   return demana<Llico>(`/api/cataleg/${encodeURIComponent(id)}`);
+}
+
+export interface Usuari {
+  id: number;
+  nom: string;
+  email: string;
+}
+
+export interface Punts {
+  xp: number;
+  espurnes: number;
+}
+
+export interface Resum {
+  xp: number;
+  nivell: number;
+  xp_seguent_nivell: number;
+  espurnes: number;
+  ratxa: number;
+  paraules_noves: number;
+  videos: Record<string, { estat: "començat" | "completat"; segon: number }>;
+}
+
+export interface ParaulaPerDesar {
+  id_llico: string;
+  segment: number;
+  paraula: string;
+  tipus?: string | null;
+  traduccio?: string | null;
+  definicio?: string | null;
+  sinonim?: string | null;
+}
+
+export function estatDesDelBackend(estat: "començat" | "completat" | undefined): EstatLlico {
+  if (estat === "completat") return "completat";
+  return estat === "començat" ? "comencat" : "sense-comencar";
+}
+
+export function registra(nom: string, email: string, contrasenya: string): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/registre", { method: "POST", cos: { nom, email, contrasenya } });
+}
+
+export function entra(email: string, contrasenya: string): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/login", { method: "POST", cos: { email, contrasenya } });
+}
+
+export function surt(): Promise<void> {
+  return demana<void>("/api/auth/logout", { method: "POST" });
+}
+
+export function obteJo(): Promise<Usuari> {
+  return demana<Usuari>("/api/auth/jo");
+}
+
+export function desaProgres(
+  idLlico: string,
+  segon: number,
+  completat: boolean,
+): Promise<{ segon: number; completat: boolean; punts: Punts }> {
+  return demana(`/api/progres/${encodeURIComponent(idLlico)}`, {
+    method: "PUT",
+    cos: { segon, completat },
+  });
+}
+
+export function desaParaula(paraula: ParaulaPerDesar): Promise<{ nova: boolean; punts: Punts }> {
+  return demana("/api/paraules", { method: "POST", cos: paraula });
+}
+
+export function obteResum(): Promise<Resum> {
+  return demana<Resum>("/api/jo/resum");
 }
 
 /* ============================================================================

@@ -1646,3 +1646,95 @@ a.boto {
 .estat .espera__accions {
   justify-content: center;
 }
+
+.capcalera__usuari {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.capcalera__nom {
+  font-weight: 650;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.capcalera__nivell {
+  color: var(--text-suau);
+}
+
+.capcalera__surt {
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pagina-acces {
+  max-width: 460px;
+}
+
+.pagina-acces .formulari {
+  border: 1px solid var(--vora);
+  background: var(--superficie);
+  border-radius: var(--radi);
+  padding: 18px;
+}
+
+.pagina-acces__canvi {
+  margin-top: 16px;
+  color: var(--text-suau);
+}
+
+.pagina-acces__canvi a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.avis-punts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+  box-shadow: var(--ombra);
+  animation: avis-punts 2.5s ease forwards;
+}
+
+@keyframes avis-punts {
+  0% { opacity: 0; transform: translate(-50%, 8px); }
+  10%, 80% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 760px) {
+  .capcalera__interior {
+    gap: 8px;
+  }
+  .capcalera__nom,
+  .capcalera__enrere {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .marca__text,
+  .capcalera__nivell {
+    display: none;
+  }
+  .capcalera__usuari {
+    gap: 6px;
+  }
+  .capcalera .enllac-discret {
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+}
