@@ -1,49 +1,97 @@
 import type { Explicacio } from "./api";
 
 /* ============================================================================
- * ⚠️  BASTIDA TEMPORAL — A-5a
+ * A-5b · L'explicació ve d'ALIA, pel backend.
  *
- * Això NO demana res a cap model. Retorna un text fals, visiblement fals, amb un
- * retard simulat, perquè A-5a pugui construir tota la interacció sense dependre
- * d'ALIA.
+ * Cap crida als models surt del navegador (CLAUDE.md §7): aquí només es demana
+ * `/api/explicacio`, que Next reescriu cap al backend, i el backend parla amb
+ * ALIA amb la clau que mai no arriba fins aquí.
  *
- * **A-5b substituirà NOMÉS el cos d'`obteExplicacio` per una crida a
- * `/api/explicacio` (pel backend, mai des del navegador: CLAUDE.md §7).**
- *
- * Quan això passi, cap component ha de canviar: tot el que hi ha a sobre depèn
- * només d'aquesta funció i del tipus `Explicacio` de `lib/api.ts`. Si per
- * connectar ALIA cal tocar un component, és que alguna cosa s'ha filtrat on no
- * tocava.
+ * Aquest fitxer és l'únic punt d'enganxada: cap component sap d'on surt
+ * l'explicació i cap n'ha hagut de canviar.
  * ========================================================================= */
 
-/** Retard simulat, perquè l'esquelet de càrrega de la targeta es vegi de debò. */
-const RETARD_BASTIDA_MS = 700;
-
 /**
- * Posa-ho a `true` per veure l'estat d'error de la targeta sense tocar res més.
- * Ha de quedar a `false` al repositori.
+ * Per què ha fallat. La targeta mostra el mateix missatge en tots els casos, però
+ * el codi queda a l'error perquè es pugui distingir «no hi ha servei» de la resta
+ * sense obrir la pestanya de xarxa.
  */
-const SIMULA_FALLADA = false;
+export type CodiErrorExplicacio =
+  /** No s'ha pogut arribar ni al backend. */
+  | "XARXA"
+  /** El backend hi és, però el servei de models no respon. */
+  | "SENSE_SERVEI"
+  /** El servidor no té configurada la clau del servei de models. */
+  | "SENSE_CLAU"
+  | "DESCONEGUT";
+
+export class ErrorExplicacio extends Error {
+  constructor(
+    message: string,
+    readonly codi: CodiErrorExplicacio,
+  ) {
+    super(message);
+    this.name = "ErrorExplicacio";
+  }
+}
+
+/** Què ha passat al backend. `resposta_illegible` ja porta la plantilla per defecte. */
+type CodiResultat = "ok" | "paraula_buida" | "resposta_illegible";
+
+interface RespostaExplicacio {
+  explicacio: Explicacio;
+  codi: CodiResultat;
+}
+
+const CODIS_CONEGUTS: readonly string[] = ["XARXA", "SENSE_SERVEI", "SENSE_CLAU"];
+
+function codiDe(valor: unknown): CodiErrorExplicacio {
+  return typeof valor === "string" && CODIS_CONEGUTS.includes(valor)
+    ? (valor as CodiErrorExplicacio)
+    : "DESCONEGUT";
+}
+
+async function llegeixFallada(resposta: Response): Promise<ErrorExplicacio> {
+  const generic = `El servidor ha respost amb un error (${resposta.status}).`;
+  try {
+    const cos = await resposta.json();
+    const detall = cos?.detail;
+    if (detall && typeof detall === "object") {
+      return new ErrorExplicacio(
+        typeof detall.missatge === "string" ? detall.missatge : generic,
+        codiDe(detall.codi),
+      );
+    }
+    if (typeof detall === "string") return new ErrorExplicacio(detall, "DESCONEGUT");
+  } catch {
+    /* resposta sense JSON: ens quedem amb el text genèric */
+  }
+  return new ErrorExplicacio(generic, "DESCONEGUT");
+}
 
 export async function obteExplicacio(
   paraula: string,
   frase: string,
   idLlico: string,
 ): Promise<Explicacio> {
-  await new Promise((resol) => setTimeout(resol, RETARD_BASTIDA_MS));
-
-  if (SIMULA_FALLADA) {
-    throw new Error("Bastida: fallada simulada per provar l'estat d'error.");
+  let resposta: Response;
+  try {
+    resposta = await fetch("/api/explicacio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ id_llico: idLlico, paraula, frase }),
+    });
+  } catch {
+    throw new ErrorExplicacio(
+      "No s'ha pogut contactar amb el servidor. Comprova que el backend estigui engegat.",
+      "XARXA",
+    );
   }
 
-  return {
-    terme: paraula,
-    que_vol_dir: `TEXT DE MENTIDA (bastida A-5a). Aquí hi anirà la definició de «${paraula}» que generi ALIA. Ara mateix ningú no ha preguntat res a cap model.`,
-    que_vol_dir_aqui: `TEXT DE MENTIDA (bastida A-5a). Aquí hi anirà què vol dir «${paraula}» en aquesta frase concreta de la lliçó «${idLlico}».`,
-    sinonim_facil: "TEXT DE MENTIDA (bastida A-5a)",
-    cita: frase,
-    // L'àudio del mot és A-9/A-10, no d'aquest apartat.
-    audio_normal_url: null,
-    audio_lent_url: null,
-  };
+  if (!resposta.ok) throw await llegeixFallada(resposta);
+
+  const dades = (await resposta.json()) as RespostaExplicacio;
+  // `resposta_illegible` no es llença: el backend hi posa la plantilla per defecte,
+  // que diu honestament que no s'ha pogut generar l'explicació (CLAUDE.md §7).
+  return dades.explicacio;
 }

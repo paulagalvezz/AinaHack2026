@@ -36,6 +36,11 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R25 | A-5 | Prémer **«Continua el vídeo»** | Es tanca **i reprèn** la reproducció | A-5a ✅ |
 | R26 | A-5 | Tabular fins a una paraula i prémer Enter | Pausa i obre la targeta **sense saltar**; Enter sobre la **frase** segueix saltant sense obrir targeta | A-5a ✅ |
 | R27 | A-5 | Forçar la fallada de l'explicació (`SIMULA_FALLADA`) | Missatge **en català** amb `role="alert"` i **«Torna-ho a provar»**; el vídeo segueix en pausa | A-5a ✅ |
+| R28 | A-5b | Clicar una paraula **nova** | La targeta s'omple amb text d'ALIA en ~2,5 s; els **tres blocs diuen coses diferents** | A-5b ✅ |
+| R29 | A-5b | Clicar **la mateixa** paraula un altre cop | S'omple a l'instant des de la cache, **sense cap crida nova** | A-5b ✅ |
+| R30 | A-5b | Clicar una **paraula buida** (`una`, `el`, `de`) | Resposta immediata de vocabulari tancat, **sense gastar cap crida a ALIA** | A-5b ✅ |
+| R31 | A-5b | Comprovar la **cita** contra el text del segment | La cita és un fragment **literal**; si el model no en dona cap de literal, la targeta surt **sense cita**, mai amb una d'inventada | A-5b ✅ |
+| R32 | A-5b | Tallar el servei de models i clicar una paraula | `503` amb codi, targeta d'error **en català**, vídeo en pausa, i **«Torna-ho a provar» recupera** | A-5b ✅ |
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -113,6 +118,47 @@ a passar amb la **roda de debò** (`computer scroll`, no events despatxats):
 
 **No cridis `resize_window`**: és el que va deixar la finestra fora de pantalla, i no la
 recupera. Per això la vista de mòbil segueix comprovada només per iframe.
+
+## Ronda «A-5b + A-6» (12/12)
+
+ALIA connectat de debò. Passada de R1 a R32 **contra l'aplicació real**
+(`uvicorn app.main:aplicacio`), no contra el llançador de proves del subagent. Tot verd,
+consola sense errors.
+
+Mesures de l'agent revisor:
+
+| | |
+|---|---|
+| Pausa des del clic | **0,6 ms** (no ha canviat amb A-5b) |
+| Esquelet visible | 5 blocs als 60 ms **i encara als 560 ms** |
+| Paraula nova | 2.548 ms (`coalició`), 2.684 ms (`protestes`), 2.535 ms (`presó`) |
+| Paraula repetida | **123 ms**, des de la cache, sense cap crida |
+| Paraula buida (`una`) | immediata, **zero crides a ALIA** |
+
+Qualitat del que torna ALIA, comprovada paraula a paraula:
+
+- `presó` → general «Lloc on es tanquen les persones que han comès un delicte» · aquí «la
+  pena de presó que poden rebre les persones que bloquegen una carretera o una via de
+  tren». **Els dos blocs diuen coses diferents de debò**, que és tot el sentit d'A-6.
+- `coalició` → general «Acord entre dos o més partits polítics» · aquí «l'acord entre
+  partits per formar el govern italià».
+- La **cita de `presó` és literal**: «fins als dos anys de presó si s'actua en grup.»,
+  comprovat com a subcadena del segment.
+
+### Nota sobre `main.py`
+
+Ha calgut registrar l'encaminador nou a `backend/app/main.py`, que és **compartit i
+congelat** (§10). Són dues línies additives (`from app.routers import cataleg, explicacio`
+i `aplicacio.include_router(explicacio.encaminador)`): no toquen el contracte `Lliçó` ni
+cap altra ruta. **Avisat a l'usuari abans de commitejar.**
+
+### El que segueix sense validar
+
+- **R10 a 375 px de debò.** Igual que abans: vist per iframe, no en un mòbil.
+- En desenvolupament, React dispara l'efecte dues vegades i cada clic fa **2 POST** a
+  `/api/explicacio`. El backend els dedueix i només en surt **una** crida a ALIA, però
+  convé tornar-ho a mirar amb `npm run build`, que tampoc s'ha executat mai.
+- El comportament amb 20 peticions simultànies (el límit de l'equip) **no s'ha provat**.
 
 ## Encara no validat
 
