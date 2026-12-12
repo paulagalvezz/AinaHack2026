@@ -18,6 +18,7 @@ from app.contracte import Explicacio
 from app.services.audio_frases import AudioFrase, ErrorSegment, Versio, obte_audio_frase
 from app.services.audio_paraules import AudiosParaula, obte_audios
 from app.services.explicacions import ErrorModel, obte_explicacio, obte_explicacio_frase
+from app.services.resum import ErrorResum, obte_resum
 
 encaminador = APIRouter(prefix="/api", tags=["explicacio"])
 
@@ -123,3 +124,49 @@ async def audio_frase(peticio: PeticioAudioFrase) -> AudioFrase:
         ) from error
     except ErrorModel as error:
         raise _sense_servei(error) from error
+
+
+# ---------------------------------------------------------------------------
+# R-1: resum de la lliçó
+#
+# Viu en aquest fitxer, i no en un router propi, perquè enregistrar-ne un de nou
+# demanaria tocar `app/main.py`, que és COMPARTIT I CONGELAT (CLAUDE.md §10). Afegir
+# una ruta a un router que ja està enregistrat no bloqueja ningú.
+# ---------------------------------------------------------------------------
+
+
+class PeticioResum(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
+
+
+class RespostaResum(BaseModel):
+    """`codi` diu d'on surt el text, com a `/api/explicacio`.
+
+    - `ok`: ALIA ha respost i la resposta valida contra l'esquema.
+    - `resposta_illegible`: ha respost dues vegades i cap resposta s'ha pogut llegir.
+      El cos porta la plantilla per defecte, que ho diu honestament.
+
+    Els dos casos en què no hi ha res a resumir són errors, no codis:
+    **404** si no existeix la lliçó i **422** si existeix però encara no té
+    transcripció —la lliçó hi és, el que falta és el material del resum—, tots dos amb
+    `detail = {codi, missatge}` en català. Sense servei de models, **503**.
+    """
+
+    resum: str
+    punts: list[str]
+    codi: Literal["ok", "resposta_illegible"]
+
+
+@encaminador.post("/resum", response_model=RespostaResum)
+async def resumeix_llico(peticio: PeticioResum) -> RespostaResum:
+    try:
+        resum, codi = await obte_resum(peticio.id_llico)
+    except ErrorResum as error:
+        estat = 404 if error.codi == "SENSE_LLICO" else 422
+        raise HTTPException(
+            status_code=estat, detail={"codi": error.codi, "missatge": error.missatge}
+        ) from error
+    except ErrorModel as error:
+        raise _sense_servei(error) from error
+
+    return RespostaResum(resum=resum.resum, punts=resum.punts, codi=codi)  # type: ignore[arg-type]

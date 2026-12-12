@@ -357,11 +357,17 @@ export function enviaFitxer(fitxer: File): Promise<RespostaFeina> {
 }
 
 /**
- * Els estats que coneix B-12. **No és una llista tancada**: B-14 n'hi afegirà
- * («escoltant», «entenent») i la pantalla d'espera no es pot trencar per això,
- * per això el text que es veu surt sempre de `pas`, que el posa el backend.
+ * Els estats que coneix el backend ara mateix. **No és una llista tancada**: se
+ * n'hi poden afegir i la pantalla d'espera no es pot trencar per això, perquè el
+ * text que es veu surt sempre de `pas`, que el posa el backend.
  */
-export type FaseFeina = "encuada" | "descarregant" | "preparant" | "enllestida" | "fallada";
+export type FaseFeina =
+  | "encuada"
+  | "descarregant"
+  | "preparant"
+  | "transcrivint"
+  | "enllestida"
+  | "fallada";
 
 export interface ErrorFeina {
   codi: string;
@@ -378,7 +384,7 @@ export interface EstatFeina {
   titol: string | null;
   /** Identificador del mitjà ja copiat a `media/`. */
   id_mitja: string | null;
-  /** Buit fins que B-14 munti la lliçó. */
+  /** Identificador de la lliçó ja muntada; buit si no s'ha pogut fer. */
   id_llico: string | null;
   mitja_url: string | null;
   durada: number | null;

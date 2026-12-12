@@ -82,6 +82,67 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R71 | Redisseny | Arrossegar la barra nativa del vídeo | **16,5 s → 94,4 s**; el subtítol i la frase activa del plafó salten i **coincideixen** | Redisseny ✅ |
 | R72 | Redisseny | Desplaçar el plafó a mà i prémer «Torna a seguir el vídeo» | La pastilla desapareix i **no torna** en 6 mostres; el seguiment avança (2:05 → 2:13) i `window.scrollY` no es mou | Redisseny ✅ |
 | R73 | Redisseny | Prémer «Mostra la fitxa» | S'obre amb durada, temàtica, nivell, origen i llicència, i **tanca la transcripció**: mai les dues alhora | Redisseny ✅ |
+| R74 | So | Prémer «Normal» **la primera vegada**, amb una paraula mai demanada abans | `readyState` **4** al clic i el fitxer sencer al buffer; **cap `waiting`**; sona als **3 ms** i dura tot el fitxer | So ✅ |
+| R75 | So | Prémer «Normal» **quatre vegades seguides** | Totes entre **2 i 3 ms**, `currentTime` a 0 en cada clic i **cap parada** en cap de les quatre | So ✅ |
+| R76 | So | A-10: «Com ho diu ell» i «Com sona clar» | Sona als **5 ms** sense `waiting`; prémer l'altre **atura el primer**; **tancar la targeta atura el so** | So ✅ |
+| R77 | B-15a | Enganxar una URL de YouTube **nova** i esperar | Passa per **«Escoltant el vídeo i escrivint la transcripció…»** i **redirigeix sol** a `/llico/<id>` | B-15a ✅ |
+| R78 | B-15a | Mirar la lliçó generada | Títol real de la font, **5 segments** amb text català i temps, `origen: youtube`, `tematica: «Portat per tu»`, `nivell: «Sense nivell»` i llicència honesta | B-15a ✅ |
+| R79 | B-15a | Clicar una paraula del vídeo **generat** | Targeta `PARAULA` amb explicació real d'ALIA i **cita de la frase**; els dos botons de so actius | B-15a ✅ |
+| R80 | B-15a | Mirar la portada | **5 targetes**: les 3 precalculades i les 2 portades per l'usuari, marcades **«Portat per tu»**, i s'obren igual que qualsevol altra | B-15a ✅ |
+| R81 | B-15a | **Trencar** la carpeta de lliçons generades | Amb un JSON corrupte: **200 amb les 5**. Amb una lliçó incompleta: **200 amb les 5**. Amb **la carpeta fora**: **200 amb les 3 precalculades**. La xarxa de seguretat aguanta | B-15a ✅ |
+| R82 | B-15a | Tornar a enganxar el mateix vídeo, en forma curta i amb `?t=` | Va **directe** a `/llico/<id>`, sense tornar a transcriure: el dedupe per id de plataforma funciona | B-15a ✅ |
+| R83 | R-1 | A la pàgina de la lliçó, prémer **«Mostra el resum»** | Plafó amb **esquelet** primer i després el paràgraf del resum i les **idees clau**, en català | R-1 ✅ |
+| R84 | R-1 | Tancar el plafó del resum i tornar-lo a obrir | El **mateix text a l'instant** i **cap petició nova** a `/api/resum` | R-1 ✅ |
+| R85 | R-1 | Amb el resum obert, prémer «Mostra la fitxa» | El resum **es tanca**: segueix havent-hi un sol plafó alhora | R-1 ✅ |
+| R86 | R-1 | `POST /api/resum` dues vegades per a la mateixa transcripció | El servei reutilitza el resultat. El paràgraf i els punts són idèntics | R-1 ✅ |
+| R87 | R-1 | `POST /api/resum` amb una lliçó que no existeix | **404** amb `detail = {codi: SENSE_LLICO, missatge}` **en català** | R-1 ✅ |
+| R88 | R-1 | Simular `resposta_illegible` amb HTTP 200, tallar la petició següent i tornar-ho a provar | En tots dos casos apareix un avís en català amb `role="alert"` i «Torna-ho a provar». L'últim intent recupera el resum | R-1 ✅ |
+| R89 | C-17 | Sense iniciar el vídeo, prémer «Fes el qüestionari». Repetir-ho mentre es reprodueix | «Posa't a prova» en tots dos casos. El vídeo queda en pausa i el diàleg rep el focus | C-17 ✅ |
+| R90 | C-17 | Recarregar la lliçó, passar de la meitat i deixar que acabi el vídeo | Un sol `POST /api/questionari` abans del final. El diàleg s'obre amb «Has acabat el vídeo» quan arriba `ended` | C-17 ✅ |
+| R91 | C-17 | Fallar la primera i encertar la segona. Mirar la xarxa | La primera marca la tria i la resposta bona, i indica el minut si es coneix. La segona diu «Correcte». Cap petició en respondre | C-17 ✅ |
+| R92 | C-17 | Provar espais en blanc i després escriure una resposta oberta | Amb espais no es pot enviar. Un sol `POST /api/questionari/avalua` en comprovar-la. Si el model dubta, compta com a encert | C-17 ✅ |
+| R93 | C-17 | Acabar, repetir, tancar amb Escape i tornar a obrir | El marcador compta els encerts. Repetir comença de zero amb les mateixes preguntes. Tancar no torna a obrir el diàleg ni reprèn el vídeo | C-17 ✅ |
+| R94 | C-17 | Simular un 503 en generar i en avaluar. Restablir el servei i prémer «Torna-ho a provar» | Avís en català, un únic botó de reintent i recuperació. Es conserva la resposta escrita | C-17 ✅ |
+| R95 | C-17 | Fer que ALIA retorni dues respostes invàlides a `noticies`. Obrir el qüestionari després de la precàrrega i tornar-lo a obrir | Dues frases del vídeo amb un buit i tres opcions cadascuna, seguides de la pregunta oberta. Marcador sobre tres, sense avís ni nova petició de generació | C-17 ✅ |
+
+### R95 · Recuperació de les tres preguntes (12/12)
+
+Amb una resposta il·legible i una segona d'incompleta simulades a l'API, les cinc lliçons
+locals han retornat tres preguntes. A Chrome s'han provat les quatre lliçons amb vídeo real
+amb aquestes respostes. A `noticies`, la precàrrega, el final del vídeo i la reobertura han
+compartit una petició. CatDecide ha avaluat la resposta oberta i el marcador ha estat de
+2 de 3. Si no hi ha prou paraules diferents per oferir tres opcions, es manté l'oberta sola.
+
+## Ronda C-17 · el qüestionari (12/12)
+
+R89–R95 a Chrome 145 amb `noticies`, a 1568 i 375 px. Amb ALIA i CatDecide reals,
+un error, un encert i una resposta amb dubte han donat **2 de 3**. Una resposta fora
+de tema ha rebut un «no» i la indicació **0:39**. En una reproducció amb precàrrega
+hi ha hagut una petició per obtenir les preguntes i una per avaluar la resposta oberta.
+S'han simulat els 503 i la plantilla a Chrome. Les proves de servei cobreixen el
+reintent, la plantilla i la deduplicació de peticions simultànies. S'han afegit
+proves per a enunciats i cites repetits i per a opcions incorrectes que apareixen
+literalment a la transcripció. El filtre no detecta totes les ambigüitats ni
+corregeix noms mal transcrits. A «noticies», per exemple, un topònim apareix
+escrit de dues maneres diferents i el model les ha tractades com a opcions diferents.
+La compilació de producció amb Webpack i les 76 proves del servei i del client
+de decisió han passat sense els canvis locals del resum.
+
+S'han revisat R1–R88 amb els controls actuals i aquestes equivalències:
+
+- R8, R10, R19 i R44 segueixen el redisseny i A-10. Barra nativa, una columna,
+  dos àudios de frase. Salt fins a 95,2 s amb subtítol i transcripció coincidents.
+  R27 es cobreix amb el 503 de R32 perquè `SIMULA_FALLADA` ja no existeix.
+- R15 ha mantingut el desplaçament manual durant 12 s. A R52, amb una fila visible,
+  el clic ha reprès el seguiment. Forçar el desplaçament fins a una fila fora de
+  pantalla amb l'eina de prova també pot activar el mode manual.
+- R40–R50 i R74–R76 s'han mesurat amb els esdeveniments d'àudio de Chrome,
+  sense escolta humana. Quatre reproduccions completes de «coalició» sense
+  `waiting`. Els errors de xarxa s'han simulat al navegador.
+- R53–R82 en un entorn temporal. Tant YouTube com el fitxer han obert una
+  lliçó reproduïble després de la transcripció (B-15a substitueix la previsualització
+  de R60 i R64). R66, R67 i R81 s'han comprovat per HTTP amb dades de prova.
+  R83–R88 amb els canvis locals del resum. Cap prova en un mòbil físic.
 
 ## Ronda «fusió de main» (12/12, matinada)
 
@@ -534,6 +595,211 @@ voldria dir tocar el contracte `Lliçó`, que està congelat.
 - Cap lliçó `nomes_audio` amb el rètol nou.
 - Mòbil real.
 
+## Ronda «so de la paraula» (12/12)
+
+L'usuari va avisar que **la veu «Normal» sonava tallada la primera vegada** i perfecta la
+segona. No es perdia àudio: el fitxer es reproduïa sencer. El que se sentia era una
+**parada seca a l'atac**, i eren dues causes alhora.
+
+**El diagnòstic, mesurat abans de tocar res** (paraula «sala», 0,755 s):
+
+| | en fred | en calent |
+|---|---|---|
+| `readyState` al clic | **0** | 4 |
+| `waiting` | **+3 ms** | **+2 ms** (cau de 4 a 1) |
+| `playing` | **+83 ms** | **+40 ms** |
+
+1. **En fred**, l'`<audio>` només es muntava quan arribaven les URLs, i l'usuari podia
+   prémer el mateix instant: `preload="auto"` encara no havia baixat **ni un byte**.
+2. **En calent**, la parada era **culpa nostra**: `element.currentTime = 0` abans de
+   `play()` quan ja era 0. Aquell salt inútil **buidava el descodificador** i costava 40 ms
+   de silenci a *cada* reproducció.
+
+**Com ha quedat** (paraula «rebaixat», 0,929 s, mai demanada abans):
+
+| | 1a (fred) | 2a | 3a | 4a |
+|---|---|---|---|---|
+| `readyState` al clic | **4** | 4 | 4 | 4 |
+| `waiting` | **cap** | cap | cap | cap |
+| `playing` | **+3 ms** | +2 ms | +3 ms | +2 ms |
+
+Els bytes es baixen a un `blob:` en arribar la URL, el botó no s'activa fins a
+`canplaythrough`, i el rebobinat s'ha mogut a `ended`, quan no sona res.
+
+**Per mesurar-ho cal un ganxo.** L'element d'àudio **ja no és al DOM**: el crea el hook amb
+`new Audio()`, així que `document.querySelector('audio')` torna `null`. Per instrumentar-lo
+s'ha d'embolcallar `window.Audio` **abans** d'obrir la targeta i quedar-se els elements que
+crea. Queda apuntat aquí perquè la ronda següent no ho hagi de tornar a descobrir.
+
+**El que NO s'ha arreglat, i no és d'aquí:** des que s'obre la targeta fins que el botó
+s'activa passen entre **660 ms i 1,2 s**, i gairebé tot és la crida a
+`/api/audio-paraula`. La baixada del blob són 9-12 ms. Si algun dia molesta, és al backend.
+
+**El que NO s'ha comprovat:** el tall de xarxa a mitja baixada del blob (el codi el tracta,
+el recorregut no s'ha fet), una lliçó `nomes_audio`, i mòbil real.
+
+## Ronda «B-15a» (12/12)
+
+Un vídeo portat per l'usuari **ja arriba a ser una lliçó**. Abans la feina acabava
+`enllestida` amb `id_llico: null` i el vídeo es veia mut; ara la canonada encadena fins a la
+`Lliçó`, es desa a `data/llicons/<id>.json` (fora del control de versions) i la pantalla
+d'espera porta sola a `/llico/<id>`.
+
+**El recorregut sencer, a Chrome, amb una URL que no s'havia fet servir mai**
+(`4FENs3jgw28`, 47,7 s): formulari → pantalla d'espera amb el pas nou → redirecció
+automàtica → lliçó amb **5 segments** de text català i temps reals → clic a la paraula amb
+explicació real d'ALIA i cita de la frase → so de la paraula sense talls.
+
+**El catàleg creix sol.** La portada ja ensenya **5 targetes**: les 3 precalculades i les 2
+portades per l'usuari, amb la pastilla «Portat per tu». S'obren exactament igual: el
+frontend no sap d'on venen (§5).
+
+**La xarxa de seguretat, provada a mà trencant-la** (§4, decisió 3): amb un JSON corrupte
+dins de `data/llicons/`, amb una lliçó a mitges, i amb **la carpeta sencera fora**. En els
+tres casos `/api/cataleg` respon **200**; sense la carpeta, amb les 3 de sempre. Això era el
+que més m'importava i és el que més fàcil hauria estat trencar.
+
+**Tornar a enganxar el mateix vídeo** —en forma curta i amb `?t=12`, que és una cadena
+diferent— va **directe** a la lliçó, sense tornar a transcriure. B-16 ve regalat.
+
+### Una regressió que vaig creure trobar, i que NO existia
+
+Vaig escriure aquí que la pastilla **«Explica la frase» gairebé no es podia prémer** i que
+se l'empassaven els controls natius del vídeo. **Era fals, i la culpa era de la meva
+mesura.** Ho deixo escrit perquè la propera ronda no hi torni a caure.
+
+Els clics que envio **no sempre arriben a la coordenada que demano**. Mesurat amb un
+listener de captura que apunta `event.clientY`:
+
+| Enviat | Arribat | Desfase |
+|---|---|---|
+| 652 | 665 | **+13** |
+| 630 | 643 | **+13** |
+| 623 | 635 | **+12** |
+| 576 / 584 / 590 | 576 / 584 / 590 | **0** |
+
+La pastilla va de `y=573` a `y=596`. Quan vaig clicar «al centre», 584, aquell dia el clic
+va arribar a 596-597: **just per sota de la vora**. D'aquí el «no fa res».
+
+**El desfase no és constant**: en una pàgina era de 13 px i en una altra de zero, i no sé
+dir per què. Per això la conclusió operativa és aquesta:
+
+> **Mai donis per bo que el clic ha caigut on l'has enviat.** Registra `event.clientY` i
+> `event.target` amb un listener de captura i compara'ls amb el `getBoundingClientRect()` de
+> l'element. Si el `target` no és el que esperaves, el defecte és de la mesura, no del
+> producte.
+
+Comprovat després amb aquest mètode: tres clics a **576, 584 i 590**, tots tres arriben on
+s'envien, tots tres cauen sobre `BUTTON.subtitols__explica` i **tots tres obren la targeta**
+de frase amb els seus quatre botons i el vídeo pausat. **La pastilla sempre va estar bé** i
+torna a ser al rètol del subtítol, que és on l'usuari la vol.
+
+El mateix error em va fer dir que l'arrossegament de la barra nativa fallava: estava
+clicant a `y = baix − 36` quan la barra és a `y = baix − 16`. Amb la y bona, el salt és de
+**57,3 s a 108,8 s** i el subtítol s'hi posa al dia.
+
+Una cosa sí que és certa i es manté: **`document.elementFromPoint` no veu els controls
+natius del vídeo**, perquè viuen en un shadow root tancat. Aquí no era el problema, però
+segueix sent una trampa real.
+
+**El que NO s'ha comprovat en aquesta ronda:** la pujada de fitxer de punta a punta amb la
+lliçó generada, un enllaç de TikTok fins a la lliçó, una lliçó `nomes_audio`, i la llista
+sencera R1–R76.
+
+## Ronda «R-1 · el resum» (12/12)
+
+Funcionalitat **nova**, demanada per l'usuari i **fora de la llista de `mvp.html`**: un tercer
+botó, «Mostra el resum», que obre un plafó amb un resum en text de la lliçó generat per ALIA
+a partir dels `segments[]` de la transcripció.
+
+### El que s'ha mesurat de debò
+
+- **Crida real a ALIA**, no simulada: `4,4 s` el primer resum de `noticies` (26 segments) i
+  `2,7 s` el de `video2`. `codi: "ok"` les dues vegades, JSON llegible **a la primera**.
+- **Cache del servei:** 2,7 s → **6,6 ms** → **8,9 ms**, amb `md5` idèntic als tres.
+- **El resum se sustenta en la transcripció.** Contrastat frase a frase contra el text real:
+  Itàlia (bloquejar una carretera), Eslovàquia (ràdio i TV pública), Israel (condemnes a
+  palestins), Argentina (crims de la dictadura), Xile (penes a exagents) i els Estats Units
+  (deportacions). **No s'hi ha trobat res inventat.**
+- **Esquelet abans del text** (CLAUDE.md §4, decisió 2): `aria-busy="true"` i 3 línies
+  d'esquelet mostrejades als 130, 261, 381, 511, 646 i 778 ms, amb el text encara buit.
+- **Mandrós i només un cop:** amb el seguiment de xarxa engegat, tancar i tornar a obrir el
+  plafó dona **zero** peticions a `/api/resum`.
+
+### Desviació, dita tal com és
+
+El prompt demana **3–5 frases i 3–4 punts**. A `noticies` ALIA n'ha tornat **7 frases i 6
+punts** les dues vegades; a `4fens3jgw28`, 3 i 4, que sí que compleix. El topall
+`MAXIM_PUNTS = 6` del servei és qui evita que la llista creixi. **No és un defecte de
+funcionament** —el text és correcte i sustentat— però el prompt no mana tant com diu.
+
+### On viu l'endpoint, i per què
+
+`POST /api/resum` és dins de `routers/explicacio.py`, no en un router propi: enregistrar-ne
+un de nou obligaria a tocar `app/main.py`, que és **COMPARTIT I CONGELAT** (CLAUDE.md §10).
+
+### El que NO s'ha validat en aquesta ronda
+
+- **La llista sencera R1–R82: no.** S'han passat **R1–R9, R11, R13, R16, R19–R26, R28–R34,
+  R36, R37, R39, R40, R43–R46, R51, R53–R55, R57, R58, R68, R70 i R73** (43 recorreguts).
+  **Queden sense passar:** R10, R12, R14, R15, R17, R18, R27, R35, R38, R41, R42, R47–R50,
+  R52, R56, R59, **R60–R67**, R69, R71, R72, R74–R76 i **R77–R82** (B-15a).
+- **R60–R67 (bloc B) no s'han tornat a passar a propòsit:** algú de l'equip hi està
+  treballant ara mateix (B-15a i el qüestionari), amb fitxers a mig fer al mateix directori.
+  Revalidar feina en vol d'un altre no és d'aquesta ronda.
+- **Mòbil: no.** `resize_window` no ha tingut efecte (`innerWidth` s'ha quedat a 1600), així
+  que el plafó del resum **no s'ha vist mai en ample de mòbil**.
+- **Ningú ha escoltat cap àudio**: com a les rondes anteriors, només s'ha mesurat `duration`
+  i `currentTime`.
+- El **retall per llargada** (16 000 caràcters) i el **422** d'una lliçó sense transcripció
+  no s'han provat contra dades reals: cap lliçó del catàleg s'hi acosta ni està buida.
+
+### Dos falsos positius meus, per si tornen a sortir
+
+1. **R70 «text diferent»:** era que la targeta encara tenia l'esquelet quan la vaig llegir.
+   Amb prou espera, els dos textos són **idèntics**.
+2. **R32 «el reintent no recupera»:** era un `window.fetch` parxejat que m'havia quedat
+   d'una prova anterior i es menjava la petició. En una pestanya neta, **recupera**.
+   *Moralitat: restaura sempre `window.fetch` abans de concloure res.*
+
+## Segona ronda del resum (12/12)
+
+- R83–R88 en Chrome amb `noticies` i `video2`. S'ha comprovat la càrrega amb la petició
+  retinguda, la reobertura amb teclat i el canvi de plafó durant i després de la càrrega.
+  Les respostes correctes han vingut d'ALIA. Els dos errors de R88 s'han simulat al navegador.
+- En amplades de 320, 375, 390, 430, 768, 1280 i 1366 px, l'amplada del document ha coincidit
+  amb la de la finestra. El paràgraf i les idees passen de dues columnes a una quan cal.
+- El servei demana una cita per idea i mostra fins a quatre idees diferents. Accepta un
+  fragment coincident de vuit paraules o tota la cita si té entre tres i set paraules.
+  La coincidència textual no garanteix que el model hagi interpretat bé la cita.
+  El paràgraf es mostra sencer encara que no hi hagi cap punt vàlid.
+
+## Integració del qüestionari amb el resum (12/12)
+
+El qüestionari té prioritat. Obrir-lo amb el botó o amb el final del vídeo tanca
+els plafons inferiors i la targeta d'explicació. El resum conserva la petició i el
+text per a la següent obertura. El botó del qüestionari conserva la seva posició
+abans del botó nou del resum.
+
+Comprovat amb Chrome a 390 i 1366 px, amb respostes de xarxa simulades:
+
+- Obrir el qüestionari amb el resum carregant. Respondre la primera pregunta i
+  completar el resum en segon pla. Es manté el veredicte de la pregunta i el
+  resum continua ocult.
+- Fallar la primera, encertar la segona i respondre l'oberta amb un veredicte de
+  dubte favorable. Marcador de dos encerts sobre tres, una sola avaluació.
+- Repetir, tancar amb Escape i recuperar el resum sense una altra petició.
+- Acabar el vídeo amb reproducció real i el resum obert. S'obre el qüestionari
+  amb «Has acabat el vídeo», el resum es tanca i el vídeo queda aturat.
+- En una pàgina nova, passar de la meitat del vídeo. La precàrrega no atura la
+  reproducció. Acabar amb aquella petició pendent obre l'esquelet del qüestionari.
+  La plantilla de tres preguntes es reutilitza en tancar i tornar a obrir.
+- Un error 503 del resum no impedeix la precàrrega ni el qüestionari.
+
+270 proves del backend i 14 del frontend superades, TypeScript i ESLint nets.
+Aquestes proves d'integració comproven els fluxos amb xarxa simulada, sense
+afegir crides reals als models.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.
@@ -543,8 +809,6 @@ voldria dir tocar el contracte `Lliçó`, que està congelat.
 - Una lliçó `nomes_audio`, i una lliçó amb centenars de segments: no provades.
 - Estat d'error del catàleg amb el backend caigut: el codi hi és, el recorregut no s'ha fet.
 - `onError` del `<video>`: el codi hi és, el recorregut no s'ha fet.
-- Els 16 tests de `backend/tests/` passen, però cobreixen només el tall per silencis i la
-  fusió de frases. El frontend **no té cap test automàtic**.
 
 ## Reduir aquesta llista
 

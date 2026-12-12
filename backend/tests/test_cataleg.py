@@ -93,9 +93,6 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     (carpeta_cataleg / "noticies.json").write_text(
         json.dumps(_llico_json("noticies", "Notícies")), encoding="utf-8"
     )
-    (carpeta_cataleg / "duplicat.json").write_text(
-        json.dumps(_llico_json(YT, "Versió JSON")), encoding="utf-8"
-    )
     (carpeta_cataleg / "_prova.json").write_text(
         json.dumps(_llico_json("_prova", "Prova")), encoding="utf-8"
     )
@@ -168,12 +165,16 @@ def test_origen_youtube_fora_del_cataleg(client: TestClient):
 
 
 def test_llicons_json(client: TestClient):
-    resums = {resum["id"]: resum for resum in client.get("/api/cataleg").json()}
-    assert "noticies" in resums
-    assert "videos" not in resums and "_prova" not in resums
-    assert resums[YT]["titol"] == "Partit de la jornada"
+    (cataleg.CARPETA_CATALEG / "duplicat.json").write_text(
+        json.dumps(_llico_json(YT, "Versió JSON")), encoding="utf-8"
+    )
+    resums = client.get("/api/cataleg").json()
+    ids = [resum["id"] for resum in resums]
+    assert ids == [TIKTOK, YT, PUJADA, "noticies"]
+    assert "videos" not in ids and "_prova" not in ids
+    assert resums[1]["titol"] == "Versió JSON"
     assert client.get("/api/cataleg/noticies").json()["titol"] == "Notícies"
-    assert client.get(f"/api/cataleg/{YT}").json()["titol"] == "Partit de la jornada"
+    assert client.get(f"/api/cataleg/{YT}").json()["titol"] == "Versió JSON"
 
 
 def test_404(client: TestClient):

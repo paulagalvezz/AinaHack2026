@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { obteAudioFrase, type AudioFrase, type VersioFrase } from "@/lib/audio";
+
+import { aturaSo, reprodueixDesDelComencament, useSoPrecarregat } from "./useSoPrecarregat";
 
 type Estat =
   | { fase: "carregant" }
@@ -68,50 +70,51 @@ export function SoFrase({ idLlico, indexSegment }: Props) {
   const clar = useVersio(idLlico, indexSegment, "clar");
   const [sonant, setSonant] = useState<VersioFrase | null>(null);
   const [fallada, setFallada] = useState<VersioFrase | null>(null);
-  const refOriginal = useRef<HTMLAudioElement>(null);
-  const refClar = useRef<HTMLAudioElement>(null);
 
   const versions: Record<VersioFrase, ReturnType<typeof useVersio>> = { original, clar };
 
-  // En tancar la targeta (✕, Esc o «Continua») el so s'atura amb ella. Es guarden els
-  // objectes `ref`, no el seu contingut: en muntar-se encara no hi ha cap <audio>,
-  // perquè els fitxers no han arribat.
-  useEffect(() => {
-    const caixes = [refOriginal, refClar];
-    return () => caixes.forEach((caixa) => caixa.current?.pause());
-  }, []);
+  // Mateix tracte que A-9: els bytes es baixen en arribar la URL, no al primer clic,
+  // i el hook atura el so i allibera el blob en tancar-se la targeta.
+  const soOriginal = useSoPrecarregat(
+    original.estat.fase === "llesta" ? original.estat.audio.url : null,
+    {
+      alAcabar: () => setSonant((v) => (v === "original" ? null : v)),
+      alFallar: () => {
+        setSonant(null);
+        setFallada("original");
+      },
+    },
+  );
+  const soClar = useSoPrecarregat(clar.estat.fase === "llesta" ? clar.estat.audio.url : null, {
+    alAcabar: () => setSonant((v) => (v === "clar" ? null : v)),
+    alFallar: () => {
+      setSonant(null);
+      setFallada("clar");
+    },
+  });
 
-  const elementDe = (versio: VersioFrase) =>
-    versio === "original" ? refOriginal.current : refClar.current;
+  const soDe = (versio: VersioFrase) => (versio === "original" ? soOriginal : soClar);
+  const elementDe = (versio: VersioFrase) => soDe(versio).element;
 
   // Només un so alhora: prémer l'altre atura el que sona.
-  const alternar = useCallback(
-    (versio: VersioFrase) => {
+  const alternar = (versio: VersioFrase) => {
       const element = elementDe(versio);
       if (!element) return;
       setFallada(null);
 
       if (sonant === versio) {
-        element.pause();
-        element.currentTime = 0;
+        aturaSo(element);
         setSonant(null);
         return;
       }
 
-      const altre = elementDe(versio === "original" ? "clar" : "original");
-      if (altre) {
-        altre.pause();
-        altre.currentTime = 0;
-      }
-      element.currentTime = 0;
+      aturaSo(elementDe(versio === "original" ? "clar" : "original"));
       setSonant(versio);
-      element.play().catch(() => {
+      reprodueixDesDelComencament(element).catch(() => {
         setSonant(null);
         setFallada(versio);
       });
-    },
-    [sonant],
-  );
+  };
 
   const carregant = original.estat.fase === "carregant" || clar.estat.fase === "carregant";
 
@@ -135,21 +138,23 @@ export function SoFrase({ idLlico, indexSegment }: Props) {
   const boto = (versio: VersioFrase) => {
     const { estat } = versions[versio];
     const { text, icona, descripcio } = ETIQUETES[versio];
-    const llesta = estat.fase === "llesta";
+    const so = soDe(versio);
+    const llesta = estat.fase === "llesta" && so.preparat;
+    const preparant = estat.fase === "carregant" || (estat.fase === "llesta" && !so.preparat && !so.fallat);
     const sona = sonant === versio;
     return (
       <button
         key={versio}
         type="button"
         className={`so-paraula__boto${sona ? " so-paraula__boto--sonant" : ""}${
-          estat.fase === "carregant" ? " so-paraula__boto--preparant" : ""
+          preparant ? " so-paraula__boto--preparant" : ""
         }`}
         disabled={!llesta}
         aria-pressed={sona}
         aria-label={
-          estat.fase === "carregant"
+          preparant
             ? `Preparant ${descripcio}`
-            : estat.fase === "error"
+            : estat.fase === "error" || so.fallat
               ? `No es pot escoltar ${descripcio}`
               : sona
                 ? `Atura ${descripcio}`
@@ -166,23 +171,6 @@ export function SoFrase({ idLlico, indexSegment }: Props) {
     );
   };
 
-  const so = (versio: VersioFrase, ref: React.RefObject<HTMLAudioElement | null>) => {
-    const { estat } = versions[versio];
-    if (estat.fase !== "llesta") return null;
-    return (
-      <audio
-        ref={ref}
-        src={estat.audio.url}
-        preload="auto"
-        onEnded={() => setSonant((v) => (v === versio ? null : v))}
-        onError={() => {
-          setSonant(null);
-          setFallada(versio);
-        }}
-      />
-    );
-  };
-
   return (
     <div className="so-paraula so-paraula--frase" aria-busy={carregant}>
       <span className="so-paraula__titol">Escolta la frase</span>
@@ -190,9 +178,6 @@ export function SoFrase({ idLlico, indexSegment }: Props) {
       {/* Els dos botons van a la mateixa fila i amb la mateixa amplada: comparar les
           dues veus és tot el sentit de l'apartat, i de costat es veu que són parella. */}
       <div className="so-paraula__parella">{VERSIONS.map(boto)}</div>
-
-      {so("original", refOriginal)}
-      {so("clar", refClar)}
 
       {unicMissatge !== null ? (
         <span className="so-paraula__fila" role="alert">

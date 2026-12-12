@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { obteAudios, type AudiosParaula } from "@/lib/audio";
+
+import { aturaSo, reprodueixDesDelComencament, useSoPrecarregat } from "./useSoPrecarregat";
 
 type Versio = "normal" | "lent";
 
@@ -27,8 +29,6 @@ export function SoParaula({ paraula }: Props) {
   const [intent, setIntent] = useState(0);
   const [sonant, setSonant] = useState<Versio | null>(null);
   const [fallada, setFallada] = useState<Versio | null>(null);
-  const refNormal = useRef<HTMLAudioElement>(null);
-  const refLent = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     let viu = true;
@@ -49,45 +49,46 @@ export function SoParaula({ paraula }: Props) {
     };
   }, [paraula, intent]);
 
-  // En tancar la targeta (✕, Esc o «Continua») el so s'atura amb ella.
-  useEffect(() => {
-    const normal = refNormal.current;
-    const lent = refLent.current;
-    return () => {
-      normal?.pause();
-      lent?.pause();
-    };
-  }, []);
+  const audios = estat.fase === "llest" ? estat.audios : null;
 
-  const elementDe = (versio: Versio) => (versio === "normal" ? refNormal.current : refLent.current);
+  // Els bytes es baixen aquí, en arribar les URLs, no al primer clic. El hook també
+  // atura el so i allibera el blob en tancar-se la targeta.
+  const normal = useSoPrecarregat(audios?.normal_url, {
+    alAcabar: () => setSonant((v) => (v === "normal" ? null : v)),
+    alFallar: () => {
+      setSonant(null);
+      setFallada("normal");
+    },
+  });
+  const lent = useSoPrecarregat(audios?.lent_url, {
+    alAcabar: () => setSonant((v) => (v === "lent" ? null : v)),
+    alFallar: () => {
+      setSonant(null);
+      setFallada("lent");
+    },
+  });
 
-  const alternar = useCallback(
-    (versio: Versio) => {
+  const soDe = (versio: Versio) => (versio === "normal" ? normal : lent);
+  const elementDe = (versio: Versio) => soDe(versio).element;
+
+  const alternar = (versio: Versio) => {
       const element = elementDe(versio);
       if (!element) return;
       setFallada(null);
 
       if (sonant === versio) {
-        element.pause();
-        element.currentTime = 0;
+        aturaSo(element);
         setSonant(null);
         return;
       }
 
-      const altre = elementDe(versio === "normal" ? "lent" : "normal");
-      if (altre) {
-        altre.pause();
-        altre.currentTime = 0;
-      }
-      element.currentTime = 0;
+      aturaSo(elementDe(versio === "normal" ? "lent" : "normal"));
       setSonant(versio);
-      element.play().catch(() => {
+      reprodueixDesDelComencament(element).catch(() => {
         setSonant(null);
         setFallada(versio);
       });
-    },
-    [sonant],
-  );
+  };
 
   const tornaHoAProvar = useCallback(() => {
     setEstat({ fase: "carregant" });
@@ -106,21 +107,26 @@ export function SoParaula({ paraula }: Props) {
   }
 
   const llest = estat.fase === "llest";
-  const audios = llest ? estat.audios : null;
 
   const boto = (versio: Versio, etiqueta: string, icona: string, url: string | null | undefined) => {
-    const disponible = llest && Boolean(url);
+    const so = soDe(versio);
     const sona = sonant === versio;
+    // El botó no s'activa quan arriba la URL, sinó quan el so **ja pot sonar sencer**.
+    // Si s'activés abans, el primer clic tornaria a caure sobre un so sense bytes.
+    const disponible = llest && Boolean(url) && so.preparat;
+    const preparant = llest && Boolean(url) && !so.preparat && !so.fallat;
     return (
       <button
         type="button"
-        className={`so-paraula__boto${sona ? " so-paraula__boto--sonant" : ""}`}
+        className={`so-paraula__boto${sona ? " so-paraula__boto--sonant" : ""}${
+          preparant ? " so-paraula__boto--preparant" : ""
+        }`}
         disabled={!disponible}
         aria-pressed={sona}
         aria-label={
-          !llest
+          !llest || preparant
             ? `Preparant el so de la versió ${etiqueta}`
-            : !url
+            : !url || so.fallat
               ? `La versió ${etiqueta} de «${paraula}» no està disponible`
               : sona
                 ? `Atura la versió ${etiqueta} de «${paraula}»`
@@ -137,36 +143,14 @@ export function SoParaula({ paraula }: Props) {
     );
   };
 
+  const preparantAlgun =
+    !llest || (Boolean(audios?.normal_url) && !normal.preparat && !normal.fallat);
+
   return (
-    <div className="so-paraula" aria-busy={!llest}>
+    <div className="so-paraula" aria-busy={preparantAlgun}>
       <span className="so-paraula__titol">Escolta</span>
       {boto("normal", "Normal", "🔊", audios?.normal_url)}
       {boto("lent", "Lenta", "🐢", audios?.lent_url)}
-
-      {audios?.normal_url ? (
-        <audio
-          ref={refNormal}
-          src={audios.normal_url}
-          preload="auto"
-          onEnded={() => setSonant((v) => (v === "normal" ? null : v))}
-          onError={() => {
-            setSonant(null);
-            setFallada("normal");
-          }}
-        />
-      ) : null}
-      {audios?.lent_url ? (
-        <audio
-          ref={refLent}
-          src={audios.lent_url}
-          preload="auto"
-          onEnded={() => setSonant((v) => (v === "lent" ? null : v))}
-          onError={() => {
-            setSonant(null);
-            setFallada("lent");
-          }}
-        />
-      ) : null}
 
       {fallada ? (
         <span className="so-paraula__missatge" role="alert">

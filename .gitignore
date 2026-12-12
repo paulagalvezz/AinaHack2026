@@ -49,6 +49,10 @@ build/
 # Videos de prova (de moment fora del repo)
 bibliotecaVideos/
 
+# Lliçons generades dels vídeos que porta la gent (B-15a). A `catalog/` només hi
+# van les precalculades, que sí que es versionen.
+/data/llicons/
+
 # Base de dades local (cadascu te la seva)
 *.db
 *.sqlite
