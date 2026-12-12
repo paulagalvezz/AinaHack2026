@@ -42,8 +42,9 @@ RESPOSTA_ALIA = """[
   "opcions": ["A la plaça Major", "Al passeig del Riu", "Davant de l'estació"],
   "resposta_bona": "A la plaça Major", "correcta": 0},
  {"cita": "L'any passat hi van passar més de vint mil persones.", "segon_resposta": 14.0,
-  "mena": "oberta", "enunciat": "Com va anar el mercat l'any passat?", "opcions": [],
-  "resposta_bona": "Hi van passar més de vint mil persones.", "correcta": null}
+  "mena": "opcions", "enunciat": "Quants visitants hi va haver l'any passat?",
+  "opcions": ["Més de cinc mil", "Més de cinquanta mil", "Més de vint mil"],
+  "resposta_bona": "Més de vint mil", "correcta": 2}
 ]"""
 
 

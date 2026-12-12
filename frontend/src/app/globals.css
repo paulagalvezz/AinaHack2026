@@ -283,6 +283,12 @@ button {
   background: var(--accent-fosc);
 }
 
+.etiqueta--completat {
+  color: #14532d;
+  background: #dcfce7;
+  border-color: #86efac;
+}
+
 .etiqueta--flotant {
   position: relative;
   /* Va damunt de la portada, que és fosca: aquí el text clar és el que es llegeix. */

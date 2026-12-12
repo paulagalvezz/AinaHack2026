@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { avaluaResposta, obteQuestionari, precarregaQuestionari } from "../src/lib/questionari.ts";
+import { obteQuestionari, precarregaQuestionari } from "../src/lib/questionari.ts";
 
-const oberta = { enunciat: "On és el mercat?", opcions: [], segon_resposta: 0 };
+const incompleta = { enunciat: "On és el mercat?", opcions: [], segon_resposta: 0 };
 const opcions = ["Un", "Dos", "Tres"].map((text, i) => ({ text, correcta: i === 1 }));
 const dades = {
   codi: "ok",
   preguntes: [
     { enunciat: "Quants dies dura?", opcions, segon_resposta: 2 },
     { enunciat: "Quants firaires hi ha?", opcions, segon_resposta: 4 },
-    oberta,
+    { enunciat: "On és el mercat?", opcions, segon_resposta: 0 },
   ],
 };
 
@@ -35,23 +35,25 @@ test("els tres exercicis de la plantilla es conserven després de la precàrrega
 test("un error o una plantilla incompleta permeten recuperar les tres preguntes", async (t) => {
   const respostes = [
     Response.json({ detail: { codi: "SENSE_SERVEI", missatge: "Torna-hi." } }, { status: 503 }),
-    Response.json({ codi: "plantilla", preguntes: [oberta] }),
+    Response.json({ codi: "plantilla", preguntes: [incompleta] }),
     Response.json(dades),
   ];
   t.mock.method(globalThis, "fetch", async () => respostes.shift());
   await assert.rejects(obteQuestionari("prova"), { codi: "SENSE_SERVEI", message: "Torna-hi." });
-  assert.equal((await obteQuestionari("prova")).codi, "plantilla");
+  await assert.rejects(obteQuestionari("prova"), { codi: "DESCONEGUT" });
   assert.deepEqual(await obteQuestionari("prova"), dades);
 });
 
-test("l'avaluació envia l'enunciat mostrat i conserva el veredicte de dubte", async (t) => {
-  const dubte = { bona: true, segur: false, missatge: "Te la donem per bona.", segon_resposta: null };
-  const crides = t.mock.method(globalThis, "fetch", async () => Response.json(dubte));
-  assert.deepEqual(await avaluaResposta("mercat", oberta.enunciat, "A la plaça"), dubte);
-  const [url, opcions] = crides.mock.calls[0].arguments;
-  assert.equal(url, "/api/questionari/avalua");
-  assert.equal(opcions.method, "POST");
-  assert.deepEqual(JSON.parse(opcions.body), {
-    id_llico: "mercat", enunciat: oberta.enunciat, resposta: "A la plaça",
-  });
+test("rebutja tres preguntes si alguna no té opcions o té més d'una resposta bona", async (t) => {
+  const respostes = [
+    { ...dades, preguntes: [dades.preguntes[0], dades.preguntes[1], incompleta] },
+    { ...dades, preguntes: dades.preguntes.map((p) => ({ ...p, opcions: p.opcions.map((o) => ({ ...o, correcta: true })) })) },
+    dades,
+  ];
+  const crides = t.mock.method(globalThis, "fetch", async () => Response.json(respostes.shift()));
+  await assert.rejects(obteQuestionari("format-vell"));
+  await assert.rejects(obteQuestionari("format-vell"));
+  assert.deepEqual(await obteQuestionari("format-vell"), dades);
+  assert.equal(crides.mock.callCount(), 3);
+  assert.ok(crides.mock.calls.every((crida) => crida.arguments[0] === "/api/questionari"));
 });

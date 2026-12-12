@@ -19,6 +19,7 @@ from app.services.audio_frases import AudioFrase, ErrorSegment, Versio, obte_aud
 from app.services.audio_paraules import AudiosParaula, obte_audios
 from app.services.explicacions import ErrorModel, obte_explicacio, obte_explicacio_frase
 from app.services.resum import ErrorResum, obte_resum
+from app.services.traduccio import ErrorTraduccio, Traduccio, idiomes_disponibles, obte_traduccio
 
 encaminador = APIRouter(prefix="/api", tags=["explicacio"])
 
@@ -170,3 +171,24 @@ async def resumeix_llico(peticio: PeticioResum) -> RespostaResum:
         raise _sense_servei(error) from error
 
     return RespostaResum(resum=resum.resum, punts=resum.punts, codi=codi)  # type: ignore[arg-type]
+
+
+class PeticioTraduccio(BaseModel):
+    id_llico: str = Field(min_length=1, max_length=200)
+    idioma: str = Field(min_length=2, max_length=8)
+
+
+@encaminador.get("/traduccio/idiomes", response_model=list[dict[str, str]])
+def llista_idiomes_traduccio() -> list[dict[str, str]]:
+    return idiomes_disponibles()
+
+
+@encaminador.post("/traduccio", response_model=Traduccio)
+async def tradueix_transcripcio(peticio: PeticioTraduccio) -> Traduccio:
+    try:
+        return await obte_traduccio(peticio.id_llico, peticio.idioma)
+    except ErrorTraduccio as error:
+        raise HTTPException(status_code=404 if error.codi == "SENSE_LLICO" else 422,
+                            detail={"codi": error.codi, "missatge": error.missatge}) from error
+    except ErrorModel as error:
+        raise _sense_servei(error) from error

@@ -479,9 +479,9 @@ footer{padding:40px 0 70px;color:var(--muted);font-size:13.5px}
       <h3>3 preguntas al terminar el vídeo</h3>
       <span class="badge y">Medio</span></div>
     <ul class="notes">
-      <li>2 de opción múltiple (corrección instantánea, sin llamar a ningún modelo) + <strong>1 abierta</strong>.</li>
-      <li class="key">La abierta evaluada por el modelo de decisión es <strong>el momento que más impresiona</strong>: el único punto donde la máquina juzga texto libre del usuario, y se ve en directo.</li>
-      <li class="warn">Si el modelo no está seguro de la respuesta abierta, <strong>dala por buena</strong>. No castigues al usuario por la duda de la máquina.</li>
+      <li><strong>3 de opción múltiple</strong>, con corrección instantánea.</li>
+      <li class="key">Las tres preguntas se basan en el vídeo y se guardan para reutilizarlas.</li>
+      <li>El cuestionario aparece después de ver el vídeo completo.</li>
     </ul>
   </article>
 
@@ -822,7 +822,7 @@ const ESTAT = {
   'B-14': ['validat', '12/12 · R100–R104 en Chrome. Revalidado tras integrar main, con sesión y perfil (R105–R107). Cola de ocho tareas como máximo, incluida una activa por proceso. Las frases aparecen en orden, con su tiempo y un contador. Recargar conserva el progreso. Las fases rápidas pueden terminar entre consultas. Se probaron un archivo, una URL real, dos pestañas y una respuesta lenta con error 503.'],
   'B-15': ['encurs', '12/12 · R77–R82. <strong>B-15a</strong> (generación perezosa con caché): al acabar la descarga la tubería encadena hasta la <code>Lliçó</code>, se guarda en <code>data/llicons/</code> fuera de git y la pantalla de espera redirige sola a <code>/llico/&lt;id&gt;</code>. El vídeo del usuario <strong>entra en la parrilla del catálogo</strong> marcado «Portat per tu» y se abre como cualquier otra lección. Repegar la misma URL no vuelve a transcribir, así que <strong>B-16 viene regalado</strong>. Rompí la carpeta a mano (JSON corrupto, lección a medias, carpeta fuera) y <code>/api/cataleg</code> aguanta los tres casos. <strong>B-15b implementado y probado en Chrome · R89–R92.</strong> Mientras se reproduce un vídeo del usuario, se preparan frases y palabras del minuto siguiente, con una petición de fondo cada 2,5 s como máximo por pestaña. La frase del segundo 10,6 estaba disponible a los 5,3 s. Los clics reutilizan la petición en curso o el resultado. Tras un 503 se puede volver a pedir la explicación al instante con un clic. Falta repetir la lista manual completa de regresión para marcar el bloque como validado.'],
   'B-16': ['pendent', ''],
-  'C-17': ['validat', '12/12 · R110–R112. Solo se muestra tras reproducir todo el vídeo, con preguntas persistidas en SQLite. 12/12 · R89–R95, ronda C-17 en Chrome. ALIA genera las tres preguntas y el servidor las guarda en memoria por transcripción. Si los dos intentos devuelven preguntas inválidas, se preparan dos ejercicios de completar frases del vídeo y una pregunta abierta. Solo queda la abierta si falta vocabulario para las opciones. CatDecide evalúa la abierta y acepta la duda. En <code>noticies</code>, 2 de 3 con una petición de generación y una de evaluación. Apertura manual y al terminar el vídeo, reintentos y vista de 375 px comprobados. El salto al segundo de la respuesta queda para C-18.'],
+  'C-17': ['validat', '12/12 · R110–R112 y R113–R116. El cuestionario aparece tras reproducir todos los tramos. Tres preguntas cerradas con tres opciones y corrección inmediata, persistidas en SQLite. Validado en Chrome con puntuación y repetición.'],
   'C-18': ['pendent', ''],
   'C-19': ['pendent', ''],
   'D-20': ['pendent', ''],

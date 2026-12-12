@@ -1,23 +1,7 @@
-"""El qüestionari final de la lliçó (C-17).
+"""Tres preguntes de comprensió amb tres opcions i correcció immediata.
 
-Tres preguntes en acabar el vídeo: **dues d'opció múltiple**, que es corregeixen al
-navegador sense tocar cap model, i **una de resposta oberta**, que és l'únic punt de
-tota l'aplicació on una màquina jutja text lliure de qui aprèn.
-
-Les lliçons de `catalog/` tenen `preguntes: []`: les preguntes es generen **sota
-demanda i es desen**, de manera que la segona vegada que algú acaba el mateix vídeo no
-es paga cap crida.
-
-Dues regles manen aquí sobre qualsevol altra:
-
-- **Les preguntes surten del vídeo.** A ALIA se li demana una `cita` copiada de la
-  transcripció, i el `segon_resposta` que es desa és el del segment on hi ha la cita,
-  no el número que el model hagi escrit. Si la cita no és a la transcripció, el número
-  del model només s'accepta si cau dins de la durada de la lliçó.
-- **El dubte de la màquina no va en contra de l'usuari.** Si CatDecide diu que no està
-  decidit, la resposta oberta es dona per bona (CLAUDE.md §7).
-
-El mòdul no sap res de FastAPI ni d'HTTP: el router hi posa els codis d'estat.
+La cache persistent comparteix només contingut; els punts continuen sent de cada
+usuari. L'avaluació de text lliure del final del mòdul és compatibilitat antiga.
 """
 
 from __future__ import annotations
@@ -89,19 +73,29 @@ class ErrorLlico(Exception):
 
 
 class Questionari(BaseModel):
-    """Les preguntes que viatgen al navegador.
+    """Tres preguntes tancades que el navegador corregeix amb les opcions."""
 
-    Hi va `correcta` de cada opció: la correcció de les dues d'opció múltiple és
-    **al client i instantània**, sense cap crida (C-17). El que **no** hi va mai és
-    el que es necessita per avaluar la pregunta oberta: això es queda al servidor.
-    """
-
-    preguntes: list[Pregunta]
+    preguntes: list[Pregunta] = Field(min_length=3, max_length=3)
     codi: CodiQuestionari = CODI_OK
+
+    @field_validator("preguntes")
+    @classmethod
+    def _tres_tancades(cls, preguntes: list[Pregunta]) -> list[Pregunta]:
+        if len({_clau(p.enunciat) for p in preguntes}) != 3:
+            raise ValueError("calen tres enunciats diferents")
+        for pregunta in preguntes:
+            if (
+                not pregunta.enunciat.strip()
+                or len(pregunta.opcions) != 3
+                or len({_clau(o.text) for o in pregunta.opcions if o.text.strip()}) != 3
+                or sum(o.correcta for o in pregunta.opcions) != 1
+            ):
+                raise ValueError("cada pregunta necessita tres opcions i una sola correcta")
+        return preguntes
 
 
 class Avaluacio(BaseModel):
-    """El veredicte de CatDecide sobre la resposta oberta.
+    """Compatibilitat antiga: veredicte de CatDecide sobre text lliure.
 
     `segur` és el `decided` del model. Quan és fals, `bona` ja val cert: el camp hi
     és perquè la pantalla pugui dir-ho amb honestedat, no per castigar ningú.
@@ -267,26 +261,19 @@ def llegeix_preguntes(text: str) -> list[PreguntaCrua]:
 
 
 class ErrorForma(Exception):
-    """El model ha respost JSON llegible, però no són 2 d'opcions + 1 d'oberta."""
+    """El JSON no conté tres preguntes tancades vàlides i diferents."""
 
 
-def tria_preguntes(crues: list[PreguntaCrua]) -> tuple[list[PreguntaCrua], PreguntaCrua]:
-    """Les dues d'opció múltiple i la d'oberta. Llença `ErrorForma` si no hi són."""
-    amb_opcions = [crua for crua in crues if not crua.es_oberta() and crua.es_valida_amb_opcions()]
-    obertes = [crua for crua in crues if crua.es_oberta()]
-
-    if len(amb_opcions) < 2 or not obertes:
-        raise ErrorForma(
-            f"calien 2 preguntes d'opció múltiple i 1 d'oberta; "
-            f"n'han arribat {len(amb_opcions)} i {len(obertes)}"
-        )
-    triades = [*amb_opcions[:2], obertes[0]]
-    if len({_clau(p.enunciat) for p in triades}) != 3:
+def tria_preguntes(crues: list[PreguntaCrua]) -> list[PreguntaCrua]:
+    """Exigeix exactament tres preguntes, cadascuna amb tres opcions."""
+    if len(crues) != 3 or any(p.es_oberta() or not p.es_valida_amb_opcions() for p in crues):
+        raise ErrorForma("calen exactament tres preguntes amb tres opcions")
+    if len({_clau(p.enunciat) for p in crues}) != 3:
         raise ErrorForma("hi ha enunciats repetits")
-    cites = [_clau(p.cita) for p in triades if p.cita]
+    cites = [_clau(p.cita) for p in crues if p.cita]
     if len(set(cites)) != len(cites):
         raise ErrorForma("hi ha cites repetides")
-    return amb_opcions[:2], obertes[0]
+    return crues
 
 
 def comprova_distractors(preguntes: list[PreguntaCrua], transcripcio: str) -> None:
@@ -390,40 +377,20 @@ def context_per_avaluar(llico: Llico) -> str:
 
 
 def munta_questionari(
-    amb_opcions: list[PreguntaCrua],
-    oberta: PreguntaCrua,
-    llico: Llico,
+    crues: list[PreguntaCrua], llico: Llico,
 ) -> tuple[Questionari, _ContextOberta]:
-    """Resposta validada del model → contracte `Pregunta` + el context de l'oberta."""
-    preguntes: list[Pregunta] = []
-
-    for crua in amb_opcions:
-        # `index_correcte` surt del text de `resposta_bona`, no de l'índex del model.
-        # `tria_preguntes` ja ha descartat les que no en tenen.
-        correcta = crua.index_correcte() or 0
-        preguntes.append(
-            Pregunta(
-                enunciat=crua.enunciat,
-                opcions=[
-                    Opcio(text=text, correcta=(posicio == correcta))
-                    for posicio, text in enumerate(crua.opcions)
-                ],
-                segon_resposta=resol_segon(crua, llico),
-            )
+    """Resposta validada del model → tres preguntes del contracte compartit."""
+    preguntes = [
+        Pregunta(
+            enunciat=crua.enunciat,
+            opcions=[Opcio(text=text, correcta=(posicio == crua.index_correcte()))
+                     for posicio, text in enumerate(crua.opcions)],
+            segon_resposta=resol_segon(crua, llico),
         )
-
-    segon_oberta = resol_segon(oberta, llico)
-    # La pregunta oberta es reconeix per no portar cap opció: així el contracte
-    # `Pregunta` no ha de créixer per distingir-les (és COMPARTIT I CONGELAT).
-    preguntes.append(Pregunta(enunciat=oberta.enunciat, opcions=[], segon_resposta=segon_oberta))
-
-    context = _ContextOberta(
-        enunciat=oberta.enunciat,
-        resposta_bona=oberta.resposta_bona,
-        context=context_per_avaluar(llico),
-        segon_resposta=segon_oberta,
-    )
-    return Questionari(preguntes=preguntes, codi=CODI_OK), context
+        for crua in crues
+    ]
+    # La segona part manté compatible l'embolcall de cache; no conté cap resposta oberta.
+    return Questionari(preguntes=preguntes), _ContextOberta(enunciat="")
 
 
 # ---------------------------------------------------------------------------
@@ -435,7 +402,7 @@ _PARAULA = re.compile(r"[^\W\d_]+(?:[’'·-][^\W\d_]+)*")
 
 
 def _completa_fragments(llico: Llico) -> list[Pregunta]:
-    """Dos buits en fragments literals. Les tres opcions provenen del mateix vídeo."""
+    """Tres buits en fragments literals. Les opcions provenen del mateix vídeo."""
     fragments = []
     vocabulari: dict[str, str] = {}
     for segment in llico.segments:
@@ -457,8 +424,8 @@ def _completa_fragments(llico: Llico) -> list[Pregunta]:
     candidates = preferides if len(preferides) >= 3 else set(vocabulari)
     preguntes: list[Pregunta] = []
     usades: set[str] = set()
-    for part in range(2):
-        centre = len(fragments) * (1 + 2 * part) // 4
+    for part in range(3):
+        centre = len(fragments) * (1 + 2 * part) // 6
         anterior = preguntes[0].segon_resposta if preguntes else None
         ordre = sorted(
             range(len(fragments)),
@@ -504,10 +471,15 @@ def _context_plantilla(llico: Llico) -> _ContextOberta:
 
 
 def plantilla_per_defecte(llico: Llico) -> tuple[Questionari, _ContextOberta]:
-    """Si ALIA falla dos cops, completa fragments i resumeix el vídeo amb paraules pròpies."""
+    """Tres fragments literals; si el text no basta, explica-ho sense inventar."""
     preguntes = _completa_fragments(llico)
-    preguntes.append(Pregunta(enunciat=ENUNCIAT_PLANTILLA, opcions=[]))
-    return Questionari(preguntes=preguntes, codi=CODI_PLANTILLA), _context_plantilla(llico)
+    if len(preguntes) != 3:
+        raise ErrorLlico(
+            "La transcripció és massa curta per preparar tres preguntes amb opcions. "
+            "Tria una altra lliçó o torna-ho a provar quan hi hagi més transcripció.",
+            "SENSE_TRANSCRIPCIO",
+        )
+    return Questionari(preguntes=preguntes, codi=CODI_PLANTILLA), _ContextOberta(enunciat="")
 
 
 # ---------------------------------------------------------------------------
@@ -520,7 +492,7 @@ _MIDA_CACHE = 200
 _memoria: "OrderedDict[str, tuple[Questionari, _ContextOberta]]" = OrderedDict()
 _en_curs: dict[str, asyncio.Task[tuple[Questionari, _ContextOberta]]] = {}
 _servits: dict[str, int] = {}
-VERSIO_FORMAT_QUESTIONARI = "2-opcions-1-oberta-v1"
+VERSIO_FORMAT_QUESTIONARI = "3-opcions-v2"
 
 
 def clau_cache(llico: Llico) -> str:
@@ -595,8 +567,8 @@ async def _genera(llico: Llico) -> tuple[Questionari, _ContextOberta]:
             continue
 
         try:
-            amb_opcions, oberta = tria_preguntes(crues)
-            comprova_distractors(amb_opcions, " ".join(s.text for s in llico.segments))
+            triades = tria_preguntes(crues)
+            comprova_distractors(triades, " ".join(s.text for s in llico.segments))
         except ErrorForma as error:
             if ultim:
                 registre.warning("El qüestionari de «%s» no té la forma: %s", llico.id, error)
@@ -604,7 +576,7 @@ async def _genera(llico: Llico) -> tuple[Questionari, _ContextOberta]:
             motiu = "forma"
             continue
 
-        return munta_questionari(amb_opcions, oberta, llico)
+        return munta_questionari(triades, llico)
 
     raise AssertionError("inabastable: el bucle sempre surt per un dels dos intents")
 
@@ -613,8 +585,7 @@ async def _amb_cache(llico: Llico) -> tuple[Questionari, _ContextOberta]:
     """Cache i deduplicació de crides en vol, com a A-6.
 
     Dues pestanyes que acabin el mateix vídeo alhora comparteixen la crida. Només es
-    desa el que ha sortit bé: amb la plantilla desada, el botó «Torna-ho a provar» no
-    serviria de res.
+    desen les tres preguntes vàlides, també quan provenen de fragments literals.
     """
     clau = clau_cache(llico)
     desat = _memoria.get(clau)
@@ -629,11 +600,8 @@ async def _amb_cache(llico: Llico) -> tuple[Questionari, _ContextOberta]:
                 questionari = Questionari.model_validate_json(persistent[0])
                 context = _ContextOberta.model_validate_json(persistent[1])
                 if (
-                    questionari.codi != CODI_OK
-                    or [len(p.opcions) for p in questionari.preguntes] != [3, 3, 0]
-                    or any(sum(o.correcta for o in p.opcions) != 1 for p in questionari.preguntes[:2])
-                    or not context.context.strip()
-                    or context.enunciat != questionari.preguntes[-1].enunciat
+                    [len(p.opcions) for p in questionari.preguntes] != [3, 3, 3]
+                    or any(sum(o.correcta for o in p.opcions) != 1 for p in questionari.preguntes)
                 ):
                     raise ValueError("format persistent incompatible")
             except ValueError:
@@ -643,7 +611,7 @@ async def _amb_cache(llico: Llico) -> tuple[Questionari, _ContextOberta]:
                 _desa(clau, resultat)
                 return resultat
         resultat = await _genera(llico)
-        if resultat[0].codi == CODI_OK:
+        if len(resultat[0].preguntes) == 3 and all(len(p.opcions) == 3 for p in resultat[0].preguntes):
             cache_questionaris.desa(clau, resultat[0].model_dump_json(), resultat[1].model_dump_json())
             _desa(clau, resultat)
         return resultat
@@ -679,7 +647,7 @@ def total_servit(id_llico: str) -> int | None:
 
 
 # ---------------------------------------------------------------------------
-# Avaluació de la resposta oberta
+# Compatibilitat de l'endpoint antic de text lliure (el client ja no el crida)
 # ---------------------------------------------------------------------------
 
 # Els nivells van de menys a més, com demana la guia per a `score`. Qui decideix si
@@ -775,25 +743,10 @@ def interpreta(
 
 
 async def _context_oberta(llico: Llico, enunciat: str) -> _ContextOberta:
-    """El context de la pregunta oberta que l'usuari té a la pantalla.
-
-    Si el servidor s'ha reiniciat, la cache és buida i es torna a generar. Quan la
-    pregunta que en surt no és la mateixa que l'usuari té davant —passa, perquè la
-    genera un model—, s'avalua igualment contra el vídeo, amb el seu enunciat: el que
-    no pot passar és que la resposta de l'usuari es jutgi amb una altra pregunta.
-    """
-    # La plantilla no es desa. Avaluar-la no ha de tornar a demanar preguntes a ALIA.
-    if enunciat == ENUNCIAT_PLANTILLA:
-        return _context_plantilla(llico)
-    _, context = await _amb_cache(llico)
-    if _compacta(context.enunciat) == _compacta(enunciat):
-        return context
-
+    """Compatibilitat de l'endpoint antic: no genera un qüestionari nou."""
     return _ContextOberta(
         enunciat=enunciat,
-        resposta_bona=None,
         context=context_per_avaluar(llico),
-        segon_resposta=None,
     )
 
 

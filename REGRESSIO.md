@@ -909,6 +909,26 @@ s’han descarregat. No s’han inventat temps de paraula ni contingut.
 359 proves del backend i 22 del frontend passen; TypeScript i ESLint nets.
 Els punts 5–7 encara no s’han començat en aquesta validació.
 
+## Canvis demanats · validació final dels punts 1–8 (12/12)
+
+- R113. Repetir inici, filtre i visionat complet amb un compte temporal. Saltar al
+  final no obre el qüestionari. Reproduir el vídeo sencer l’obre.
+- R114. Respondre tres preguntes tancades i comprovar marcador 3/3, sense camp
+  obert ni petició d’avaluació de text. La plantilla de recuperació també en té tres.
+- R115. Activar traducció, triar castellà i anglès i saltar entre segments. El text
+  traduït canvia sota el subtítol català dins del vídeo. Desactivar-la l’amaga.
+  Es comprova el clic a una paraula i la pausa amb traducció activa.
+- R116. Vista de 375 px amb text llarg. Els dos subtítols queden dins del vídeo,
+  mantenen text llegible, indiquen quan es poden desplaçar i deixen visible
+  «Explica la frase». Controls natius accessibles. El selector recorda l’idioma.
+- R117. En completar el vídeo, la targeta del catàleg mostra «Completat» amb text
+  rgb(20,83,45) i fons rgb(220,252,231). La fitxa ja no apareix.
+
+Les traduccions es van comprovar amb SalamandraTA real. El qüestionari real va
+utilitzar la plantilla de tres opcions quan el model no va donar un format vàlid.
+Les comprovacions es van fer amb Chrome i bases temporals, sense mòbil físic.
+377 proves del backend i 25 del frontend superades, TypeScript i ESLint nets.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.

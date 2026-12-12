@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { Segment } from "@/lib/api";
 import { indexParaulaActiva, inicisDeParaula } from "@/lib/karaoke";
@@ -8,6 +8,7 @@ import { trossejaFrase, type ParaulaClicada } from "@/lib/paraules";
 import { indexSegmentActiu, type FraseExplicada } from "@/lib/segments";
 
 import type { Reproductor as ControlReproductor } from "./useReproductor";
+import estils from "./Subtitols.module.css";
 
 interface Props {
   segments: Segment[];
@@ -20,6 +21,8 @@ interface Props {
   clauParaulaActiva?: string | null;
   /** Clau de la frase amb la targeta oberta, també compartida amb el plafó. */
   clauFraseActiva?: string | null;
+  segmentsTraduits?: Segment[];
+  idiomaTraduccio?: string;
 }
 
 interface Posicio {
@@ -53,6 +56,8 @@ export function Subtitols({
   alExplicarFrase,
   clauParaulaActiva = null,
   clauFraseActiva = null,
+  segmentsTraduits,
+  idiomaTraduccio,
 }: Props) {
   const { refVideo, reproduint, tempsActual } = control;
 
@@ -108,6 +113,8 @@ export function Subtitols({
   if (index < 0 || index >= segments.length) return null;
 
   const segment = segments[index];
+  const indexTraduit = segmentsTraduits ? indexSegmentActiu(segmentsTraduits, segment.inici) : -1;
+  const segmentTraduit = segmentsTraduits?.[indexTraduit];
   const { peces } = frases[index];
   // Exactament la mateixa clau i el mateix índex que fa servir «Explica-la» al plafó:
   // el que s'obre és la mateixa targeta de frase, amb els dos sons d'A-10.
@@ -116,8 +123,9 @@ export function Subtitols({
     alExplicarFrase({ frase: segment.text, clau: clauFrase, index });
 
   return (
-    <div className="subtitols">
-      <p className="subtitols__text">
+    <div className={`subtitols${segmentTraduit ? ` ${estils.bilingues}` : ""}`}>
+      <p key={`original:${index}`} className="subtitols__text">
+        <TextDesplacable actiu={Boolean(segmentTraduit)} etiqueta="Subtítol en català">
         {peces.map((peca, iPeca) => {
           if (peca.paraula === null) return <Fragment key={iPeca}>{peca.text}</Fragment>;
 
@@ -157,11 +165,9 @@ export function Subtitols({
               {peca.text}
             </span>
           );
-        })}{" "}
-        {/* Va **dins** del rètol i en línia amb el text: així no sura damunt dels
-            controls natius del vídeo ni es menja cap clic de paraula. El contenidor
-            segueix amb `pointer-events: none`; aquí es torna a encendre, com a les
-            paraules. */}
+        })}
+        </TextDesplacable>{" "}
+        {/* En mode bilingüe el peu és fix: la píndola no desapareix en desplaçar el text. */}
         <button
           type="button"
           data-explica-frase=""
@@ -182,6 +188,36 @@ export function Subtitols({
           Explica la frase
         </button>
       </p>
+      {segmentTraduit ? (
+        <p key={`traduccio:${idiomaTraduccio}:${indexTraduit}`} className={estils.traduccio} lang={idiomaTraduccio} dir="auto" data-subtitol-traduit=""
+          aria-label="Subtítol traduït">
+          <TextDesplacable actiu etiqueta="Text del subtítol traduït">{segmentTraduit.text}</TextDesplacable>
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/** El senyal només apareix si hi ha més text; la zona sempre acaba en una línia sencera. */
+function TextDesplacable({ actiu, etiqueta, children }: { actiu: boolean; etiqueta: string; children: ReactNode }) {
+  const refText = useRef<HTMLSpanElement | null>(null);
+  const [desborda, setDesborda] = useState(false);
+  useEffect(() => {
+    const text = refText.current;
+    if (!actiu || !text) return;
+    const mesura = () => setDesborda(text.scrollHeight > text.clientHeight + 1);
+    const observador = new ResizeObserver(mesura);
+    observador.observe(text);
+    mesura();
+    return () => observador.disconnect();
+  }, [actiu]);
+  return (
+    <span className={actiu ? estils.zona : undefined}>
+      <span ref={refText} className={actiu ? estils.textDesplacable : undefined}
+        tabIndex={actiu ? 0 : undefined} aria-label={actiu ? etiqueta : undefined}>
+        {children}
+      </span>
+      {actiu && desborda ? <span className={estils.indicador}>↕ Desplaça per llegir</span> : null}
+    </span>
   );
 }
