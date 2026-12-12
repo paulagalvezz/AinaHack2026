@@ -94,9 +94,9 @@ els dos servidors aixecats (vegeu [README-dev.md](README-dev.md)).
 | R83 | R-1 | A la pàgina de la lliçó, prémer **«Mostra el resum»** | Plafó amb **esquelet** primer i després el paràgraf del resum i les **idees clau**, en català | R-1 ✅ |
 | R84 | R-1 | Tancar el plafó del resum i tornar-lo a obrir | El **mateix text a l'instant** i **cap petició nova** a `/api/resum` | R-1 ✅ |
 | R85 | R-1 | Amb el resum obert, prémer «Mostra la fitxa» | El resum **es tanca**: segueix havent-hi un sol plafó alhora | R-1 ✅ |
-| R86 | R-1 | `POST /api/resum` dues vegades seguides | 1a ~2,7 s; 2a i 3a **6–9 ms** amb els **mateixos bytes**: la cache del servei | R-1 ✅ |
+| R86 | R-1 | `POST /api/resum` dues vegades per a la mateixa transcripció | El servei reutilitza el resultat. El paràgraf i els punts són idèntics | R-1 ✅ |
 | R87 | R-1 | `POST /api/resum` amb una lliçó que no existeix | **404** amb `detail = {codi: SENSE_LLICO, missatge}` **en català** | R-1 ✅ |
-| R88 | R-1 | Tallar la petició del resum i prémer «Torna-ho a provar» | Avís **en català** amb `role="alert"`, i el reintent **recupera** el resum | R-1 ✅ |
+| R88 | R-1 | Simular `resposta_illegible` amb HTTP 200, tallar la petició següent i tornar-ho a provar | En tots dos casos apareix un avís en català amb `role="alert"` i «Torna-ho a provar». L'últim intent recupera el resum | R-1 ✅ |
 | R89 | C-17 | Sense iniciar el vídeo, prémer «Fes el qüestionari». Repetir-ho mentre es reprodueix | «Posa't a prova» en tots dos casos. El vídeo queda en pausa i el diàleg rep el focus | C-17 ✅ |
 | R90 | C-17 | Recarregar la lliçó, passar de la meitat i deixar que acabi el vídeo | Un sol `POST /api/questionari` abans del final. El diàleg s'obre amb «Has acabat el vídeo» quan arriba `ended` | C-17 ✅ |
 | R91 | C-17 | Fallar la primera i encertar la segona. Mirar la xarxa | La primera marca la tria i la resposta bona, i indica el minut si es coneix. La segona diu «Correcte». Cap petició en respondre | C-17 ✅ |
@@ -762,6 +762,44 @@ un de nou obligaria a tocar `app/main.py`, que és **COMPARTIT I CONGELAT** (CLA
    d'una prova anterior i es menjava la petició. En una pestanya neta, **recupera**.
    *Moralitat: restaura sempre `window.fetch` abans de concloure res.*
 
+## Segona ronda del resum (12/12)
+
+- R83–R88 en Chrome amb `noticies` i `video2`. S'ha comprovat la càrrega amb la petició
+  retinguda, la reobertura amb teclat i el canvi de plafó durant i després de la càrrega.
+  Les respostes correctes han vingut d'ALIA. Els dos errors de R88 s'han simulat al navegador.
+- En amplades de 320, 375, 390, 430, 768, 1280 i 1366 px, l'amplada del document ha coincidit
+  amb la de la finestra. El paràgraf i les idees passen de dues columnes a una quan cal.
+- El servei demana una cita per idea i mostra fins a quatre idees diferents. Accepta un
+  fragment coincident de vuit paraules o tota la cita si té entre tres i set paraules.
+  La coincidència textual no garanteix que el model hagi interpretat bé la cita.
+  El paràgraf es mostra sencer encara que no hi hagi cap punt vàlid.
+
+## Integració del qüestionari amb el resum (12/12)
+
+El qüestionari té prioritat. Obrir-lo amb el botó o amb el final del vídeo tanca
+els plafons inferiors i la targeta d'explicació. El resum conserva la petició i el
+text per a la següent obertura. El botó del qüestionari conserva la seva posició
+abans del botó nou del resum.
+
+Comprovat amb Chrome a 390 i 1366 px, amb respostes de xarxa simulades:
+
+- Obrir el qüestionari amb el resum carregant. Respondre la primera pregunta i
+  completar el resum en segon pla. Es manté el veredicte de la pregunta i el
+  resum continua ocult.
+- Fallar la primera, encertar la segona i respondre l'oberta amb un veredicte de
+  dubte favorable. Marcador de dos encerts sobre tres, una sola avaluació.
+- Repetir, tancar amb Escape i recuperar el resum sense una altra petició.
+- Acabar el vídeo amb reproducció real i el resum obert. S'obre el qüestionari
+  amb «Has acabat el vídeo», el resum es tanca i el vídeo queda aturat.
+- En una pàgina nova, passar de la meitat del vídeo. La precàrrega no atura la
+  reproducció. Acabar amb aquella petició pendent obre l'esquelet del qüestionari.
+  La plantilla de tres preguntes es reutilitza en tancar i tornar a obrir.
+- Un error 503 del resum no impedeix la precàrrega ni el qüestionari.
+
+270 proves del backend i 14 del frontend superades, TypeScript i ESLint nets.
+Aquestes proves d'integració comproven els fluxos amb xarxa simulada, sense
+afegir crides reals als models.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.
@@ -771,8 +809,6 @@ un de nou obligaria a tocar `app/main.py`, que és **COMPARTIT I CONGELAT** (CLA
 - Una lliçó `nomes_audio`, i una lliçó amb centenars de segments: no provades.
 - Estat d'error del catàleg amb el backend caigut: el codi hi és, el recorregut no s'ha fet.
 - `onError` del `<video>`: el codi hi és, el recorregut no s'ha fet.
-- Els 16 tests de `backend/tests/` passen, però cobreixen només el tall per silencis i la
-  fusió de frases. El frontend **no té cap test automàtic**.
 
 ## Reduir aquesta llista
 

@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
+import { PlafoResum } from "@/components/PlafoResum";
 import { Questionari, type MotiuQuestionari } from "@/components/Questionari";
 import { Reproductor } from "@/components/Reproductor";
 import { Subtitols } from "@/components/Subtitols";
@@ -22,13 +23,13 @@ interface Resultat {
 }
 
 /**
- * Quin dels dos plafons de sota el vídeo és obert.
+ * Quin dels plafons de sota el vídeo és obert.
  *
  * **Només un alhora, i cap per defecte.** La pantalla ha de ser el vídeo amb el seu
- * subtítol; si els dos es poguessin obrir a la vegada, el vídeo quedaria enterrat sota
- * dos blocs i deixaria de ser-ho.
+ * subtítol; si es poguessin obrir a la vegada, el vídeo quedaria enterrat sota uns
+ * quants blocs i deixaria de ser-ho.
  */
-type PlafoObert = "transcripcio" | "fitxa" | null;
+type PlafoObert = "transcripcio" | "fitxa" | "resum" | null;
 
 /** C-17: d'on surt el qüestionari obert. El titular no diu el mateix en els dos casos. */
 interface QuestionariObert {
@@ -72,11 +73,12 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const seleccio = seleccioCrua?.idLlico === id ? seleccioCrua : null;
   const refComptadorSeleccio = useRef(0);
 
-  // C-17. El qüestionari i la targeta d'explicació no poden conviure: tots dos són
-  // capes flotants.
+  // El qüestionari té prioritat sobre les explicacions i els plafons inferiors.
+  // El resum es conserva muntat perquè es pugui recuperar després sense cap crida.
   const obreQuestionari = useCallback(
     (motiu: MotiuQuestionari) => {
       setSeleccio(null);
+      setPlafoObert(null);
       setQuestionari({ idLlico: id, motiu });
     },
     [id],
@@ -94,6 +96,7 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   // directament, així que el vídeo s'atura abans que React torni a dibuixar res.
   const alClicarParaula = useCallback(
     (dades: ParaulaClicada) => {
+      if (questionariObert) return;
       pausa();
       refComptadorSeleccio.current += 1;
       setSeleccio({
@@ -105,12 +108,13 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         idLlico: id,
       });
     },
-    [pausa, id],
+    [pausa, id, questionariObert],
   );
 
   // A-7. Mateixa regla que la paraula: pausar primer, explicar després.
   const alExplicarFrase = useCallback(
     (dades: FraseExplicada) => {
+      if (questionariObert) return;
       pausa();
       refComptadorSeleccio.current += 1;
       setSeleccio({
@@ -123,7 +127,7 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         idLlico: id,
       });
     },
-    [pausa, id],
+    [pausa, id, questionariObert],
   );
 
   const tancaTargeta = useCallback(() => setSeleccio(null), []);
@@ -134,8 +138,11 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   }, [reprodueix]);
 
   const alternaPlafo = useCallback(
-    (quin: Exclude<PlafoObert, null>) => setPlafoObert((actual) => (actual === quin ? null : quin)),
-    [],
+    (quin: Exclude<PlafoObert, null>) => {
+      if (questionariObert) return;
+      setPlafoObert((actual) => (actual === quin ? null : quin));
+    },
+    [questionariObert],
   );
 
   // C-17, desitjable: demanar les preguntes quan el vídeo passa de la meitat, perquè
@@ -250,6 +257,15 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
             >
               Fes el qüestionari
             </button>
+            <button
+              type="button"
+              className="boto boto--secundari"
+              aria-expanded={plafoObert === "resum"}
+              aria-controls="plafo-resum"
+              onClick={() => alternaPlafo("resum")}
+            >
+              {plafoObert === "resum" ? "Amaga el resum" : "Mostra el resum"}
+            </button>
           </div>
 
           {/* El contenidor hi és sempre perquè `aria-controls` apunti a alguna cosa;
@@ -297,11 +313,20 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
               </div>
             </section>
           </div>
+
+          {/* R-1. A diferència de la transcripció, el plafó del resum **no es desmunta**
+              en tancar-se: si es desmuntés, tancar-lo i tornar-lo a obrir perdria el
+              text i pagaria una altra crida a ALIA. Queda muntat i només se li diu si
+              està obert; ell no demana res fins a la primera obertura. La `key` amb
+              l'identificador el descarta en canviar de lliçó. */}
+          <div id="plafo-resum" hidden={plafoObert !== "resum"}>
+            <PlafoResum key={llico.id} idLlico={llico.id} actiu={plafoObert === "resum"} />
+          </div>
         </div>
       </main>
 
       {/* Capa flotant: la targeta no pot desplaçar ni el vídeo ni la transcripció. */}
-      {seleccio ? (
+      {seleccio && !questionariObert ? (
         <TargetaExplicacio
           key={seleccio.numero}
           mena={seleccio.mena}

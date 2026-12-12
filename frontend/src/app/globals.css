@@ -1646,3 +1646,62 @@ a.boto {
 .estat .espera__accions {
   justify-content: center;
 }
+
+/* ---------- R-1 · plafó del resum ---------- */
+
+.resum {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 20px 36px;
+  overflow-wrap: anywhere;
+}
+
+.resum__esquelet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resum__text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text);
+  max-width: 68ch;
+}
+
+.resum__idees .plafo__titol {
+  color: var(--accent);
+}
+
+.resum__punts {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-suau);
+  max-width: 68ch;
+}
+
+.resum__punts li::marker {
+  color: var(--accent);
+}
+
+.resum__fallada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--error-vora);
+  background: var(--error-fons);
+  border-radius: var(--radi-petit);
+  padding: 14px 16px;
+}
+
+.resum__fallada strong {
+  color: var(--error);
+  font-size: 0.92rem;
+}
