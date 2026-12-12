@@ -1,0 +1,8 @@
+[
+  {"id": "cinema", "titol": "Sessió de cinema en català", "descripcio": "Una entrada per a una pel·lícula doblada o subtitulada en català.", "cost": 50, "categoria": "Cinema", "icona": "🎬"},
+  {"id": "llibre", "titol": "Llibre en català", "descripcio": "Un val per triar una novel·la, un còmic o un assaig en català en una llibreria de proximitat.", "cost": 120, "categoria": "Llibres", "icona": "📚"},
+  {"id": "museu", "titol": "Entrada a un museu", "descripcio": "Una visita a un museu amb l'audioguia en català.", "cost": 150, "categoria": "Museus", "icona": "🏛️"},
+  {"id": "concert", "titol": "Entrada per a un concert", "descripcio": "Un concert d'un grup que canta en català.", "cost": 250, "categoria": "Música", "icona": "🎸"},
+  {"id": "teatre", "titol": "Entrada de teatre", "descripcio": "Una funció de teatre en català, de la cartellera de la temporada.", "cost": 300, "categoria": "Teatre", "icona": "🎭"},
+  {"id": "subscripcio", "titol": "Subscripció a un mitjà local", "descripcio": "Tres mesos de subscripció a un diari o una revista local en català.", "cost": 400, "categoria": "Premsa", "icona": "📰"}
+]

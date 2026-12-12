@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
@@ -8,10 +9,14 @@ import { Subtitols } from "@/components/Subtitols";
 import { TargetaExplicacio, type MenaExplicacio } from "@/components/TargetaExplicacio";
 import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
-import { obteLlico, type Llico } from "@/lib/api";
+import { obteLlico, type Explicacio, type Llico } from "@/lib/api";
+import { desaParaulaConsultada } from "@/lib/colleccio";
 import type { ParaulaClicada } from "@/lib/paraules";
+import { desaSegon, marcaCompletat, segonGuardat } from "@/lib/progres";
 import type { FraseExplicada } from "@/lib/segments";
+import { useSessio } from "@/lib/sessio";
 import { formataTemps } from "@/lib/temps";
+import { RequereixSessio } from "@/components/RequereixSessio";
 
 interface Resultat {
   id: string;
@@ -47,7 +52,7 @@ interface Seleccio {
   idLlico: string;
 }
 
-export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
+function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const { id } = use(params);
   // Un sol estat amb l'id a dins: mentre el resultat sigui d'una altra lliçó, la
   // pantalla està carregant. Així no cal reiniciar l'estat dins de l'efecte.
@@ -57,7 +62,11 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const seleccio = seleccioCrua?.idLlico === id ? seleccioCrua : null;
   const refComptadorSeleccio = useRef(0);
   const control = useReproductor();
-  const { pausa, reprodueix } = control;
+  const { pausa, reprodueix, saltaA, preparat, reproduint, tempsActual, refVideo } = control;
+  const { carregant: carregantSessio } = useSessio();
+  const refRepresa = useRef<string | null>(null);
+  const refUltimDesat = useRef(0);
+  const refReproduia = useRef(false);
 
   // CLAUDE.md §4.2: pausar primer, explicar després. `pausa()` toca l'element <video>
   // directament, així que el vídeo s'atura abans que React torni a dibuixar res.
@@ -117,6 +126,56 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     };
   }, [id]);
 
+  const durada = resultat?.llico?.durada ?? 0;
+
+  useEffect(() => {
+    if (!preparat || carregantSessio || refRepresa.current === id) return;
+    refRepresa.current = id;
+    const demanat = new URLSearchParams(window.location.search).get("t");
+    const t = demanat === null ? Number.NaN : Number(demanat);
+    if (Number.isFinite(t) && t >= 0) {
+      saltaA(t);
+      return;
+    }
+    const segon = segonGuardat(id);
+    const final = refVideo.current?.duration || durada;
+    if (segon > 0 && segon < final - 5) saltaA(segon);
+  }, [preparat, carregantSessio, id, durada, saltaA, refVideo]);
+
+  useEffect(() => {
+    if (reproduint && !refReproduia.current) refUltimDesat.current = Date.now();
+    if (!reproduint && refReproduia.current) desaSegon(id, refVideo.current?.currentTime ?? 0);
+    refReproduia.current = reproduint;
+  }, [reproduint, id, refVideo]);
+
+  useEffect(() => {
+    if (!reproduint || Date.now() - refUltimDesat.current < 5000) return;
+    refUltimDesat.current = Date.now();
+    desaSegon(id, tempsActual);
+  }, [tempsActual, reproduint, id]);
+
+  const teLlico = Boolean(resultat?.llico);
+  useEffect(() => {
+    const video = refVideo.current;
+    if (!teLlico || !video) return;
+    const alAcabar = () => marcaCompletat(id, video.duration);
+    video.addEventListener("ended", alAcabar);
+    return () => video.removeEventListener("ended", alAcabar);
+  }, [teLlico, id, refVideo]);
+
+  const alExplicarParaula = useCallback(
+    (explicacio: Explicacio) => {
+      if (seleccio?.mena !== "paraula") return;
+      void desaParaulaConsultada({
+        id_llico: id,
+        segment: Number.parseInt(seleccio.clau, 10) || 0,
+        paraula: seleccio.terme,
+        explicacio,
+      });
+    },
+    [seleccio, id],
+  );
+
   const dades = resultat?.id === id ? resultat : null;
   const llico = dades?.llico ?? null;
   const error = dades?.error ?? null;
@@ -129,6 +188,14 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           <div className="estat estat--error" role="alert">
             <h2>No s&apos;ha pogut obrir la lliçó</h2>
             <p>{error}</p>
+            <div className="estat__accions">
+              <button type="button" className="boto" onClick={() => window.location.reload()}>
+                Torna-ho a provar
+              </button>
+              <Link href="/" className="boto boto--principal">
+                Torna al catàleg
+              </Link>
+            </div>
           </div>
         </main>
       </>
@@ -258,8 +325,17 @@ export default function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           indexSegment={seleccio.index}
           alTancar={tancaTargeta}
           alContinuar={continuaVideo}
+          alExplicar={alExplicarParaula}
         />
       ) : null}
     </>
+  );
+}
+
+export default function Pagina(props: PageProps<"/llico/[id]">) {
+  return (
+    <RequereixSessio>
+      <PaginaLlico {...props} />
+    </RequereixSessio>
   );
 }

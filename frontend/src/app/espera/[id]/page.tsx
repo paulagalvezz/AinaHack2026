@@ -6,6 +6,7 @@ import { use, useEffect, useState } from "react";
 import { Capcalera } from "@/components/Capcalera";
 import { ErrorApi, obteEstatFeina, type EstatFeina } from "@/lib/api";
 import { formataTemps } from "@/lib/temps";
+import { RequereixSessio } from "@/components/RequereixSessio";
 
 /**
  * B-12 · pantalla d'espera **mínima**.
@@ -39,7 +40,7 @@ function introduccio(feina: EstatFeina | null, errorXarxa: string | null): strin
   return `${que} No cal que tanquis aquesta pàgina.`;
 }
 
-export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
+function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
   const { id } = use(params);
   const [feina, setFeina] = useState<EstatFeina | null>(null);
   const [errorXarxa, setErrorXarxa] = useState<string | null>(null);
@@ -183,5 +184,13 @@ export default function PaginaEspera({ params }: PageProps<"/espera/[id]">) {
         ) : null}
       </main>
     </>
+  );
+}
+
+export default function Pagina(props: PageProps<"/espera/[id]">) {
+  return (
+    <RequereixSessio>
+      <PaginaEspera {...props} />
+    </RequereixSessio>
   );
 }

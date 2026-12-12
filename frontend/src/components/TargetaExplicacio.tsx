@@ -24,6 +24,7 @@ interface Props {
   alTancar: () => void;
   /** Tanca i reprèn la reproducció. Només des del botó explícit. */
   alContinuar: () => void;
+  alExplicar?: (explicacio: Explicacio) => void;
 }
 
 type Estat =
@@ -66,11 +67,17 @@ export function TargetaExplicacio({
   indexSegment,
   alTancar,
   alContinuar,
+  alExplicar,
 }: Props) {
   const [estat, setEstat] = useState<Estat>({ fase: "carregant" });
   const [intent, setIntent] = useState(0);
   const refCaixa = useRef<HTMLDivElement>(null);
   const etiquetes = ETIQUETES[mena];
+  const refAlExplicar = useRef(alExplicar);
+
+  useEffect(() => {
+    refAlExplicar.current = alExplicar;
+  }, [alExplicar]);
 
   const missatgeFallada = useMemo(
     () =>
@@ -88,7 +95,9 @@ export function TargetaExplicacio({
 
     peticio
       .then((explicacio) => {
-        if (viu) setEstat({ fase: "llesta", explicacio });
+        if (!viu) return;
+        setEstat({ fase: "llesta", explicacio });
+        refAlExplicar.current?.(explicacio);
       })
       .catch(() => {
         if (viu) setEstat({ fase: "error", missatge: missatgeFallada });
