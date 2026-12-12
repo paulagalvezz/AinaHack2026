@@ -154,7 +154,7 @@ export default function PaginaBotiga() {
 
   return (
     <>
-      <Capcalera />
+      <Capcalera enrere />
       <main className="contenidor pagina">
         <div className="encapcalament encapcalament--amb-accio">
           <div>

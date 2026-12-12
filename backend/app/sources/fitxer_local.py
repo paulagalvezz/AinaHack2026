@@ -15,6 +15,7 @@ from pathlib import Path
 
 from app.contracte import Origen
 from app.pipeline.ffmpeg_eines import durada_del_mitja, te_pista_de_video
+from app.services.validation import MAX_DURATION_S
 
 ARREL_REPO = Path(__file__).resolve().parents[3]
 CARPETA_MITJANS = ARREL_REPO / "media"
@@ -35,7 +36,7 @@ EXTENSIONS_ADMESES = {
 }
 
 # CLAUDE.md §3: els vídeos de més de 5 minuts queden fora de l'abast.
-DURADA_MAXIMA_S = 5 * 60
+DURADA_MAXIMA_S = MAX_DURATION_S
 
 
 class ErrorFont(RuntimeError):
@@ -95,8 +96,8 @@ def prepara_fitxer_local(
         raise ErrorFont(f"«{ruta_origen.name}» no té durada: pot ser que estigui corrupte.")
     if durada_maxima_s is not None and durada > durada_maxima_s:
         raise ErrorFont(
-            f"«{ruta_origen.name}» dura {durada / 60:.1f} minuts i el màxim previst són "
-            f"{durada_maxima_s / 60:.0f} (CLAUDE.md §3). Retalla'l o passa --permet-llarg."
+            f"El vídeo supera el límit de {durada_maxima_s / 60:g} minuts. "
+            "Retalla'l i puja només el fragment que vulguis treballar."
         )
 
     nomes_audio = not te_pista_de_video(ruta_origen)

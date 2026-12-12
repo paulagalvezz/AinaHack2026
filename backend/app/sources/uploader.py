@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from math import ceil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -101,7 +102,7 @@ def probe_file(path: str | Path) -> tuple[VideoInfo, dict[str, Any]]:
     info = VideoInfo(
         video_id="",                       # filled in by ingest, from the hash
         title=src.stem,
-        duration=int(round(duration)),
+        duration=ceil(duration),
         uploader="fitxer pujat",
         webpage_url="",
         is_live=False,

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
 import { PlafoResum } from "@/components/PlafoResum";
+import { PlafoTraduccio, useTraduccio } from "@/components/PlafoTraduccio";
 import { Questionari, type MotiuQuestionari } from "@/components/Questionari";
 import { Reproductor } from "@/components/Reproductor";
 import { Subtitols } from "@/components/Subtitols";
@@ -13,12 +14,12 @@ import { Transcripcio } from "@/components/Transcripcio";
 import { useReproductor } from "@/components/useReproductor";
 import { obteLlico, type Explicacio, type Llico } from "@/lib/api";
 import { desaParaulaConsultada } from "@/lib/colleccio";
-import type { ParaulaClicada } from "@/lib/paraules";
+import { anticipaExplicacio } from "@/lib/explicacions";
+import { candidatsExplicacio, preparaSegment, type ParaulaClicada } from "@/lib/paraules";
 import { desaSegon, marcaCompletat, segonGuardat } from "@/lib/progres";
 import { precarregaQuestionari } from "@/lib/questionari";
 import type { FraseExplicada } from "@/lib/segments";
 import { useSessio } from "@/lib/sessio";
-import { formataTemps } from "@/lib/temps";
 import { RequereixSessio } from "@/components/RequereixSessio";
 
 interface Resultat {
@@ -34,7 +35,7 @@ interface Resultat {
  * subtítol; si es poguessin obrir a la vegada, el vídeo quedaria enterrat sota uns
  * quants blocs i deixaria de ser-ho.
  */
-type PlafoObert = "transcripcio" | "fitxa" | "resum" | null;
+type PlafoObert = "transcripcio" | "resum" | null;
 
 /** C-17: d'on surt el qüestionari obert. El titular no diu el mateix en els dos casos. */
 interface QuestionariObert {
@@ -66,12 +67,15 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   // Un sol estat amb l'id a dins: mentre el resultat sigui d'una altra lliçó, la
   // pantalla està carregant. Així no cal reiniciar l'estat dins de l'efecte.
   const [resultat, setResultat] = useState<Resultat | null>(null);
-  const [plafoObert, setPlafoObert] = useState<PlafoObert>(null);
+  const [plafoSeleccionat, setPlafoObert] = useState<{ idLlico: string; plafo: PlafoObert } | null>(null);
+  const plafoObert = plafoSeleccionat?.idLlico === id ? plafoSeleccionat.plafo : null;
+  const [idTraduccioActiva, setTraduccioActiva] = useState<string | null>(null);
+  const traduccioActiva = idTraduccioActiva === id;
+  const traduccio = useTraduccio(id, traduccioActiva);
   const [seleccioCrua, setSeleccio] = useState<Seleccio | null>(null);
   // C-17: quin qüestionari és obert. Es desa l'identificador de la lliçó i no un
   // booleà, com a `seleccio`: així canviar de lliçó el tanca tot sol, sense cap efecte.
-  // I es desa d'on ve, perquè el titular no pot dir que has acabat el vídeo si l'has
-  // obert amb el botó sense mirar-te'l.
+  // S'obre sol en acabar el vídeo; no hi ha botó per obrir-lo a mà.
   const [questionari, setQuestionari] = useState<QuestionariObert | null>(null);
   const questionariObert = questionari?.idLlico === id ? questionari : null;
   const refPrecarregat = useRef<string | null>(null);
@@ -91,9 +95,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   // El vídeo ha acabat. Ve com a avís del reproductor i no com a estat, perquè
   // tancar el qüestionari no l'hagi de «desfer» perquè no es torni a obrir.
   const alAcabarElVideo = useCallback(() => obreQuestionari("final"), [obreQuestionari]);
-  const control = useReproductor({ alAcabar: alAcabarElVideo });
-  const { pausa, reprodueix, saltaA, preparat, reproduint, tempsActual, durada, refVideo } = control;
-  const { carregant: carregantSessio } = useSessio();
+  const { carregant: carregantSessio, usuari } = useSessio();
+  const control = useReproductor({
+    alAcabar: alAcabarElVideo,
+    clauCobertura: `${usuari?.id ?? "convidat"}:${id}`,
+  });
+  const { pausa, reprodueix, saltaA, preparat, reproduint, tempsActual, durada, refVideo, vistSencer } = control;
   const refRepresa = useRef<string | null>(null);
   const refUltimDesat = useRef(0);
   const refReproduia = useRef(false);
@@ -148,9 +155,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const alternaPlafo = useCallback(
     (quin: Exclude<PlafoObert, null>) => {
       if (questionariObert) return;
-      setPlafoObert((actual) => (actual === quin ? null : quin));
+      setPlafoObert((actual) => ({
+        idLlico: id,
+        plafo: actual?.idLlico === id && actual.plafo === quin ? null : quin,
+      }));
     },
-    [questionariObert],
+    [questionariObert, id],
   );
 
   // C-17, desitjable: demanar les preguntes quan el vídeo passa de la meitat, perquè
@@ -201,14 +211,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
     desaSegon(id, tempsActual);
   }, [tempsActual, reproduint, id]);
 
-  const teLlico = Boolean(resultat?.llico);
+  const refCompletat = useRef<string | null>(null);
   useEffect(() => {
-    const video = refVideo.current;
-    if (!teLlico || !video) return;
-    const alAcabar = () => marcaCompletat(id, video.duration);
-    video.addEventListener("ended", alAcabar);
-    return () => video.removeEventListener("ended", alAcabar);
-  }, [teLlico, id, refVideo]);
+    if (!vistSencer || refCompletat.current === id) return;
+    refCompletat.current = id;
+    marcaCompletat(id, durada);
+  }, [vistSencer, id, durada]);
 
   const alExplicarParaula = useCallback(
     (explicacio: Explicacio) => {
@@ -226,6 +234,19 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
   const dades = resultat?.id === id ? resultat : null;
   const llico = dades?.llico ?? null;
   const error = dades?.error ?? null;
+
+  // B-15b. Cada actualització del vídeo parteix de la posició real, sense
+  // deixar cap cua pendent quan es pausa, es canvia de lliçó o es fa un salt.
+  const segments = useMemo(
+    () => llico && llico.origen !== "cataleg" ? llico.segments.map(preparaSegment) : [],
+    [llico],
+  );
+  useEffect(() => {
+    const video = refVideo.current;
+    if (!segments.length || !reproduint || !video || video.paused || video.seeking ||
+        document.hidden || seleccio || questionariObert) return;
+    void anticipaExplicacio(id, candidatsExplicacio(segments, tempsActual));
+  }, [id, segments, tempsActual, reproduint, refVideo, seleccio, questionariObert]);
 
   if (error) {
     return (
@@ -274,7 +295,7 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
         </div>
 
         <div className="llico">
-          <Reproductor control={control} fontMitja={llico.mitja_url} nomesAudio={llico.nomes_audio}>
+          <Reproductor key={llico.id} control={control} fontMitja={llico.mitja_url} nomesAudio={llico.nomes_audio}>
             <Subtitols
               segments={llico.segments}
               control={control}
@@ -282,6 +303,8 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
               alExplicarFrase={alExplicarFrase}
               clauParaulaActiva={seleccio?.mena === "paraula" ? seleccio.clau : null}
               clauFraseActiva={seleccio?.mena === "frase" ? seleccio.clau : null}
+              segmentsTraduits={traduccio.segments}
+              idiomaTraduccio={traduccio.idioma}
             />
           </Reproductor>
 
@@ -293,6 +316,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
           ) : null}
 
           <div className="accions-llico">
+            <Link
+              href="/"
+              className="boto boto--secundari"
+            >
+              Tornar a l&apos;inici
+            </Link>
             <button
               type="button"
               className="boto boto--secundari"
@@ -305,23 +334,12 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
             <button
               type="button"
               className="boto boto--secundari"
-              aria-expanded={plafoObert === "fitxa"}
-              aria-controls="plafo-fitxa"
-              onClick={() => alternaPlafo("fitxa")}
+              aria-expanded={traduccioActiva}
+              aria-pressed={traduccioActiva}
+              aria-controls="plafo-traduccio"
+              onClick={() => setTraduccioActiva((actual) => actual === id ? null : id)}
             >
-              {plafoObert === "fitxa" ? "Amaga la fitxa" : "Mostra la fitxa"}
-            </button>
-            {/* C-17. En acabar el vídeo s'obre sol; el botó hi és per poder-hi
-                arribar sense esperar-se, que és el que cal a la demo. */}
-            <button
-              type="button"
-              className="boto boto--secundari"
-              onClick={() => {
-                pausa();
-                obreQuestionari("boto");
-              }}
-            >
-              Fes el qüestionari
+              {traduccioActiva ? "Desactiva la traducció" : "Activa la traducció"}
             </button>
             <button
               type="button"
@@ -352,32 +370,8 @@ function PaginaLlico({ params }: PageProps<"/llico/[id]">) {
             ) : null}
           </div>
 
-          <div id="plafo-fitxa" hidden={plafoObert !== "fitxa"}>
-            <section className="plafo">
-              <p className="plafo__titol">Fitxa</p>
-              <div className="fitxa">
-                <div className="fitxa__linia">
-                  <span className="fitxa__clau">Durada</span>
-                  <span className="fitxa__valor">{formataTemps(llico.durada)}</span>
-                </div>
-                <div className="fitxa__linia">
-                  <span className="fitxa__clau">Temàtica</span>
-                  <span className="fitxa__valor">{llico.tematica}</span>
-                </div>
-                <div className="fitxa__linia">
-                  <span className="fitxa__clau">Nivell</span>
-                  <span className="fitxa__valor">{llico.nivell}</span>
-                </div>
-                <div className="fitxa__linia">
-                  <span className="fitxa__clau">Origen</span>
-                  <span className="fitxa__valor">{llico.origen}</span>
-                </div>
-                <div className="fitxa__linia">
-                  <span className="fitxa__clau">Llicència</span>
-                  <span className="fitxa__valor">{llico.llicencia}</span>
-                </div>
-              </div>
-            </section>
+          <div id="plafo-traduccio" hidden={!traduccioActiva}>
+            <PlafoTraduccio control={traduccio} />
           </div>
 
           {/* R-1. A diferència de la transcripció, el plafó del resum **no es desmunta**

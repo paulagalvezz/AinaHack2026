@@ -45,6 +45,7 @@ from app.pipeline.transcripcio import (
 
 NOM_AUDIO_COMPLET = "audio.wav"
 CARPETA_TROSSOS = "trossos"
+DURADA_MOSTRA_S = 30
 
 
 @dataclass(slots=True)
@@ -176,6 +177,9 @@ def construeix_llico(
     fusio_maxima: float = DURADA_MAXIMA_FUSIO_S,
     reinicia: bool = False,
     informa: Callable[[str], None] = print,
+    comprova_mostra: Callable[[str], None] | None = None,
+    en_progres: Callable[[list[Segment], int, int], None] | None = None,
+    en_entenent: Callable[[], None] | None = None,
 ) -> Llico:
     """Fa tot el camí i retorna la `Lliçó`.
 
@@ -203,7 +207,16 @@ def construeix_llico(
     if sense_transcripcio:
         informa("  Mode sense transcripció: els segments queden amb el text buit.")
     else:
-        _transcriu(estat, carpeta_treball, simultanies, pausa, informa)
+        if comprova_mostra is not None:
+            # Només talls sencers: no escapcem una frase al segon 30 i aprofitem
+            # tant els textos de la mostra com els que ja s'havien desat.
+            _transcriu(estat, carpeta_treball, simultanies, pausa, informa, fins=DURADA_MOSTRA_S, en_progres=en_progres)
+            mostra = " ".join(t.text or "" for t in estat.trossos if t.fi <= DURADA_MOSTRA_S)
+            comprova_mostra(mostra)
+        _transcriu(estat, carpeta_treball, simultanies, pausa, informa, en_progres=en_progres)
+
+    if en_entenent is not None:
+        en_entenent()
 
     segments = [
         Segment(inici=tros.inici, fi=tros.fi, text=(tros.text or "").strip())
@@ -233,10 +246,28 @@ def _transcriu(
     simultanies: int,
     pausa: float,
     informa: Callable[[str], None],
+    *,
+    fins: float | None = None,
+    en_progres: Callable[[list[Segment], int, int], None] | None = None,
 ) -> None:
+    def publica() -> None:
+        if en_progres is None:
+            return
+        # No avancem una frase fins que totes les anteriors han tornat: Whisper
+        # pot acabar els talls fora d'ordre. Els talls buits també compten com fets.
+        prefix = []
+        for tros in estat.trossos:
+            if tros.text is None:
+                break
+            if not text_es_buit(tros.text):
+                prefix.append(Segment(inici=tros.inici, fi=tros.fi, text=tros.text.strip()))
+        en_progres(prefix, sum(t.text is not None for t in estat.trossos), len(estat.trossos))
+
+    publica()
     carpeta_trossos = carpeta_treball / CARPETA_TROSSOS
     pendents = {
         tros.index: carpeta_trossos / tros.fitxer for tros in estat.pendents()
+        if fins is None or tros.fi <= fins
     }
     if not pendents:
         informa("  Tots els trossos ja estaven transcrits.")
@@ -257,6 +288,7 @@ def _transcriu(
         # Desar a cada tros és barat i és l'única manera que un tall a mitges no
         # llenci les crides ja pagades.
         desa_estat(carpeta_treball, estat)
+        publica()
         informa(f"    [{fets}/{total}] tros {index:03d}: {text[:60] or '(buit)'}")
 
     asyncio.run(

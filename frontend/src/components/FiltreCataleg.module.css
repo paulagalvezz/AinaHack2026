@@ -1,0 +1,63 @@
+.filtres {
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  background: var(--superficie);
+}
+
+.camps {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.camp {
+  display: flex;
+  flex: 1 1 210px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-suau);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.cerca {
+  flex-grow: 2;
+}
+
+.camp input,
+.camp select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi-petit);
+  background: var(--fons);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.neteja {
+  min-height: 44px;
+}
+
+.recompte {
+  margin: 14px 0 0;
+  color: var(--text-suau);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 540px) {
+  .filtres {
+    padding: 16px;
+  }
+
+  .camp {
+    flex-basis: 100%;
+  }
+}

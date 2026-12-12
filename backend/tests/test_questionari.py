@@ -68,8 +68,9 @@ RESPOSTA_BONA = """[
   "opcions": ["A la plaça Major", "Al passeig del Riu", "Davant de l'estació"],
   "resposta_bona": "A la plaça Major", "correcta": 0},
  {"cita": "L'any passat hi van passar més de vint mil persones.", "segon_resposta": 14.0,
-  "mena": "oberta", "enunciat": "Com va anar el mercat l'any passat?", "opcions": [],
-  "resposta_bona": "Hi van passar més de vint mil persones.", "correcta": null}
+  "mena": "opcions", "enunciat": "Quants visitants hi va haver l'any passat?",
+  "opcions": ["Més de cinc mil", "Més de cinquanta mil", "Més de vint mil"],
+  "resposta_bona": "Més de vint mil", "correcta": 2}
 ]"""
 
 
@@ -89,7 +90,7 @@ def test_llegeix_les_tres_preguntes():
     crues = Q.llegeix_preguntes(RESPOSTA_BONA)
     assert len(crues) == 3
     assert crues[0].enunciat == "Quantes parades té el mercat?"
-    assert crues[2].es_oberta()
+    assert not crues[2].es_oberta()
 
 
 def test_llegeix_amb_tanques_de_codi_i_text_al_voltant():
@@ -176,26 +177,26 @@ def test_el_model_escriu_els_numeros_com_a_text():
 
 
 # ---------------------------------------------------------------------------
-# Triar 2 d'opcions + 1 d'oberta
+# Triar tres preguntes tancades
 # ---------------------------------------------------------------------------
 
 
-def test_tria_les_dues_i_loberta():
-    amb_opcions, oberta = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
-    assert len(amb_opcions) == 2
-    assert oberta.es_oberta()
+def test_tria_tres_preguntes_tancades():
+    triades = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
+    assert len(triades) == 3
+    assert all(not p.es_oberta() for p in triades)
 
 
-def test_sense_pregunta_oberta_llenca_errorforma():
+def test_amb_nomes_dues_preguntes_llenca_errorforma():
     crues = Q.llegeix_preguntes(RESPOSTA_BONA)[:2]
     with pytest.raises(Q.ErrorForma):
         Q.tria_preguntes(crues)
 
 
-def test_amb_una_sola_pregunta_dopcions_llenca_errorforma():
+def test_amb_tres_preguntes_pero_una_oberta_llenca_errorforma():
     crues = Q.llegeix_preguntes(RESPOSTA_BONA)
     with pytest.raises(Q.ErrorForma):
-        Q.tria_preguntes([crues[0], crues[2]])
+        Q.tria_preguntes([crues[0], crues[1], Q.PreguntaCrua(enunciat="De què parla?")])
 
 
 def test_una_pregunta_sense_opcions_i_sense_mena_compta_com_a_oberta():
@@ -266,35 +267,36 @@ def test_els_segments_buits_no_hi_surten():
 # ---------------------------------------------------------------------------
 
 
-def test_munta_tres_preguntes_amb_loberta_al_final():
+def test_munta_tres_preguntes_tancades():
     llico = llico_de_prova()
-    amb_opcions, oberta = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
-    questionari, context = Q.munta_questionari(amb_opcions, oberta, llico)
+    triades = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
+    questionari, context = Q.munta_questionari(triades, llico)
 
     assert questionari.codi == Q.CODI_OK
     assert len(questionari.preguntes) == 3
-    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 0]
+    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 3]
 
     bones = [o.text for o in questionari.preguntes[0].opcions if o.correcta]
     assert bones == ["Seixanta"]
     assert questionari.preguntes[0].segon_resposta == 6.0
-    assert context.resposta_bona == "Hi van passar més de vint mil persones."
+    assert context.enunciat == ""
+    assert questionari.preguntes[2].segon_resposta == 14.0
 
 
 def test_el_que_serveix_per_avaluar_no_viatja_amb_les_preguntes():
     llico = llico_de_prova()
-    amb_opcions, oberta = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
-    questionari, _ = Q.munta_questionari(amb_opcions, oberta, llico)
+    triades = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
+    questionari, _ = Q.munta_questionari(triades, llico)
     cru = questionari.model_dump_json()
     assert "resposta_bona" not in cru
     assert "Hi van passar més de vint mil persones" not in cru
 
 
-def test_la_pregunta_oberta_es_la_que_no_porta_opcions():
+def test_totes_les_preguntes_porten_tres_opcions():
     llico = llico_de_prova()
-    amb_opcions, oberta = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
-    questionari, _ = Q.munta_questionari(amb_opcions, oberta, llico)
-    assert questionari.preguntes[-1].opcions == []
+    triades = Q.tria_preguntes(Q.llegeix_preguntes(RESPOSTA_BONA))
+    questionari, _ = Q.munta_questionari(triades, llico)
+    assert all(len(p.opcions) == 3 for p in questionari.preguntes)
 
 
 # ---------------------------------------------------------------------------
@@ -307,22 +309,19 @@ def test_la_plantilla_no_inventa_cap_opcio():
     questionari, context = Q.plantilla_per_defecte(llico)
     assert questionari.codi == Q.CODI_PLANTILLA
     assert questionari == Q.plantilla_per_defecte(llico)[0]
-    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 0]
+    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 3]
     assert questionari.preguntes[0].segon_resposta != questionari.preguntes[1].segon_resposta
-    for pregunta in questionari.preguntes[:2]:
+    for pregunta in questionari.preguntes:
         assert len({o.text.casefold() for o in pregunta.opcions}) == 3
-        assert all(o.text in context.context for o in pregunta.opcions)
+        assert all(o.text in Q.context_per_avaluar(llico) for o in pregunta.opcions)
         bona, = [o.text for o in pregunta.opcions if o.correcta]
         segment = next(s for s in llico.segments if s.inici == pregunta.segon_resposta)
         fragment = pregunta.enunciat.split("«")[1].removesuffix("»").strip("…")
         assert fragment.replace("___", bona) in segment.text
-    assert questionari.preguntes[-1].enunciat == Q.ENUNCIAT_PLANTILLA
-    assert questionari.preguntes[-1].segon_resposta is None
-    # El context de l'avaluació surt de la transcripció de debò, no d'enlloc més.
-    assert "seixanta parades" in context.context
+    assert context.enunciat == ""
 
 
-def test_una_sola_frase_pot_donar_dos_buits_diferents():
+def test_una_sola_frase_pot_donar_tres_buits_diferents():
     questionari, _ = Q.plantilla_per_defecte(llico_de_prova([SEGMENTS[0]]))
     assert len(questionari.preguntes) == 3
     assert len({p.enunciat for p in questionari.preguntes}) == 3
@@ -330,8 +329,8 @@ def test_una_sola_frase_pot_donar_dos_buits_diferents():
 
 def test_si_falten_paraules_diferents_no_inventa_alternatives():
     llico = llico_de_prova([Segment(inici=0, fi=2, text="Hola, hola!")])
-    questionari, _ = Q.plantilla_per_defecte(llico)
-    assert [p.enunciat for p in questionari.preguntes] == [Q.ENUNCIAT_PLANTILLA]
+    with pytest.raises(Q.ErrorLlico, match="massa curta"):
+        Q.plantilla_per_defecte(llico)
 
 
 # ---------------------------------------------------------------------------
@@ -371,8 +370,8 @@ def test_un_json_trencat_es_reintenta_i_la_segona_val(monkeypatch):
     assert questionari.codi == Q.CODI_OK
     assert len(enviats) == 2
     # El segon missatge porta la correcció, el primer no.
-    assert "no s'ha pogut llegir com a JSON" in enviats[1][-1]["content"]
-    assert "no s'ha pogut llegir com a JSON" not in enviats[0][-1]["content"]
+    assert "no era JSON llegible" in enviats[1][-1]["content"]
+    assert "no era JSON llegible" not in enviats[0][-1]["content"]
 
 
 def test_dos_jsons_trencats_donen_la_plantilla(monkeypatch):
@@ -380,7 +379,7 @@ def test_dos_jsons_trencats_donen_la_plantilla(monkeypatch):
     enviats = munta_alia(monkeypatch, ["res", "tampoc"])
     questionari = asyncio.run(Q.obte_questionari("prova"))
     assert questionari.codi == Q.CODI_PLANTILLA
-    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 0]
+    assert [len(p.opcions) for p in questionari.preguntes] == [3, 3, 3]
     assert len(enviats) == 2
 
 
@@ -394,7 +393,7 @@ def test_una_forma_que_no_toca_es_reintenta(monkeypatch):
 
 
 @pytest.mark.parametrize("camp", ["enunciat", "cita"])
-def test_loberta_no_pot_repetir_la_segona_pregunta(monkeypatch, camp):
+def test_la_tercera_no_pot_repetir_la_segona_pregunta(monkeypatch, camp):
     munta_cataleg(monkeypatch, llico_de_prova())
     crues = Q.llegeix_preguntes(RESPOSTA_BONA)
     repetida = RESPOSTA_BONA.replace(getattr(crues[2], camp), getattr(crues[1], camp).upper())
@@ -451,14 +450,15 @@ def test_la_segona_vegada_no_paga_cap_crida(monkeypatch):
     assert primer.model_dump() == segon.model_dump()
 
 
-def test_la_plantilla_no_es_desa(monkeypatch):
-    """Amb la plantilla desada, «Torna-ho a provar» no serviria de res."""
+def test_la_plantilla_completa_es_desa(monkeypatch):
+    """Tres exercicis vàlids es poden repetir sense consumir una altra crida."""
     munta_cataleg(monkeypatch, llico_de_prova())
     enviats = munta_alia(monkeypatch, ["res", "tampoc", RESPOSTA_BONA])
 
     assert asyncio.run(Q.obte_questionari("prova")).codi == Q.CODI_PLANTILLA
-    assert asyncio.run(Q.obte_questionari("prova")).codi == Q.CODI_OK
-    assert len(enviats) == 3
+    Q.buida_cache()
+    assert asyncio.run(Q.obte_questionari("prova")).codi == Q.CODI_PLANTILLA
+    assert len(enviats) == 2
 
 
 def test_si_canvia_la_transcripcio_canvia_la_clau():
@@ -663,8 +663,8 @@ def test_una_resposta_dolenta_torna_el_segon_de_la_resposta(monkeypatch):
     prepara(monkeypatch, {"correcta": decisio("false", decided=True)})
     veredicte = asyncio.run(Q.avalua_resposta("prova", ENUNCIAT_OBERT, "No ho sé."))
     assert veredicte.bona is False
-    # El segon surt de la cita de la pregunta oberta, comprovada contra la lliçó.
-    assert veredicte.segon_resposta == 14.0
+    # L'endpoint antic no té cap pregunta oberta desada al format nou.
+    assert veredicte.segon_resposta is None
 
 
 def test_catdecide_insegur_dona_la_resposta_per_bona(monkeypatch):
@@ -688,7 +688,7 @@ def test_el_que_senvia_a_catdecide_porta_la_pregunta_el_video_i_la_resposta(monk
     assert estat["pregunta"] == ENUNCIAT_OBERT
     assert estat["resposta_de_l_alumne"] == "Vint mil persones."
     assert "seixanta parades" in estat["tros_del_video"]
-    assert estat["que_hauria_de_dir"] == "Hi van passar més de vint mil persones."
+    assert "que_hauria_de_dir" not in estat
 
 
 def test_una_pregunta_que_no_es_la_desada_savalua_igualment(monkeypatch):
@@ -718,7 +718,7 @@ def test_avaluar_la_plantilla_no_torna_a_generar_preguntes(monkeypatch):
     enunciat = plantilla.preguntes[-1].enunciat
     resultat = asyncio.run(Q.avalua_resposta("prova", enunciat, "Parla del mercat de Nadal."))
     assert resultat.bona and len(crides) == 2
-    assert enviats[0]["pregunta"] == Q.ENUNCIAT_PLANTILLA
+    assert enviats[0]["pregunta"] == enunciat
     assert "seixanta parades" in enviats[0]["tros_del_video"]
 
 

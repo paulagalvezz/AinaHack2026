@@ -15,9 +15,13 @@ Rules live here. *How* to fetch the media stays in each source module.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import asdict, dataclass
+from functools import cache
+from math import ceil
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Iterable
 
 
 # --------------------------------------------------------------------------
@@ -29,7 +33,6 @@ MAX_UPLOAD_BYTES = 500 * 1024 * 1024
 # The longest side, not the height: a 1080x1920 vertical TikTok is not "720p"
 # by any sensible reading, and capping height alone lets it through whole.
 MAX_DIM = 1280
-DEFAULT_LANGUAGE = "ca"
 
 # backend/app/services/validation.py -> repo root -> data/videos, the one
 # place every source writes to, tracked as a folder and ignored as content.
@@ -90,7 +93,7 @@ def fmt_duration(seconds: float) -> str:
 # --------------------------------------------------------------------------
 
 def check_duration(
-    duration: int,
+    duration: float,
     *,
     max_duration: int = MAX_DURATION_S,
     error: type[SourceError] = SourceError,
@@ -105,7 +108,7 @@ def check_duration(
     if max_duration and duration > max_duration:
         raise error(
             "TOO_LONG",
-            f"{subject} dura {fmt_duration(duration)} i el límit és de "
+            f"{subject} dura {fmt_duration(ceil(duration))} i el límit és de "
             f"{fmt_duration(max_duration)}. {advice}",
         )
 
@@ -169,32 +172,44 @@ def check_has_audio(
         )
 
 
-def check_language(
-    media_path: str | Path,
-    *,
-    detector: Callable[[Path], str] | None = None,
-    expected: str = DEFAULT_LANGUAGE,
-    error: type[SourceError] = SourceError,
-) -> str | None:
-    """B-13: confirm the audio really is Catalan, before processing the rest.
+@cache
+def _detector_idioma():
+    # Càrrega diferida perquè el catàleg no depengui del detector de les pujades.
+    from lingua import LanguageDetectorBuilder
 
-    `detector` takes the media path and returns a language code; it is meant
-    to transcribe only the first ~30 seconds, which saves about 95% of the
-    work on a video that was never going to be usable.
+    return LanguageDetectorBuilder.from_all_languages().with_low_accuracy_mode().build()
 
-    No detector yet means no check: this returns None and lets the media
-    through. Pass `transcriber.detect_language` here once it exists and the
-    check turns on everywhere at once, for uploads and URLs alike.
-    """
-    if detector is None:
+
+def _idioma_clar(text: str) -> str | None:
+    valors = _detector_idioma().compute_language_confidence_values(text)
+    if not valors or valors[0].value < 0.95:
         return None
+    return valors[0].language.iso_code_639_1.name
 
-    found = detector(Path(media_path))
-    if found and found != expected:
-        raise error(
-            "WRONG_LANGUAGE",
-            f"Aquest àudio sembla que és en {found}, i de moment només "
-            f"treballem amb el català.",
-            detail=f"detected={found} expected={expected}",
-        )
-    return found
+
+def comprova_idioma(mostra: str) -> None:
+    """Whisper rep language=ca. Només rebutgem evidència clara en el text obtingut."""
+    mots = re.findall(r"[^\W\d_]+", mostra.casefold())
+    if len(set(mots)) < 6:
+        return  # Música, noms aïllats o una entrada massa breu per decidir.
+
+    # Un sol accent introduït per Whisper pot fer que Lingua triï el català
+    # amb certesa absoluta. Contrastem el vocabulari sense diacrítics i, si
+    # hi ha desacord, exigim una majoria clara de frases en l'altra llengua.
+    original = _idioma_clar(mostra)
+    net = "".join(c for c in unicodedata.normalize("NFD", mostra) if not unicodedata.combining(c))
+    codi = original
+    if original in (None, "CA") and net != mostra:
+        codi = _idioma_clar(net)
+    if codi is None or codi == "CA":
+        return
+    if codi != original:
+        frases = [f for f in re.split(r"[.!?\n]+", net) if len(f.split()) >= 4]
+        if len(frases) < 2 or sum(_idioma_clar(f) == codi for f in frases) * 3 < 2 * len(frases):
+            return
+    raise SourceError(
+        "WRONG_LANGUAGE",
+        "Al principi del vídeo sembla que no es parla en català. "
+        "Prova amb un fragment on se senti parlar en català des del començament.",
+        detail=f"idioma={codi}",
+    )

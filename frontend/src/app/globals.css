@@ -67,6 +67,14 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Les pàgines curtes (entrar, crèdits…) deixaven el peu a mitja pantalla. */
+.pagina {
+  flex: 1 0 auto;
 }
 
 a {
@@ -281,6 +289,12 @@ button {
   color: var(--accent);
   border-color: var(--accent-fosc);
   background: var(--accent-fosc);
+}
+
+.etiqueta--completat {
+  color: #14532d;
+  background: #dcfce7;
+  border-color: #86efac;
 }
 
 .etiqueta--flotant {
@@ -1537,10 +1551,7 @@ a.boto {
   font-size: 0.85rem;
 }
 
-/* ---------- pantalla d'espera (B-12) ----------
-
-   Mínima a propòsit: la pantalla d'espera com a producte —els estats il·lustrats i
-   la transcripció apareixent línia a línia— és B-14. */
+/* ---------- pantalla d'espera ---------- */
 .espera {
   border: 1px solid var(--vora);
   background: var(--superficie);
@@ -2335,3 +2346,38 @@ a.boto {
   color: var(--error);
   font-size: 0.92rem;
 }
+
+/* B-14: la feina i la seva transcripció comparteixen espai, també al mòbil. */
+.espera--progres { max-width: none; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 2rem; padding: 2rem; }
+.espera__resum, .espera__transcripcio { min-width: 0; }
+.espera__etiqueta { color: var(--accent); font-size: .7rem; font-weight: 750; letter-spacing: .12em; }
+.espera__resum .espera__pas { margin-top: 1rem; font-size: 1.25rem; line-height: 1.5; }
+.espera__fases { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.espera__fase { display: flex; align-items: center; gap: .85rem; padding: .7rem; border: 1px solid transparent; border-radius: var(--radi-petit); color: var(--text-suau); }
+.espera__numero { display: grid; place-items: center; flex: 0 0 2rem; height: 2rem; border: 1px solid var(--vora-forta); border-radius: 50%; font-size: .85rem; }
+.espera__fase strong { display: block; font-size: .95rem; }
+.espera__fase div > span { display: block; font-size: .8rem; margin-top: .2rem; }
+.espera__fase--actual { background: var(--accent-fosc); border-color: var(--vora-forta); color: var(--text); }
+.espera__fase--actual .espera__numero, .espera__fase--feta .espera__numero { color: var(--accent); border-color: var(--accent); }
+.espera__transcripcio { background: var(--fons); border: 1px solid var(--vora); border-radius: var(--radi); padding: 1.4rem; }
+.espera__transcripcio-cap { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; justify-content: space-between; }
+.espera__transcripcio-cap h2 { font-size: 1.05rem; margin: 0; }
+.espera__transcripcio-cap > span { color: var(--accent); font-size: .65rem; letter-spacing: .08em; font-weight: 700; }
+.espera__progres { display: block; width: 100%; height: .35rem; accent-color: var(--accent); margin: .8rem 0; }
+.espera__linies { padding: 0; margin: 1rem 0; list-style: none; max-height: 26rem; overflow-y: auto; scrollbar-gutter: stable; }
+.espera__linies li { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr); gap: .75rem; padding: .8rem 0; border-bottom: 1px solid var(--vora); }
+.espera__linies time { font-size: .75rem; color: var(--accent); font-variant-numeric: tabular-nums; padding-top: .2rem; }
+.espera__linies p { margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
+.espera__buit { min-height: 13rem; display: flex; flex-direction: column; justify-content: center; text-align: center; color: var(--text-suau); }
+.espera__buit > span { color: var(--accent); font: 4rem Georgia, serif; height: 3.2rem; }
+.espera__buit p { margin: .5rem auto; max-width: 24rem; line-height: 1.65; }
+.espera__alternatives, .espera__avis { grid-column: 1 / -1; margin: 0; }
+.espera__avis { color: var(--error); line-height: 1.6; }
+@media (max-width: 700px) {
+  .espera--progres { grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: 1.25rem; }
+  .espera__fases { gap: .3rem; margin-top: 1rem; }
+  .espera__fase { padding: .5rem; }
+  .espera__transcripcio { padding: 1rem; }
+  .espera__alternatives .boto { width: 100%; }
+}
+.pagina-espera { width: calc(100% - 2rem); margin-inline: auto; }

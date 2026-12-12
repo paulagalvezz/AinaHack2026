@@ -26,23 +26,27 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import os
 import sqlite3
 import sys
+import threading
 import traceback
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from app.contracte import Llico, Origen
+from app.contracte import Llico, Origen, Segment
 from app.pipeline.ffmpeg_eines import ErrorFfmpeg
 from app.pipeline.magatzem import desa_llico, llegeix_llico
-from app.services.validation import DATA_DIR, SourceError
+from app.pipeline import magatzem
+from app.services import transcripcions
+from app.services.validation import DATA_DIR, SourceError, comprova_idioma
 from app.sources import (
     ErrorFont,
     MitjaPreparat,
@@ -83,6 +87,8 @@ class EstatFeina(StrEnum):
     DESCARREGANT = "descarregant"
     PREPARANT = "preparant"
     TRANSCRIVINT = "transcrivint"
+    ESCOLTANT = "escoltant"
+    ENTENENT = "entenent"
     ENLLESTIDA = "enllestida"
     FALLADA = "fallada"
 
@@ -101,6 +107,8 @@ PASSOS: dict[EstatFeina, str] = {
     EstatFeina.DESCARREGANT: "Baixant el vídeo…",
     EstatFeina.PREPARANT: "Preparant el vídeo perquè es pugui reproduir…",
     EstatFeina.TRANSCRIVINT: "Escoltant el vídeo i escrivint la transcripció…",
+    EstatFeina.ESCOLTANT: "Escoltant el vídeo i escrivint la transcripció…",
+    EstatFeina.ENTENENT: "Entenent les frases i ordenant la transcripció…",
     EstatFeina.ENLLESTIDA: "La lliçó ja és a punt.",
     EstatFeina.FALLADA: "No s'ha pogut preparar el vídeo.",
 }
@@ -177,9 +185,19 @@ class ErrorMagatzem(Exception):
 # pantalla d'espera pregunta cada 2 s, i un magatzem encallat ha de donar el 503
 # explicat de seguida, no deixar la petició penjada mig minut i amuntegar-ne més.
 ESPERA_BD_S = 5.0
+MAX_FEINES_PENDENTS = 8
+MAX_FEINES_SIMULTANIES = 1
+_torns = threading.Semaphore(MAX_FEINES_SIMULTANIES)
+FASES = ["descarregant", "escoltant", "entenent", "preparant"]
+
+
+class ErrorCuaPlena(Exception):
+    missatge = "Ara mateix la cua és plena. Torna-ho a provar d’aquí una estona o explora el catàleg."
+
 
 _ruta_bd: Path = Path(os.environ.get("AINAHACK_BD_FEINES") or (CARPETA_DADES / "feines.sqlite"))
 _preparades: set[str] = set()
+_preparacio_bd = threading.Lock()
 _recuperacio_provada = False
 
 
@@ -215,10 +233,22 @@ def _connexio() -> sqlite3.Connection:
         _ruta_bd.parent.mkdir(parents=True, exist_ok=True)
         connexio = sqlite3.connect(_ruta_bd, timeout=ESPERA_BD_S, isolation_level=None)
         connexio.row_factory = sqlite3.Row
-        if str(_ruta_bd) not in _preparades:
-            _prova_wal(connexio)
-            connexio.executescript(_ESQUEMA)
-            _preparades.add(str(_ruta_bd))
+        with _preparacio_bd:
+            if str(_ruta_bd) not in _preparades:
+                _prova_wal(connexio)
+                connexio.executescript(_ESQUEMA)
+                # Migració additiva: preserva totes les feines de la BD de B-12.
+                columnes = {fila[1] for fila in connexio.execute("PRAGMA table_info(feines)")}
+                noves_columnes = {
+                    "segments_parcials": "TEXT NOT NULL DEFAULT '[]'",
+                    "trossos_fets": "INTEGER NOT NULL DEFAULT 0",
+                    "trossos_total": "INTEGER NOT NULL DEFAULT 0",
+                    "fases_completades": "TEXT NOT NULL DEFAULT '[]'",
+                }
+                for nom, tipus in noves_columnes.items():
+                    if nom not in columnes:
+                        connexio.execute(f"ALTER TABLE feines ADD COLUMN {nom} {tipus}")
+                _preparades.add(str(_ruta_bd))
         return connexio
     except (sqlite3.Error, OSError) as error:
         raise ErrorMagatzem(f"{_ruta_bd}: {error}") from error
@@ -307,6 +337,11 @@ class Feina:
     durada: float | None = None
     nomes_audio: bool | None = None
 
+    segments_parcials: list[dict[str, Any]] = field(default_factory=list)
+    trossos_fets: int = 0
+    trossos_total: int = 0
+    fases_completades: list[str] = field(default_factory=list)
+
     def com_a_diccionari(self) -> dict[str, Any]:
         return asdict(self)
 
@@ -314,6 +349,10 @@ class Feina:
 def _des_de_fila(fila: sqlite3.Row) -> Feina:
     nomes_audio = fila["nomes_audio"]
     return Feina(
+        segments_parcials=json.loads(fila["segments_parcials"]),
+        trossos_fets=fila["trossos_fets"],
+        trossos_total=fila["trossos_total"],
+        fases_completades=json.loads(fila["fases_completades"]),
         id=fila["id"],
         origen=OrigenFeina(fila["origen"]),
         referencia=fila["referencia"],
@@ -380,6 +419,15 @@ def crea_o_recupera(
                 "SELECT * FROM feines WHERE empremta = ?", (empremta,)
             ).fetchone()
 
+            cal_admetre = fila is None or fila["estat"] == "fallada" or (
+                fila["estat"] == "enllestida" and not fila["id_llico"]
+            )
+            if cal_admetre:
+                ocupades = connexio.execute(
+                    "SELECT COUNT(*) FROM feines WHERE estat NOT IN ('enllestida', 'fallada')"
+                ).fetchone()[0]
+                if ocupades >= MAX_FEINES_PENDENTS:
+                    raise ErrorCuaPlena()
             if fila is None:
                 id_feina = uuid.uuid4().hex[:12]
                 connexio.execute(
@@ -406,7 +454,10 @@ def crea_o_recupera(
                 if cal_engegar:
                     connexio.execute(
                         "UPDATE feines SET estat = ?, pas = ?, codi_error = NULL,"
-                        " missatge_error = NULL, referencia = ?, actualitzada_el = ?"
+                        " missatge_error = NULL, fases_completades = '[]', segments_parcials = '[]',"
+                        " trossos_fets = 0, trossos_total = 0, id_llico = NULL, id_mitja = NULL,"
+                        " mitja_url = NULL, titol = NULL, durada = NULL, nomes_audio = NULL,"
+                        " referencia = ?, actualitzada_el = ?"
                         " WHERE id = ?",
                         (
                             str(EstatFeina.ENCUADA),
@@ -451,7 +502,20 @@ def _actualitza(id_feina: str, camps: dict[str, Any]) -> None:
 
 
 def marca_estat(id_feina: str, estat: EstatFeina, pas: str | None = None) -> None:
-    _actualitza(id_feina, {"estat": str(estat), "pas": pas or PASSOS[estat]})
+    camps: dict[str, Any] = {"estat": str(estat), "pas": pas or PASSOS[estat]}
+    if str(estat) in FASES:
+        camps["fases_completades"] = json.dumps(FASES[:FASES.index(str(estat))])
+    _actualitza(id_feina, camps)
+
+
+def desa_progres(id_feina: str, segments: list[Segment], fets: int, total: int) -> None:
+    _actualitza(id_feina, {
+        "segments_parcials": json.dumps(
+            [segment.model_dump() for segment in segments], ensure_ascii=False
+        ),
+        "trossos_fets": fets,
+        "trossos_total": total,
+    })
 
 
 def marca_fallada(id_feina: str, codi: str, missatge: str) -> None:
@@ -486,6 +550,7 @@ def marca_enllestida(
             "pas": pas or PASSOS[EstatFeina.ENLLESTIDA],
             "codi_error": None,
             "missatge_error": None,
+            **({"fases_completades": json.dumps(FASES)} if id_llico else {}),
             "id_llico": id_llico,
             "id_mitja": id_mitja,
             "titol": titol,
@@ -535,7 +600,7 @@ async def executa_feina(id_feina: str, dades_fitxer: bytes | None = None) -> Non
     «asyncio.run() cannot be called from a running event loop». Dins d'un fil, no.
     """
     try:
-        await asyncio.to_thread(_treballa, id_feina, dades_fitxer)
+        await asyncio.to_thread(_treballa_amb_torn, id_feina, dades_fitxer)
     except SourceError as error:
         # El codi i el missatge en català els dona la font: aquí no es reescriuen.
         _apunta_fallada(id_feina, error.code, error.message)
@@ -548,6 +613,12 @@ async def executa_feina(id_feina: str, dades_fitxer: bytes | None = None) -> Non
     except Exception:  # noqa: BLE001 — una feina caiguda no pot tombar el servidor
         print(f"[feines] Fallada inesperada a la feina {id_feina}:\n{traceback.format_exc()}")
         _apunta_fallada(id_feina, "DESCONEGUT", MISSATGE_DESCONEGUT)
+
+
+def _treballa_amb_torn(id_feina: str, dades_fitxer: bytes | None) -> None:
+    # La cua queda a SQLite i només un vídeo pot usar ffmpeg/Whisper alhora.
+    with _torns:
+        _treballa(id_feina, dades_fitxer)
 
 
 def _registra(missatge: str) -> None:
@@ -622,7 +693,6 @@ def _treballa(id_feina: str, dades_fitxer: bytes | None) -> None:
     # El mitjà ha d'acabar a `media/`, que és el que el servidor serveix amb
     # StaticFiles i per tant amb peticions per rang. Sense rang no hi ha salt dins
     # del vídeo, i el salt és mig producte (CLAUDE.md §6, fricció 1).
-    marca_estat(id_feina, EstatFeina.PREPARANT)
     mitja = prepara_fitxer_local(
         ruta_origen,
         identificador=identificador,
@@ -665,13 +735,41 @@ def _assegura_llico(
         _registra(f"[feines] La lliçó «{mitja.id}» ja estava feta: no es torna a transcriure.")
         return ja_feta, PAS_JA_FETA
 
+    # La BD anterior ja pot tenir el vídeo amb l'ID original de YouTube mentre
+    # la canonada normalitza el nom del fitxer. L'URL exacta els relaciona.
+    per_enllac = feina.origen is OrigenFeina.ENLLAC
+    base = Llico(
+        id=mitja.id, titol=mitja.titol,
+        origen=Origen.YOUTUBE if per_enllac else Origen.FITXER,
+        llicencia=LLICENCIA_ENLLAC if per_enllac else LLICENCIA_FITXER,
+        tematica=TEMATICA_PORTADA, nivell=NIVELL_DESCONEGUT,
+        mitja_url=mitja.mitja_url, nomes_audio=mitja.nomes_audio,
+        font_url=feina.referencia if per_enllac else None,
+        durada=mitja.durada, segments=[],
+    )
+    try:
+        recuperada = transcripcions.carrega(
+            mitja.id, transcripcions.ruta_bd(magatzem.CARPETA_LLICONS), base,
+        )
+    except (sqlite3.Error, OSError, ValueError) as error:
+        _registra(f"[feines] No s'ha pogut llegir la memòria cau de transcripcions: {error}")
+    else:
+        if recuperada is not None:
+            desa_llico(recuperada)
+            _registra(f"[feines] Transcripció de «{mitja.id}» recuperada de SQLite, sense Whisper.")
+            return recuperada, PAS_JA_FETA
+
     # Dins de la funció i no a dalt: `main.py` importa aquest mòdul, i una canonada
     # que no es pugui importar s'emportaria el catàleg sencer, que és la xarxa de
     # seguretat de la demo (CLAUDE.md §4, decisió 3). Mateix reflex que `ad3f7c9`.
     from app.pipeline.muntatge import MetadadesLlico, construeix_llico
 
-    marca_estat(id_feina, EstatFeina.TRANSCRIVINT)
-    per_enllac = feina.origen is OrigenFeina.ENLLAC
+    marca_estat(id_feina, EstatFeina.ESCOLTANT, "Comprovant si es parla en català…")
+
+    def comprova_mostra(mostra: str) -> None:
+        comprova_idioma(mostra)
+        marca_estat(id_feina, EstatFeina.ESCOLTANT)
+
     metadades = MetadadesLlico(
         id=mitja.id,
         titol=mitja.titol,
@@ -692,7 +790,17 @@ def _assegura_llico(
             metadades,
             CARPETA_TREBALL / mitja.id,
             informa=lambda text: _registra(f"[canonada {mitja.id}] {text}"),
+            comprova_mostra=comprova_mostra,
+            en_progres=lambda segments, fets, total: desa_progres(id_feina, segments, fets, total),
+            en_entenent=lambda: marca_estat(id_feina, EstatFeina.ENTENENT),
         )
+        if not llico.segments:
+            raise SourceError(
+                "NO_SPEECH",
+                "No hem pogut transcriure cap frase. Prova amb un fragment on la veu se senti millor.",
+            )
+    except (SourceError, ErrorMagatzem):
+        raise
     except Exception:  # noqa: BLE001 — cap fallada de la canonada val el vídeo baixat
         _registra(
             f"[feines] No s'ha pogut muntar la lliçó de {mitja.id}:\n"
@@ -700,9 +808,9 @@ def _assegura_llico(
         )
         return None, PAS_SENSE_TRANSCRIPCIO
 
+    marca_estat(id_feina, EstatFeina.PREPARANT)
     if desa_llico(llico) is None:
-        # Sense fitxer no hi ha lliçó que el catàleg pugui tornar a trobar, i oferir
-        # un enllaç que donarà 404 és pitjor que dir que falta la transcripció.
+        # Només falta si no s'ha pogut guardar ni a SQLite ni al JSON.
         return None, PAS_SENSE_TRANSCRIPCIO
 
     _registra(f"[feines] Lliçó «{llico.id}» desada amb {len(llico.segments)} segments.")

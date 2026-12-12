@@ -16,6 +16,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 import seed_demo  # noqa: E402
 from app.contracte import Llico, ResumLlico, Segment  # noqa: E402
 from app.main import aplicacio  # noqa: E402
+from app.pipeline import magatzem  # noqa: E402
+from app.routers import cataleg  # noqa: E402
 from app.services import llicons, usuaris  # noqa: E402
 
 TEXTOS = {
@@ -53,6 +55,8 @@ def entorn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     usuaris.usa_base_dades(tmp_path / "usuaris.sqlite")
     monkeypatch.setattr(llicons, "obte_llico", _llico)
     monkeypatch.setattr(llicons, "llista_resums", _resums)
+    monkeypatch.setattr(cataleg, "CARPETA_CATALEG", tmp_path / "catalog")
+    monkeypatch.setattr(magatzem, "CARPETA_LLICONS", tmp_path / "llicons")
     yield
     usuaris.usa_base_dades(tmp_path / "ja-no-s-usa.sqlite")
 
@@ -153,6 +157,33 @@ def test_meves_llicons(client: TestClient):
         ("L1", "completat", {"encerts": 1, "total": 5}),
     ]
     assert [p["id"] for p in dades["pendents"]] == ["L2", "L4", "L5", "L6", "L7", "L8"]
+
+
+@pytest.mark.parametrize("font", ["precalculada", "generada", "duplicada"])
+def test_perfil_inclou_totes_les_fonts_del_cataleg(client: TestClient, font: str):
+    llico = _llico("L1").model_copy(update={
+        "id": "L1" if font == "duplicada" else "noticies",
+        "titol": "Notícies del catàleg complet",
+        "durada": 60.0,
+        "segments": [Segment(inici=7.0, fi=12.0, text="Un ruixat.")],
+    })
+    carpeta = magatzem.CARPETA_LLICONS if font == "generada" else cataleg.CARPETA_CATALEG
+    carpeta.mkdir()
+    (carpeta / "noticies.json").write_text(llico.model_dump_json(), encoding="utf-8")
+    _sql("INSERT INTO progres_video VALUES (1, ?, ?, ?, ?)", (llico.id, 180.0, 0, _dia(0)))
+    _sql(
+        "INSERT INTO paraules_usuari (usuari_id, id_llico, segment, paraula, data) VALUES (1, ?, ?, ?, ?)",
+        (llico.id, 0, "ruixat", _dia(0)),
+    )
+
+    dades = client.get("/api/jo/llicons").json()
+    assert [(l["id"], l["titol"], l["estat"], l["durada"]) for l in dades["meves"]] == [
+        (llico.id, llico.titol, "començat", 60.0),
+    ]
+    assert llico.id not in [l["id"] for l in dades["pendents"]]
+    assert client.get("/api/jo/estadistiques").json()["minuts"] == 1
+    paraula = client.get("/api/jo/paraules").json()[0]
+    assert (paraula["titol_llico"], paraula["segon"]) == (llico.titol, 7.0)
 
 
 def test_usuari_nou_buit(client: TestClient):

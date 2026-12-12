@@ -800,6 +800,135 @@ Comprovat amb Chrome a 390 i 1366 px, amb respostes de xarxa simulades:
 Aquestes proves d'integració comproven els fluxos amb xarxa simulada, sense
 afegir crides reals als models.
 
+## Ronda B-15b · anticipació d'explicacions (12/12)
+
+Chrome, lliçó generada `4fens3jgw28`, amb les peticions a `/api/explicacio*`
+registrades. Només s'ha simulat el primer 503 de R92.
+
+- **R89.** Obrir la lliçó sense reproduir-la. Cap petició. Engegar-la i
+  esperar la frase i «tarda». Pausar i clicar cadascuna. Les targetes han
+  mostrat el text en 117 i 49 ms sense repetir cap petició. En tres segons
+  de pausa no se n'ha enviat cap més.
+- **R90.** En una pàgina nova, deixar avançar el vídeo. La frase que comença
+  a 10,622 s ja estava disponible a 5,3 s. Saltar a 12 s i obrir la frase.
+  El recompte es manté en tres peticions.
+- **R91.** Després de les dues primeres peticions, saltar a 16 s i reprendre.
+  La següent correspon a la frase d'aquell segment. A `noticies`, cap petició
+  automàtica durant els primers 3,5 s de reproducció.
+- **R92.** Fer tornar 503 a la primera precàrrega. El vídeo avança 3,18 s
+  sense cap reintent automàtic. Clicar «Explica la frase» i comprovar que
+  arriba el text amb un 200.
+
+270 proves del backend i 17 del frontend superades, TypeScript i ESLint nets.
+En aquesta ronda no s'ha repetit tota la llista manual anterior.
+
+## B-13 · durada i idioma (12/12)
+
+- R96. Pujar un MP3 de més de cinc minuts. Apareix l’avís de durada i no es transcriu.
+- R97. Pujar veu en castellà i anglès. Amb Whisper real i veus sintètiques de Windows,
+  WRONG_LANGUAGE després de 6/9 i 7/9 talls respectivament. Comprovar els talls pendents
+  a estat.json. La primera versió acceptava el castellà pels accents que hi afegia Whisper.
+- R98. Pujar 36 s de notícies en català. Els 9 talls es transcriuen un cop i s’obre la lliçó.
+- R99. Enganxar 4FENs3jgw28 sense memòria cau. Dels 5 talls, primer se’n fan 2 i després 3.
+  Comprovar el clic, el catàleg, la resposta 206 i la mateixa feina amb l’enllaç curt.
+
+Ronda de Chrome amb consola i xarxa, inclosos els recorreguts previs de catàleg,
+reproductor, transcripció, targetes, àudio, formularis, feines, resum, qüestionari i
+anticipació. Els R89–R92 de B-15b es distingeixen dels de C-17 pel títol de la ronda.
+S’han usat bases temporals, un silenci simulat, errors de xarxa induïts i una resposta
+de dubte simulada per al qüestionari. R27 es comprova amb 503 i R8/R19 amb el control
+actual. El so es comprova per reproducció i durada. No se n’ha jutjat la qualitat auditiva.
+286 proves del backend superades.
+
+## B-14 · cua i transcripció en curs (12/12)
+
+- R100. Amb dues pestanyes, pujar 36 s de notícies i després un MP3 massa llarg.
+  El segon mostra «A la cua» fins que el primer acaba i després rep l’avís de durada.
+- R101. Amb la base anterior de proves, comprovar que es conserven els identificadors.
+  Observar la transcripció de Whisper amb els temps en ordre. En una ronda es van
+  veure 1, 2, 4, 5, 6 i 8 de 9 fragments abans d’obrir la lliçó. Recarregar durant
+  la transcripció conserva les frases. A 375 px hi ha 16 px de marge als costats.
+- R102. Enganxar un enllaç nou. Mirar les fases de descàrrega, escolta, unió i
+  preparació. Les dues darreres van acabar entre sondejos. S’ha comprovat la llista
+  final de quatre fases a l’API i s’han reproduït les transicions a Chrome amb
+  respostes simulades per veure cada indicador actiu sense alentir el producte.
+- R103. Retardar una consulta 3 s i tornar un 503 simulat. Només una consulta en
+  curs, recuperació i redirecció. Amb 404 no es torna a consultar. En reproduir
+  els fragments enregistrats, la llista avança fins al final sense moure la pàgina.
+- R104. En una API temporal amb el treballador retingut, admetre 8 feines, repetir-ne
+  una i enviar-ne una de nova. La repetida conserva l’identificador, la nova rep
+  un 429 amb avís en català i el catàleg continua responent amb 200.
+
+Ronda anterior repetida a Chrome amb consola i xarxa, inclosos R96–R99 i B-15b.
+Les avaries de xarxa, el silenci i el dubte del qüestionari es van simular com a B-13.
+La precàrrega va demanar la segona frase abans que sonés, però en una prova la
+resposta va arribar a 13,4 s per a una frase que començava a 10,6 s.
+291 proves del backend i 17 del frontend superades. TypeScript i ESLint nets.
+
+## Integració amb main · sessió i perfil (12/12)
+
+Validació a Chrome amb comptes i SQLite temporals després del rebase sobre a45581e.
+Recorreguts del catàleg, reproducció i salt amb Range 206, transcripció, pausa en clicar,
+targetes, àudio normal/lent i de frase, errors i reintents, resum, qüestionari i precàrrega.
+Comprovats URL real, fitxers, límit de durada, rebuig de castellà i anglès, cua amb dues
+pestanyes, transcripció parcial amb recàrrega i pantalla a 375 px. Sense excepcions de pàgina.
+
+- R105. Registrar-se, consultar una paraula, comprovar +2 XP i la col·lecció. Avançar
+  fins a 36 s, recarregar i continuar des del punt guardat. El perfil mostra la lliçó,
+  el títol de la paraula i el temps correcte. Abans de corregir estadistiques, comptava
+  el progrés però ometia les lliçons JSON perquè consultava un catàleg parcial.
+- R106. Respondre el qüestionari amb 2/3 encerts. El resultat desa +20 XP i +20 espurnes.
+  Repetir, tancar i arribar al final del vídeo. Apareix «Has acabat el vídeo».
+- R107. Obrir perfil, botiga i crèdits; comprovar amplada mòbil. Sortir i intentar entrar
+  a una lliçó. Es torna al formulari d’accés amb la ruta de retorn.
+
+El 503, el tall de xarxa, el dubte favorable i la plantilla del qüestionari es van
+simular per repetir les branques de recuperació. Whisper, explicacions, resum i àudio
+es van provar contra els serveis reals. L’àudio s’ha comprovat per reproducció i durada,
+sense valorar-ne la qualitat auditiva ni provar un dispositiu mòbil físic.
+337 proves del backend i 17 del frontend passen; TypeScript i ESLint nets.
+Corregit també l’aïllament de test_cataleg, que llegia les lliçons locals reals.
+
+## Canvis demanats · validació dels punts 1–4 (12/12)
+
+- R108. «Tornar a l’inici» porta al catàleg, també a 375 px.
+- R109. Filtrar per temàtica, cercar NOTICIES sense accent, combinar, comprovar
+  buit i recuperar totes les lliçons. Sense desbordament mòbil.
+- R110. Reproduir el final d’un vídeo curt sense veure la resta no obre el qüestionari.
+  Reproduir tots els trams l’obre; després es pot tancar i tornar a obrir.
+  Provat amb vídeo real retallat de 8 s, accelerat a 4x, i compte temporal.
+- R111. Generar transcripció de curt8, guardar en SQLite, apartar el JSON temporal,
+  reiniciar API amb ASR bloquejat i obrir la lliçó amb HTTP 200 i vídeo 206.
+- R112. Generar preguntes reals d’ALIA, reiniciar amb ALIA bloquejat i comparar
+  resposta idèntica recuperada de SQLite. No es barregen respostes ni punts d’usuaris.
+
+Importades a la BD local les 26 frases de noticies i 3 de video2 amb còpia prèvia;
+conservades les files de les dues generades perquè les URL ja existien.
+Les 20 transcripcions del seed ja existien. Els 18 MP4 que falten a data/videos no
+s’han descarregat. No s’han inventat temps de paraula ni contingut.
+359 proves del backend i 22 del frontend passen; TypeScript i ESLint nets.
+Els punts 5–7 encara no s’han començat en aquesta validació.
+
+## Canvis demanats · validació final dels punts 1–8 (12/12)
+
+- R113. Repetir inici, filtre i visionat complet amb un compte temporal. Saltar al
+  final no obre el qüestionari. Reproduir el vídeo sencer l’obre.
+- R114. Respondre tres preguntes tancades i comprovar marcador 3/3, sense camp
+  obert ni petició d’avaluació de text. La plantilla de recuperació també en té tres.
+- R115. Activar traducció, triar castellà i anglès i saltar entre segments. El text
+  traduït canvia sota el subtítol català dins del vídeo. Desactivar-la l’amaga.
+  Es comprova el clic a una paraula i la pausa amb traducció activa.
+- R116. Vista de 375 px amb text llarg. Els dos subtítols queden dins del vídeo,
+  mantenen text llegible, indiquen quan es poden desplaçar i deixen visible
+  «Explica la frase». Controls natius accessibles. El selector recorda l’idioma.
+- R117. En completar el vídeo, la targeta del catàleg mostra «Completat» amb text
+  rgb(20,83,45) i fons rgb(220,252,231). La fitxa ja no apareix.
+
+Les traduccions es van comprovar amb SalamandraTA real. El qüestionari real va
+utilitzar la plantilla de tres opcions quan el model no va donar un format vàlid.
+Les comprovacions es van fer amb Chrome i bases temporals, sense mòbil físic.
+377 proves del backend i 25 del frontend superades, TypeScript i ESLint nets.
+
 ## Encara no validat
 
 - `npm run build` de producció: mai executat. Només `tsc --noEmit` i `eslint`, tots dos nets.

@@ -3,7 +3,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from app.services import llicons, usuaris
+from app.routers import cataleg
+from app.services import usuaris
 
 RARESES = ("comuna", "poc-comuna", "rara")
 _TIPUS_POC_COMUNS = ("verb", "adj", "adv")
@@ -19,7 +20,7 @@ def raresa(sinonim: str | None, tipus: str | None) -> str:
 
 
 def _durades() -> dict[str, float]:
-    return {resum.id: resum.durada for resum in llicons.llista_resums()}
+    return {resum.id: resum.durada for resum in cataleg.llista_cataleg()}
 
 
 def _primers_quiz(con, usuari_id: int) -> dict[str, dict[str, int]]:
@@ -72,15 +73,13 @@ def paraules(usuari_id: int, filtre_raresa: str | None = None, id_llico: str | N
     with usuaris.obre() as con:
         files = con.execute(sql + " ORDER BY data DESC, rowid DESC", params).fetchall()
 
-    per_llico: dict[str, Any] = {}
+    per_llico = {llico.id: llico for llico in cataleg.carrega_catalog()}
     resultat = []
     for fila in files:
         r = raresa(fila["sinonim"], fila["tipus"])
         if filtre_raresa and r != filtre_raresa:
             continue
-        if fila["id_llico"] not in per_llico:
-            per_llico[fila["id_llico"]] = llicons.obte_llico(fila["id_llico"])
-        llico = per_llico[fila["id_llico"]]
+        llico = per_llico.get(fila["id_llico"])
         segment = fila["segment"]
         segon = (
             llico.segments[segment].inici
@@ -99,7 +98,7 @@ def paraules(usuari_id: int, filtre_raresa: str | None = None, id_llico: str | N
 
 
 def llicons_usuari(usuari_id: int) -> dict[str, Any]:
-    resums = {resum.id: resum for resum in llicons.llista_resums()}
+    resums = {resum.id: resum for resum in cataleg.llista_cataleg()}
     with usuaris.obre() as con:
         progres = con.execute(
             "SELECT id_llico, segon, completat, actualitzat FROM progres_video"

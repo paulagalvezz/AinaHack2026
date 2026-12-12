@@ -5,9 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { desaResultatQuiz, type Pregunta } from "@/lib/api";
 import {
-  avaluaResposta,
   obteQuestionari,
-  type Avaluacio,
   type Questionari as DadesQuestionari,
 } from "@/lib/questionari";
 import { useSessio } from "@/lib/sessio";
@@ -43,12 +41,8 @@ type Estat =
 /**
  * C-17: el qüestionari de 3 preguntes en acabar el vídeo.
  *
- * Dues coses passen aquí i enlloc més:
- *
- * - Les **dues d'opció múltiple** es corregeixen en aquest fitxer, a l'instant, sense
- *   cap crida a cap model: les opcions arriben amb `correcta` posat.
- * - La **de resposta oberta** se'n va al backend, que és qui parla amb CatDecide. És
- *   l'únic punt de tota l'aplicació on una màquina jutja text lliure de l'usuari.
+ * Les tres preguntes es corregeixen a l'instant: les opcions arriben amb
+ * `correcta` posat i no s'envia cap resposta a un model.
  *
  * Com la targeta d'A-5, arriba amb esquelet de càrrega i s'omple després: el vídeo ja
  * s'ha acabat, però la pantalla no pot quedar-se en blanc ni un moment.
@@ -145,18 +139,10 @@ export function Questionari({ idLlico, motiu, alTancar }: Props) {
             </div>
           ) : null}
 
-          {estat.fase === "llest" && estat.dades.codi === "plantilla" && total === 1 && !acabat ? (
-            <p className="questionari__avis" role="status">
-              La transcripció és massa curta per preparar dues preguntes d&apos;opció múltiple.
-              Pots respondre la pregunta oberta.
-            </p>
-          ) : null}
-
           {pregunta ? (
             <TargetaPregunta
               key={posicio}
               pregunta={pregunta}
-              idLlico={idLlico}
               alRespondre={respon}
               alContinuar={seguent}
               ultima={posicio === total - 1}
@@ -224,16 +210,9 @@ function Esquelet() {
   );
 }
 
-/** Una pregunta: d'opció múltiple si porta opcions, oberta si no en porta cap. */
-function TargetaPregunta({
-  pregunta,
-  idLlico,
-  alRespondre,
-  alContinuar,
-  ultima,
-}: {
+/** Una pregunta amb tres opcions i correcció immediata. */
+function TargetaPregunta({ pregunta, alRespondre, alContinuar, ultima }: {
   pregunta: Pregunta;
-  idLlico: string;
   alRespondre: (encertada: boolean) => void;
   alContinuar: () => void;
   ultima: boolean;
@@ -241,22 +220,7 @@ function TargetaPregunta({
   return (
     <section className="questionari__pregunta">
       <h3 className="questionari__enunciat">{pregunta.enunciat}</h3>
-      {pregunta.opcions.length > 0 ? (
-        <Opcions
-          pregunta={pregunta}
-          alRespondre={alRespondre}
-          alContinuar={alContinuar}
-          ultima={ultima}
-        />
-      ) : (
-        <Oberta
-          pregunta={pregunta}
-          idLlico={idLlico}
-          alRespondre={alRespondre}
-          alContinuar={alContinuar}
-          ultima={ultima}
-        />
-      )}
+      <Opcions pregunta={pregunta} alRespondre={alRespondre} alContinuar={alContinuar} ultima={ultima} />
     </section>
   );
 }
@@ -346,109 +310,6 @@ function Opcions({
           </button>
         </div>
       ) : null}
-    </>
-  );
-}
-
-/**
- * Resposta oberta. Aquesta sí que va al backend, que la passa a CatDecide.
- *
- * Si el model no n'està segur, el backend ja ha donat la resposta per bona
- * (CLAUDE.md §7); aquí només es diu amb honestedat, amb el text que ell envia.
- */
-function Oberta({
-  pregunta,
-  idLlico,
-  alRespondre,
-  alContinuar,
-  ultima,
-}: {
-  pregunta: Pregunta;
-  idLlico: string;
-  alRespondre: (encertada: boolean) => void;
-  alContinuar: () => void;
-  ultima: boolean;
-}) {
-  const [text, setText] = useState("");
-  const [avaluant, setAvaluant] = useState(false);
-  const [veredicte, setVeredicte] = useState<Avaluacio | null>(null);
-  const [fallada, setFallada] = useState<string | null>(null);
-
-  const comprova = async () => {
-    if (!text.trim() || avaluant || veredicte) return;
-    setAvaluant(true);
-    setFallada(null);
-    try {
-      const resultat = await avaluaResposta(idLlico, pregunta.enunciat, text.trim());
-      setVeredicte(resultat);
-      alRespondre(resultat.bona);
-    } catch (error) {
-      setFallada((error as Error).message);
-    } finally {
-      setAvaluant(false);
-    }
-  };
-
-  const segon = veredicte?.segon_resposta ?? pregunta.segon_resposta;
-
-  return (
-    <>
-      <p className="questionari__pista">
-        Escriu-ho amb les teves paraules. Una o dues frases n&apos;hi ha prou.
-      </p>
-      <label className="questionari__etiqueta-camp" htmlFor="resposta-oberta">
-        La teva resposta
-      </label>
-      <textarea
-        id="resposta-oberta"
-        className="questionari__camp"
-        rows={3}
-        maxLength={600}
-        value={text}
-        disabled={avaluant || veredicte !== null}
-        onChange={(event) => setText(event.target.value)}
-        placeholder="Escriu aquí la teva resposta…"
-      />
-
-      {fallada ? (
-        <div className="questionari__fallada" role="alert">
-          <strong>No s&apos;ha pogut comprovar la resposta.</strong>
-          <p>{fallada}</p>
-        </div>
-      ) : null}
-
-      {veredicte ? (
-        <div
-          className={
-            veredicte.bona
-              ? "questionari__veredicte questionari__veredicte--be"
-              : "questionari__veredicte questionari__veredicte--malament"
-          }
-          role="status"
-        >
-          <strong>{veredicte.missatge}</strong>
-          {!veredicte.bona && segon !== null ? (
-            <p>La resposta es diu al minut {formataTemps(segon)} del vídeo.</p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="questionari__peu">
-        {veredicte ? (
-          <button type="button" className="boto boto--principal" onClick={alContinuar}>
-            {ultima ? "Acaba" : "Següent pregunta"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="boto boto--principal"
-            onClick={() => void comprova()}
-            disabled={!text.trim() || avaluant}
-          >
-            {avaluant ? "Comprovant…" : fallada ? "Torna-ho a provar" : "Comprova la resposta"}
-          </button>
-        )}
-      </div>
     </>
   );
 }
@@ -650,21 +511,6 @@ function EstilsQuestionari() {
   color: var(--error);
 }
 .questionari__opcio--dolenta .questionari__lletra { background: var(--error-vora); color: var(--error); }
-.questionari__pista { margin: 0; font-size: 14px; color: var(--text-tenue); }
-.questionari__etiqueta-camp { font-size: 13px; font-weight: 600; color: var(--text-suau); }
-.questionari__camp {
-  width: 100%;
-  font: inherit;
-  font-size: 15px;
-  padding: 11px 13px;
-  border: 1px solid var(--vora);
-  border-radius: var(--radi-petit);
-  background: var(--superficie);
-  color: var(--text);
-  resize: vertical;
-}
-.questionari__camp:focus-visible { border-color: var(--accent); }
-.questionari__camp:disabled { background: var(--superficie-alta); color: var(--text-suau); }
 .questionari__veredicte {
   padding: 11px 13px;
   border-radius: var(--radi-petit);

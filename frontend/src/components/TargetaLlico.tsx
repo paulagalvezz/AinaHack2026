@@ -46,7 +46,10 @@ export function TargetaLlico({ llico, estat = "sense-comencar" }: Props) {
           <span className="etiqueta">{llico.tematica}</span>
           <span className="etiqueta etiqueta--nivell">{llico.nivell}</span>
           {llico.nomes_audio ? <span className="etiqueta">Només àudio</span> : null}
-          <span className={estat === "sense-comencar" ? "etiqueta" : "etiqueta etiqueta--accent"}>
+          <span className={
+            estat === "completat" ? "etiqueta etiqueta--completat"
+              : estat === "comencat" ? "etiqueta etiqueta--accent" : "etiqueta"
+          }>
             {ETIQUETA_ESTAT[estat]}
           </span>
         </div>

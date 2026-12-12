@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Capcalera } from "@/components/Capcalera";
-import { TargetaLlico } from "@/components/TargetaLlico";
+import { FiltreCataleg } from "@/components/FiltreCataleg";
 import { obteCataleg, type ResumLlico } from "@/lib/api";
-import { estatLlico } from "@/lib/progres";
 import { useSessio } from "@/lib/sessio";
 import { RequereixSessio } from "@/components/RequereixSessio";
 
@@ -68,11 +67,7 @@ function PaginaCataleg() {
             <p>Quan la canonada hagi processat els vídeos, apareixeran aquí.</p>
           </div>
         ) : (
-          <div className="graella">
-            {llicons.map((llico) => (
-              <TargetaLlico key={llico.id} llico={llico} estat={estatLlico(llico.id)} />
-            ))}
-          </div>
+          <FiltreCataleg llicons={llicons} />
         )}
       </main>
     </>
